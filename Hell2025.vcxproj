@@ -61,20 +61,20 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <OutDir>$(SolutionDir)\$(ProjectName)\Build\Debug\</OutDir>
-    <IntDir>$(SolutionDir)\$(ProjectName)\Build\Intermediate\Debug\</IntDir>
+    <OutDir>$(ProjectDir)Build\Debug\</OutDir>
+    <IntDir>$(ProjectDir)Build\Intermediate\Debug\</IntDir>
     <CopyLocalDeploymentContent>false</CopyLocalDeploymentContent>
     <TargetName>Unloved</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='EditAndContinue|x64'">
-    <OutDir>$(SolutionDir)\$(ProjectName)\Build\Profiling\</OutDir>
-    <IntDir>$(SolutionDir)\$(ProjectName)\Build\Intermediate\Profiling\</IntDir>
+    <OutDir>$(ProjectDir)Build\Profiling\</OutDir>
+    <IntDir>$(ProjectDir)Build\Intermediate\Profiling\</IntDir>
     <CopyLocalDeploymentContent>false</CopyLocalDeploymentContent>
     <TargetName>Hell2025</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <OutDir>$(SolutionDir)\$(ProjectName)\Build\Release\</OutDir>
-    <IntDir>$(SolutionDir)\$(ProjectName)\Build\Intermediate\Release\</IntDir>
+    <OutDir>$(ProjectDir)Build\Release\</OutDir>
+    <IntDir>$(ProjectDir)Build\Intermediate\Release\</IntDir>
     <CopyLocalDeploymentContent>false</CopyLocalDeploymentContent>
     <TargetName>Hell2025</TargetName>
   </PropertyGroup>

@@ -147,7 +147,6 @@ namespace OpenGL::Renderer {
 
         OpenGL::ResourceManager::LoadShader("RE", "DepthPrePassRE", { "GL_depth_prepass.vert", "GL_depth_prepass.frag" });
         OpenGL::ResourceManager::LoadShader("RE", "DepthPrePassAlphaDiscardRE", { "GL_depth_prepass_alpha_discard.vert", "GL_depth_prepass_alpha_discard.frag" });
-        OpenGL::ResourceManager::LoadShader("RE", "GBuffer", { "GL_gbuffer_re.vert", "GL_gbuffer_re.frag" });
         OpenGL::ResourceManager::LoadShader("RE", "LightingDeferred", { "GL_fullscreen_triangle.vert", "GL_lighting_deferred.frag" });
         OpenGL::ResourceManager::LoadShader("RE", "LightingDeferredViewWeapon", { "GL_fullscreen_triangle.vert", "GL_lighting_deferred.frag" }, { "VIEW_WEAPON" });
         OpenGL::ResourceManager::LoadShader("RE", "LightingDeferredEditorRenderMode", { "GL_fullscreen_triangle.vert", "GL_lighting_deferred_editor_render_mode.frag" });

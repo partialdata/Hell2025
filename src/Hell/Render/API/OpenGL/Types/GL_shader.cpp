@@ -6,6 +6,7 @@
 #include <sstream>
 #include <unordered_set>
 #include <algorithm>
+#include <utility>
 #include "Hell/Logging.h"
 
 struct ShaderParseContext {
@@ -19,7 +20,30 @@ void StripUTF8BOMFromLine(std::string& line);
 int GetErrorLineNumber(const std::string& error);
 std::string GetErrorMessage(const std::string& line);
 std::string GetLinkingErrors(uint32_t shader);
-std::string GetShaderCompileErrors(uint32_t shader, const std::string& filename, const std::vector<std::string>& lineToFile);
+std::string GetShaderCompileErrors(uint32_t shader, const std::vector<std::string>& lineToFile);
+
+namespace {
+    struct ShaderStage {
+        ShaderStage() = default;
+        ShaderStage(const ShaderStage&) = delete;
+        ShaderStage& operator=(const ShaderStage&) = delete;
+
+        ShaderStage(ShaderStage&& other) noexcept
+            : handle(std::exchange(other.handle, 0)),
+              filename(std::move(other.filename)),
+              errors(std::move(other.errors)) {}
+
+        ~ShaderStage() {
+            if (handle) glDeleteShader(handle);
+        }
+
+        void Compile(const std::string& path, const std::vector<std::string>& defines);
+
+        uint32_t handle = 0;
+        std::string filename;
+        std::string errors;
+    };
+}
 
 static std::string LTrimCopy(const std::string& s) {
     size_t i = 0;
@@ -48,84 +72,91 @@ static bool TryParseInclude(const std::string& line, std::string& outIncludeFile
     return !outIncludeFile.empty();
 }
 
-OpenGLShader::OpenGLShader(std::vector<std::string> shaderPaths, const std::string subDirectory, const std::vector<std::string>& defines) {
-    m_defines = defines;
-    m_shaderPaths = shaderPaths;
-    m_subDirectory = subDirectory;
-
-    Load(m_shaderPaths);
+OpenGLShader::OpenGLShader(std::vector<std::string> shaderPaths, std::string subDirectory, const std::vector<std::string>& defines)
+    : m_defines(defines), m_shaderPaths(std::move(shaderPaths)), m_subDirectory(std::move(subDirectory)) {
+    Hotload();
 }
 
-bool OpenGLShader::Load(std::vector<std::string> shaderPaths) {
-    // Compile shader modules
-    std::vector<OpenGLShaderModule> modules;
-    for (std::string& shaderPath : shaderPaths) {
-        std::string fullPath = m_subDirectory.empty() ? shaderPath : m_subDirectory + "/" + shaderPath;
-        modules.push_back(OpenGLShaderModule(fullPath, m_defines));
+OpenGLShader::~OpenGLShader() {
+    DeleteProgram();
+}
+
+OpenGLShader::OpenGLShader(OpenGLShader&& other) noexcept
+    : m_defines(std::move(other.m_defines)),
+      m_shaderPaths(std::move(other.m_shaderPaths)),
+      m_uniformLocations(std::move(other.m_uniformLocations)),
+      m_handle(std::exchange(other.m_handle, 0)),
+      m_subDirectory(std::move(other.m_subDirectory)) {}
+
+OpenGLShader& OpenGLShader::operator=(OpenGLShader&& other) noexcept {
+    if (this != &other) {
+        DeleteProgram();
+        m_defines = std::move(other.m_defines);
+        m_shaderPaths = std::move(other.m_shaderPaths);
+        m_uniformLocations = std::move(other.m_uniformLocations);
+        m_handle = std::exchange(other.m_handle, 0);
+        m_subDirectory = std::move(other.m_subDirectory);
+    }
+    return *this;
+}
+
+void OpenGLShader::DeleteProgram() noexcept {
+    if (m_handle) glDeleteProgram(std::exchange(m_handle, 0));
+}
+
+bool OpenGLShader::Hotload() {
+    if (m_shaderPaths.empty()) return false;
+
+    std::vector<ShaderStage> stages;
+    stages.reserve(m_shaderPaths.size());
+    for (const std::string& path : m_shaderPaths) {
+        const std::string fullPath = m_subDirectory.empty() ? path : m_subDirectory + "/" + path;
+        stages.emplace_back().Compile(fullPath, m_defines);
     }
 
-    // Print compilation errors
-    bool errorsFound = false;
-    for (OpenGLShaderModule& module : modules) {
-        if (module.CompilationFailed()) {
-            errorsFound = true;
-            break;
-        }
-    }
-    if (errorsFound) {
+    if (std::any_of(stages.begin(), stages.end(), [](const ShaderStage& stage) { return !stage.errors.empty(); })) {
         std::cout << "\n-------------------------------------------------------------------------\n\n";
-        for (OpenGLShaderModule& module : modules) {
-            if (module.CompilationFailed()) {
-                std::cout << " COMPILATION ERROR: " << module.GetFilename() << "\n\n";
-                std::cout << module.GetErrors() << "\n";
+        for (const ShaderStage& stage : stages) {
+            if (!stage.errors.empty()) {
+                std::cout << " COMPILATION ERROR: " << stage.filename << "\n\n";
+                std::cout << stage.errors << "\n";
             }
-            glDeleteShader(module.GetHandle());
         }
         std::cout << "-------------------------------------------------------------------------\n";
         return false;
     }
-    // Attempt to link
-    uint32_t tempHandle = glCreateProgram();
-    for (OpenGLShaderModule& module : modules) {
-        glAttachShader(tempHandle, module.GetHandle());
+    OpenGLShader replacement;
+    replacement.m_handle = glCreateProgram();
+    if (!replacement.m_handle) {
+        Logging::Error() << "Could not create OpenGL shader program\n";
+        return false;
     }
-    glLinkProgram(tempHandle);
-    std::string linkingErrors = GetLinkingErrors(tempHandle);
+    for (const ShaderStage& stage : stages) {
+        glAttachShader(replacement.m_handle, stage.handle);
+    }
+    glLinkProgram(replacement.m_handle);
+    const std::string linkingErrors = GetLinkingErrors(replacement.m_handle);
 
-    // Print any errors
-    if (linkingErrors.length()) {
+    if (!linkingErrors.empty()) {
         std::cout << "\n-------------------------------------------------------------------------\n\n";
         std::cout << " LINKING ERROR: ";
-        for (int i = 0; i < modules.size(); i++) {
-            std::cout << modules[i].GetFilename();
-            if (i != modules.size() - 1) {
+        for (size_t i = 0; i < stages.size(); i++) {
+            std::cout << stages[i].filename;
+            if (i != stages.size() - 1) {
                 std::cout << "/";
             }
         }
         std::cout << linkingErrors << "\n";
         std::cout << "-------------------------------------------------------------------------\n";
-        for (OpenGLShaderModule& module : modules) {
-            glDeleteShader(module.GetHandle());
-            //Logging::Debug() << module.GetFinalSource() << "\n\n";
-        }
         return false;
     }
-    // Otherwise store the handle to the compiled shader
-    else {
-        if (m_handle) {
-            glDeleteProgram(m_handle);
-        }
-        m_handle = tempHandle;
-        m_uniformLocations.clear();
-    }
-    for (OpenGLShaderModule& module : modules) {
-        glDeleteShader(module.GetHandle());
-    }
-    return true;
-}
 
-bool OpenGLShader::Hotload() {
-    return Load(m_shaderPaths);
+    for (const ShaderStage& stage : stages) {
+        glDetachShader(replacement.m_handle, stage.handle);
+    }
+    std::swap(m_handle, replacement.m_handle);
+    m_uniformLocations.clear();
+    return true;
 }
 
 int32_t OpenGLShader::GetUniformLocation(const std::string& name) {
@@ -160,14 +191,16 @@ size_t OpenGLShader::GetCPUAllocatedByteCount() const {
     return byteCount;
 }
 
-OpenGLShaderModule::OpenGLShaderModule(const std::string& filename, const std::vector<std::string>& defines) {
+void ShaderStage::Compile(const std::string& path, const std::vector<std::string>& defines) {
+    filename = path;
     // Parse the source code
     ShaderParseContext context;
     std::vector<std::string> lineMap;
-    std::string prasedShaderSource = "";
+    std::string shaderSource;
 
-    ParseFile("res/shaders/OpenGL/" + filename, prasedShaderSource, lineMap, context, "res/shaders/OpenGL/" + filename);
-    InsertDefines(prasedShaderSource, defines);
+    const std::string sourcePath = "res/shaders/OpenGL/" + filename;
+    ParseFile(sourcePath, shaderSource, lineMap, context, sourcePath);
+    InsertDefines(shaderSource, defines);
 
     // Get type based on extension
     std::string extension = std::filesystem::path(filename).extension().string();
@@ -181,41 +214,21 @@ OpenGLShaderModule::OpenGLShaderModule(const std::string& filename, const std::v
         {".task", GL_TASK_SHADER_EXT},
         {".mesh", GL_MESH_SHADER_EXT}
     };
-    uint32_t shaderType = shaderTypeMap.contains(extension) ? shaderTypeMap.at(extension) : GL_NONE;
+    const auto type = shaderTypeMap.find(extension);
+    if (type == shaderTypeMap.end()) {
+        errors = "Unsupported shader stage: " + extension;
+        return;
+    }
 
-    // Check for errors
-    const char* shaderCode = prasedShaderSource.c_str();
-    m_handle = glCreateShader(shaderType);
-    glShaderSource(m_handle, 1, &shaderCode, NULL);
-    glCompileShader(m_handle);
-    m_errors = GetShaderCompileErrors(m_handle, filename, lineMap);
-    m_filename = filename;
-
-    // Keep the line map (your GetLineMap() currently returned an uninitialized member)
-    m_lineMap = lineMap;
-
-    // Store for debug output
-    m_finalSource = prasedShaderSource;
-}
-
-uint32_t OpenGLShaderModule::GetHandle() {
-    return m_handle;
-}
-
-bool OpenGLShaderModule::CompilationFailed() {
-    return m_errors.length();
-}
-
-std::string& OpenGLShaderModule::GetFilename() {
-    return m_filename;
-}
-
-std::string& OpenGLShaderModule::GetErrors() {
-    return m_errors;
-}
-
-std::vector<std::string>& OpenGLShaderModule::GetLineMap() {
-    return m_lineMap;
+    handle = glCreateShader(type->second);
+    if (!handle) {
+        errors = "Could not create OpenGL shader stage";
+        return;
+    }
+    const char* shaderCode = shaderSource.c_str();
+    glShaderSource(handle, 1, &shaderCode, nullptr);
+    glCompileShader(handle);
+    errors = GetShaderCompileErrors(handle, lineMap);
 }
 
 static void ParseFile(const std::string& filepath, std::string& outputString, std::vector<std::string>& lineToFile, ShaderParseContext& context, const std::string& rootFilepath) {
@@ -274,9 +287,9 @@ static void ParseFile(const std::string& filepath, std::string& outputString, st
     }
 }
 
-std::string GetShaderCompileErrors(uint32_t shader, const std::string& /*filename*/, const std::vector<std::string>& lineToFile) {
-    int success;
-    char infoLog[1024];
+std::string GetShaderCompileErrors(uint32_t shader, const std::vector<std::string>& lineToFile) {
+    int success = GL_FALSE;
+    char infoLog[1024] = {};
     std::string result = "";
     glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
     if (!success) {
@@ -291,6 +304,9 @@ std::string GetShaderCompileErrors(uint32_t shader, const std::string& /*filenam
                     result += "  " + lineToFile[lineNumber] + ": " + GetErrorMessage(line) + "\n";
                 }
             }
+        }
+        if (result.empty()) {
+            result = infoLog[0] ? infoLog : "OpenGL reported a shader compile failure without an info log.";
         }
     }
     return result;

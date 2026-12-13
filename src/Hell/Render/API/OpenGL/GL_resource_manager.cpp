@@ -1,4 +1,5 @@
 #include "GL_resource_manager.h"
+#include "GL_commands.h"
 
 #include "Hell/Logging.h"
 #include "Hell/Common/Constants.h"
@@ -109,6 +110,7 @@ namespace OpenGL::ResourceManager {
         g_genericMeshIdByName.clear();
         g_meshBuffers.clear();
         g_meshBufferIdByName.clear();
+        OpenGL::UnbindShader();
         g_shaders.clear();
         g_shaderIdByName.clear();
         g_shadowCubeMapArrays.clear();
@@ -447,6 +449,8 @@ namespace OpenGL::ResourceManager {
         }
 
         uint64_t id = Hell::ResourceManagement::GetNextID(Hell::ResourceManagement::ResourceType::OPENGL_SHADER);
+        // Insertion can relocate the shader cached by the command layer.
+        OpenGL::UnbindShader();
         g_shaders.emplace_with_id(id);
         g_shaderIdByName[name] = id;
         return id;
@@ -538,6 +542,7 @@ namespace OpenGL::ResourceManager {
         }
 
         if (g_shaders.contains(id)) {
+            OpenGL::UnbindShader();
             g_shaders.erase(id);
         }
     }

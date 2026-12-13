@@ -3,7 +3,7 @@
 layout(local_size_x = 24, local_size_y = 24, local_size_z = 1) in;
 
 layout (rgba16f, binding = 0) uniform image2D u_outputImage; // Gbuffer Lighting
-layout (rgba16f, binding = 1) uniform image2D u_emissiveImage; // 
+layout (rgba8, binding = 1) uniform writeonly image2D u_emissiveImage;
 layout (binding = 2) uniform sampler2DMS u_hairTexture;
 
 void main() {

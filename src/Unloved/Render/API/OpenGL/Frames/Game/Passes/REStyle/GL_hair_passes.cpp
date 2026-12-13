@@ -174,5 +174,8 @@ namespace OpenGL::Renderer {
         BindTextureUnit(2, hairFbo.GetColorAttachmentHandleByName("Lighting"));
 
         DispatchCompute(gBuffer.GetWidth() / TILE_SIZE, gBuffer.GetHeight() / TILE_SIZE, 1);
+
+        // Later passes blit lighting and access both outputs through textures and images.
+        glMemoryBarrier(GL_FRAMEBUFFER_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
     }
 }

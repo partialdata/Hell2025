@@ -192,6 +192,9 @@ void Player::UpdateInteract() {
                 else if (pickUp->GetType() == ItemType::HEAL) {
                     m_inventory.AddInventoryItem(pickUp->GetName());
                 }
+                else if (pickUp->GetType() == ItemType::KEY) {
+                    if (!m_inventory.AddInventoryItem(pickUp->GetName())) return;
+                }
                 else {
                     Logging::Error() << "You picked up a Pickup of type " << Hell::Enum::ToString(pickUp->GetType()) << " which you haven't written a code path for within Player::UpdateInteract()\n";
                 }

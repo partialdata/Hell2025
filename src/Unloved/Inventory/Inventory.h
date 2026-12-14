@@ -47,7 +47,7 @@ struct Inventory {
     void Init();
     void CleanUp();
     void Update(float deltaTime);
-    void AddInventoryItem(const std::string& name);
+    bool AddInventoryItem(const std::string& name);
     void ClearInventory();
     void OpenInventory();
     void OpenAsShop();

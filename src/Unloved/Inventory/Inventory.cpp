@@ -47,9 +47,9 @@ void Inventory::CloseInventory() {
     SetState(InventoryState::CLOSED);
 }
 
-void Inventory::AddInventoryItem(const std::string& name) {
+bool Inventory::AddInventoryItem(const std::string& name) {
     Bible::ItemInfo* itemInfo = Bible::GetItemInfoByName(name);
-    if (!itemInfo) return;
+    if (!itemInfo) return false;
 
     // Find the next free location
     glm::ivec2 nextFreeLocation = GetNextFreeLocation(itemInfo->m_inventoryInfo.cellSize);
@@ -57,7 +57,7 @@ void Inventory::AddInventoryItem(const std::string& name) {
     // Oh there wasn't one?
     if (nextFreeLocation == glm::ivec2(-1, -1)) {
         std::cout << "NO FREE SPACE FOR ITEM '" << name << "'\n";
-        return;
+        return false;
     }
 
     // Yay, there was, insert it!
@@ -67,6 +67,7 @@ void Inventory::AddInventoryItem(const std::string& name) {
     m_items.push_back(item);
 
     UpdateOccupiedSlotsArray();
+    return true;
 }
 
 void Inventory::SetGridCountX(int count) {

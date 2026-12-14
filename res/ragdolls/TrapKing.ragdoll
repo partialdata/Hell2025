@@ -4024,7 +4024,7 @@
             }
         }
     ],
-    "name": "TrapKing2",
+    "name": "TrapKing",
     "skeletonSignature": 0,
     "skinnedModelPresetName": "TRAP_KING",
     "skinnedModelScale": 1.0,

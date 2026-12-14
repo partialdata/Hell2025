@@ -195,7 +195,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <PostBuildEvent>
       <Command>copy /Y "$(ProjectDir)vendor\DLLs\fmod.dll" "$(TargetDir)fmod.dll"
 copy /Y "$(ProjectDir)vendor\DLLs\assimp-vc143-mt.dll" "$(TargetDir)assimp-vc143-mt.dll"
-xcopy "$(ProjectDir)res\shaders" "$(TargetDir)res\shaders" /e /y /i /r
+if /I not "$(SkipPostBuildShaderCopy)"=="true" xcopy "$(ProjectDir)res\shaders" "$(TargetDir)res\shaders" /e /y /i /r
 
 copy /Y "$(ProjectDir)vendor\DLLs\PhysX_64.dll" "$(TargetDir)PhysX_64.dll"
 copy /Y "$(ProjectDir)vendor\DLLs\PhysXCommon_64.dll" "$(TargetDir)PhysXCommon_64.dll"

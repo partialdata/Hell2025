@@ -67,6 +67,8 @@ git checkout adc37f7
 
 In VS Code on Windows, press **Ctrl+Shift+B** to run **Run Hell2025**. The task builds Release x64 with an installed MSVC toolset and launches with a separate asset copy under `Build/Run`.
 
+The task refreshes changed source assets and keeps local saves and generated files when their source has stayed the same. If a source update replaces a locally modified copy or removes a previously staged file, look for the previous copy under `Build/Run/asset-backups`.
+
 Run in Release. PhysX runs like shit in Debug.
 
 <br>

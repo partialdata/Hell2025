@@ -64,6 +64,12 @@ namespace Unloved::RenderDataManager {
 
     std::vector<SubmittedTerrainChunk> g_terrainChunks;
 
+    struct PointShadowCasterLists {
+        std::vector<uint32_t> opaque;
+        std::vector<uint32_t> alphaDiscard;
+        std::vector<uint32_t> hair;
+    };
+
 	std::vector<RenderItem> g_sceneRenderItems;
     std::unordered_map<uint64_t, AABB> g_skinnedBoundsByObject;
 	std::vector<uint32_t> g_drawRenderItemIndices;
@@ -157,7 +163,7 @@ namespace Unloved::RenderDataManager {
     void UpdateDrawCommandsSet();
     void UpdatePointLightShadowMapDrawCommands();
     void ClearPointLightShadowMapDrawCommands(PointLightShadowMapDrawCommands& drawCommands);
-    void CreatePointLightShadowMapDrawCommands(PointLightShadowMapDrawCommands& drawCommands, const std::vector<ShadowMapInfo>& shadowMaps, const std::vector<uint32_t>& renderItemIndices, bool includeSkinned, bool includeProcedural);
+    void CreatePointLightShadowMapDrawCommands(PointLightShadowMapDrawCommands& drawCommands, const std::vector<ShadowMapInfo>& shadowMaps, const PointShadowCasterLists& casters, bool includeSkinned, bool includeProcedural);
 
     // Compute skinning
     void CreateSkinningData(); // name me better
@@ -172,7 +178,7 @@ namespace Unloved::RenderDataManager {
 	void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum, int viewportIndex);
     void CreateSpriteSheetDrawCommands();
 
-    void CreateShadowCubeMapMultiDrawIndirectCommands(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, const Frustum& frustum, BlendingMode blendingModeFilter);
+    void CreateShadowCubeMapMultiDrawIndirectCommands(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, const Frustum& frustum);
     void CreateMoonLightShadowMapDrawCommands();
     void ClearDrawCommandsSet();
     void SortDrawCommandRenderItems();
@@ -1055,7 +1061,26 @@ namespace Unloved::RenderDataManager {
         }
     }
 
-    void CreatePointLightShadowMapDrawCommands(PointLightShadowMapDrawCommands& drawCommands, const std::vector<ShadowMapInfo>& shadowMaps, const std::vector<uint32_t>& renderItemIndices, bool includeSkinned, bool includeProcedural) {
+    void ClassifyPointShadowCasters(const std::vector<uint32_t>& renderItemIndices, PointShadowCasterLists& casters) {
+        casters.opaque.clear();
+        casters.alphaDiscard.clear();
+        casters.hair.clear();
+
+        // Each list keeps the input's sort order so per-face mesh batching stays stable.
+        for (uint32_t renderItemIndex : renderItemIndices) {
+            const RenderItem& renderItem = g_sceneRenderItems[renderItemIndex];
+            if ((renderItem.shadowFlags & SHADOW_FLAG_POINT_LIGHT) == 0u) continue;
+
+            switch (static_cast<BlendingMode>(renderItem.blendingMode)) {
+                case BlendingMode::DEFAULT: casters.opaque.push_back(renderItemIndex); break;
+                case BlendingMode::ALPHA_DISCARD: casters.alphaDiscard.push_back(renderItemIndex); break;
+                case BlendingMode::HAIR: casters.hair.push_back(renderItemIndex); break;
+                default: break;
+            }
+        }
+    }
+
+    void CreatePointLightShadowMapDrawCommands(PointLightShadowMapDrawCommands& drawCommands, const std::vector<ShadowMapInfo>& shadowMaps, const PointShadowCasterLists& casters, bool includeSkinned, bool includeProcedural) {
         // OpenGL updates individual faces. Vulkan still renders the whole cubemap.
         const bool filterFaces = Hell::BackEnd::GetAPI() == API::OPENGL;
 
@@ -1071,9 +1096,9 @@ namespace Unloved::RenderDataManager {
 
                 const Frustum* frustum = &light->frustums[faceIndex];
 
-                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometry[shadowMapIndex][faceIndex], renderItemIndices, *frustum, BlendingMode::DEFAULT);
-                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometryAlphaDiscard[shadowMapIndex][faceIndex], renderItemIndices, *frustum, BlendingMode::ALPHA_DISCARD);
-                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometryHair[shadowMapIndex][faceIndex], renderItemIndices, *frustum, BlendingMode::HAIR);
+                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometry[shadowMapIndex][faceIndex], casters.opaque, *frustum);
+                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometryAlphaDiscard[shadowMapIndex][faceIndex], casters.alphaDiscard, *frustum);
+                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometryHair[shadowMapIndex][faceIndex], casters.hair, *frustum);
 
                 if (includeSkinned) {
                     CreateDrawCommandsSkinnedFromIndices(drawCommands.assetGeometrySkinned[shadowMapIndex][faceIndex], g_skinnedRenderItemIndicesDefault, -1, frustum);
@@ -1101,15 +1126,26 @@ namespace Unloved::RenderDataManager {
         ClearPointLightShadowMapDrawCommands(set.compositeHiResShadowMapDrawCommands);
         ClearPointLightShadowMapDrawCommands(set.compositeLowResShadowMapDrawCommands);
 
-        CreatePointLightShadowMapDrawCommands(set.staticHiResShadowMapDrawCommands, ShadowMapManager::GetStaticDirtyHiResShadowMaps(), g_renderItemIndicesStaticPointLightShadows, false, true);
-        CreatePointLightShadowMapDrawCommands(set.staticLowResShadowMapDrawCommands, ShadowMapManager::GetStaticDirtyLowResShadowMaps(), g_renderItemIndicesStaticPointLightShadows, false, true);
+        static PointShadowCasterLists casters;
+        const auto& staticHiResMaps = ShadowMapManager::GetStaticDirtyHiResShadowMaps();
+        const auto& staticLowResMaps = ShadowMapManager::GetStaticDirtyLowResShadowMaps();
+        if (!staticHiResMaps.empty() || !staticLowResMaps.empty()) {
+            ClassifyPointShadowCasters(g_renderItemIndicesStaticPointLightShadows, casters);
+            CreatePointLightShadowMapDrawCommands(set.staticHiResShadowMapDrawCommands, staticHiResMaps, casters, false, true);
+            CreatePointLightShadowMapDrawCommands(set.staticLowResShadowMapDrawCommands, staticLowResMaps, casters, false, true);
+        }
+
+        const auto& compositeHiResMaps = ShadowMapManager::GetCompositeDirtyHiResShadowMaps();
+        const auto& compositeLowResMaps = ShadowMapManager::GetCompositeDirtyLowResShadowMaps();
+        if (compositeHiResMaps.empty() && compositeLowResMaps.empty()) return;
 
         // Both modes feed the same composite pass. Only its caster set changes.
         const bool staticCacheEnabled = ShadowMapManager::StaticCacheEnabled();
         const std::vector<uint32_t>& compositeRenderItemIndices = staticCacheEnabled ? g_renderItemIndicesDynamicPointLightShadows : g_renderItemIndicesPointLightShadows;
         const bool includeProcedural = !staticCacheEnabled;
-        CreatePointLightShadowMapDrawCommands(set.compositeHiResShadowMapDrawCommands, ShadowMapManager::GetCompositeDirtyHiResShadowMaps(), compositeRenderItemIndices, true, includeProcedural);
-        CreatePointLightShadowMapDrawCommands(set.compositeLowResShadowMapDrawCommands, ShadowMapManager::GetCompositeDirtyLowResShadowMaps(), compositeRenderItemIndices, true, includeProcedural);
+        ClassifyPointShadowCasters(compositeRenderItemIndices, casters);
+        CreatePointLightShadowMapDrawCommands(set.compositeHiResShadowMapDrawCommands, compositeHiResMaps, casters, true, includeProcedural);
+        CreatePointLightShadowMapDrawCommands(set.compositeLowResShadowMapDrawCommands, compositeLowResMaps, casters, true, includeProcedural);
     }
 
     void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum, int viewportIndex) {
@@ -1280,23 +1316,14 @@ namespace Unloved::RenderDataManager {
         CreateDrawCommandsSkinnedFromIndices(commands, renderItemIndices, viewportIndex, frustum);
     }
 
-    void CreateShadowCubeMapMultiDrawIndirectCommands(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum& frustum, BlendingMode blendingModeFilter) {
+    void CreateShadowCubeMapMultiDrawIndirectCommands(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum& frustum) {
         drawCommands.clear();
 
         uint32_t drawIndexOffset = static_cast<uint32_t>(g_drawRenderItemIndices.size());
         g_drawRenderItemIndices.reserve(g_drawRenderItemIndices.size() + renderItemIndices.size());
 
-        // Append canonical scene indices if they are within the light frustum.
-        // renderItemIndices is already sorted by this point.
-        // but if anything breaks, check here! (maybe you re-ordered things)
         for (uint32_t renderItemIndex : renderItemIndices) {
             const RenderItem& renderItem = g_sceneRenderItems[renderItemIndex];
-            if ((renderItem.shadowFlags & SHADOW_FLAG_POINT_LIGHT) == 0u) continue;
-
-            if ((BlendingMode)renderItem.blendingMode != blendingModeFilter) {
-                continue;
-            }
-
             if (frustum.IntersectsAABBFast(renderItem)) {
                 g_drawRenderItemIndices.push_back(renderItemIndex);
             }

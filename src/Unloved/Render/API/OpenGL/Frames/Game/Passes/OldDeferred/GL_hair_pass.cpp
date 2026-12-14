@@ -73,7 +73,7 @@ namespace OpenGL::Renderer {
         // Clear textures do initial values
         hairFrameBuffer->Bind();
         hairFrameBuffer->ClearAttachment("Composite", 0, 0, 0, 0);
-        hairFrameBuffer->ClearAttachmentR("ViewspaceDepthPrevious", 0.0f);
+        hairFrameBuffer->ClearAttachmentR("ViewspaceDepthPrevious", 1.0f);
 
         // Bind skinned VBO to weighted VAO
         glBindVertexArray(OpenGL::BackEnd::GetSkinnedVertexDataVAO());
@@ -84,7 +84,7 @@ namespace OpenGL::Renderer {
         OpenGLRasterizerState peelState;
         peelState.cullfaceEnable = g_cullFace;
         peelState.colorMask = false;
-        peelState.depthFunc = GL_LESS;
+        peelState.depthFunc = GL_GREATER;
 
         OpenGLRasterizerState lightingState = peelState;
         lightingState.blendEnable = true;
@@ -106,7 +106,7 @@ namespace OpenGL::Renderer {
             }
             glDrawBuffer(GL_NONE);
 
-            hairFrameBuffer->ClearDepthAttachment();
+            hairFrameBuffer->ClearDepthAttachment(0.0f);
 
             OpenGL::BindShader("HairDepthPeel");
             OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");

@@ -39,9 +39,7 @@ void main() {
     RoughnessFactor = renderItem.roughnessFactor;
     MetallicFactor = renderItem.metallicFactor;
     
-    mat4 jitterMatrix = viewportData[viewportIndex].jitteredProjectionViewReverseZ *
-                        viewportData[viewportIndex].inverseProjectionViewReverseZ;
-    mat4 projectionView = jitterMatrix * viewportData[viewportIndex].projectionView;
+    mat4 projectionView = viewportData[viewportIndex].jitteredProjectionViewReverseZ;
     mat4 inverseView = viewportData[viewportIndex].inverseView;
     mat4 inverseModelMatrix = renderItem.inverseModelMatrix;
     mat4 modelMatrix = renderItem.modelMatrix;

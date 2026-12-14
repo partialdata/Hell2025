@@ -16,15 +16,15 @@ void main() {
     float sceneDepth = texture(u_gBufferDepth, uv).r;
     
     // Early out if behind scene depth
-    if (gl_FragCoord.z >= sceneDepth+ 0.00005) {
+    if (gl_FragCoord.z + 0.00005 < sceneDepth) {
         discard;
     }
 
-    // Compare against the previous peel layer
+    // Reversed-Z depth decreases as successive layers get farther from the camera.
     float currentDepth = gl_FragCoord.z;
     float previousDepth = imageLoad(u_viewspaceDepthPrevious, px).r;
 
-    if (currentDepth <= previousDepth) {
+    if (currentDepth >= previousDepth) {
         discard;
     }
 }

@@ -95,7 +95,7 @@ namespace Unloved::EditorSession::MenuBar {
                 menu.items.push_back(Action("Save As", "Ctrl+Shift+S", EditorMenuAction::SAVE_AS));
             }
             menu.items.push_back(Separator());
-            menu.items.push_back(Action("Close Editor", "`", EditorMenuAction::CLOSE_EDITOR));
+            menu.items.push_back(Action("Close Editor", mode == EditorSessionMode::RAGDOLL ? "" : "`", EditorMenuAction::CLOSE_EDITOR));
             menu.items.push_back(Action("Exit", "", EditorMenuAction::EXIT_APPLICATION));
             return menu;
         }

@@ -17,37 +17,35 @@ This codebase began as a CPU raycaster to explore the viability of a voxel based
 
 
 ### Controls
-WSAD: movement<br>
-Left Mouse: fire<br>
-Space bar:  jump<br>
-Q: cycle weapons<br>
-E: interact<br>
-R: reload<br>
-Left ctrl: crouch<br>
-F: Shotgun melee
-G: fullscreen<br>
-J: Respawn dead players
-K: Respawn all players
-Z: previous render mode<br>
-X: next render mode<br>
-B: cycle debug lines<br>
-O: reload map<br>
-V: Toggle splitscreen mode<br>
-Y: show probes<br>
-1/2/3/4: switch player<br>
--: Lower camera<br>
-+: Raise camera<br>
-~: Toggle debug text<br>
-TAB: Toggle editor<br>
+
+| Input | Action |
+| --- | --- |
+| WASD, mouse | Move and look |
+| Space, Shift, Ctrl | Jump, sprint, crouch |
+| Left click, right click | Fire, aim down sights |
+| E, R, Q | Interact, reload, cycle weapons |
+| V, F, Tab | Melee, flashlight, inventory |
+| X, C, K | Toggle fullscreen, cycle split-screen layouts, respawn players |
+| Backtick | Open the debug menu |
+| Backslash (\) | Cycle renderer modes |
+| H | Reload shaders |
 
 ### Editor controls
-F1: File menu<br>
-F2: Insert menu<br>
-Alt + click: rotate camera<br>
-Ctrl + click: pan camera<br>
-Mousewheel: zoom camera<br>
-<br>
-**WARNING: editor menus very buggy still**
+
+Press **F4** for the House editor or **F5** for the Map editor. For the Ragdoll or Bone Mask editor, open the debug menu with **Backtick**, navigate with the arrow keys, and press **Enter** to select an editor.
+
+| Input | Action |
+| --- | --- |
+| Middle mouse drag | Orbit the hovered viewport |
+| Left Shift + middle mouse drag | Pan |
+| Mouse wheel | Zoom |
+| F | Toggle fly mode over a viewport. Use WASD to move and Q/E to rise and descend. |
+| C, V | Center the viewport on the gizmo, cycle viewport layouts |
+| T, R, S | Move, rotate, or scale with the gizmo, where supported |
+| Tab | Switch between object and vertex selection for supported objects in the House and Map editors |
+| Ctrl+N, Ctrl+O, Ctrl+S | New, open, save |
+
+In the **Ragdoll** editor, **Tab** cycles shape and joint-limit editing modes, and **1–4** toggle the skinned model, skeleton, joint limits, and limit frames. **Backtick** starts a test of the open ragdoll when it has at least one shape. Use **File → Close Editor** to leave the editor, and **Ctrl+Shift+S** to save a copy.
 
 ### Download via terminal
 

@@ -2,6 +2,7 @@
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
 #include "Hell/Physics/Physics.h"
+#include "Hell/Render/API/OpenGL/GL_rasterizer_state_manager.h"
 #include "World/LegacyWorld.h"
 
 #include "Unloved/Debug/DebugDraw.h"
@@ -11,8 +12,6 @@
 namespace OpenGL::Renderer {
 
     void DebugPass() {
-        const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
-
         DebugDraw::UploadVertexData(); // Calling here as the last possible moment to capture all debug geometry submitted within previous render passes
 
         OpenGLGenericMesh& genericMeshLines2D = OpenGL::ResourceManager::GetGenericMesh("DebugLines2D");
@@ -21,50 +20,53 @@ namespace OpenGL::Renderer {
         OpenGLGenericMesh& genericMeshPoints3D = OpenGL::ResourceManager::GetGenericMesh("DebugPoints3D");
         OpenGLGenericMesh& genericMeshExamineLines2D = OpenGL::ResourceManager::GetGenericMesh("DebugMeshItemExamineLines");
 
-        OpenGLShader* shader2D = OpenGL::ResourceManager::GetShaderPtr("DebugVertex2D");
-        OpenGLShader* shader3D = OpenGL::ResourceManager::GetShaderPtr("DebugVertex3D");
+        const bool draw3D = (genericMeshLines3D.GetVertexCount() > 0 ||
+                             genericMeshPoints3D.GetVertexCount() > 0 ||
+                             genericMeshExamineLines2D.GetVertexCount() > 0) &&
+                            OpenGL::ResourceManager::GetShaderPtr("DebugVertex3D");
+        const bool draw2D = (genericMeshLines2D.GetVertexCount() > 0 || genericMeshPoints2D.GetVertexCount() > 0) &&
+                            OpenGL::ResourceManager::GetShaderPtr("DebugVertex2D");
+        if (!draw3D && !draw2D) return;
+
         OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
-
-        if (Unloved::Renderer::GetRendererMode() == RendererMode::RE_STYLE) {
-            gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
-        }
-
         if (!gBuffer) return;
-        if (!shader2D) return;
-        if (!shader3D) return;
 
-        glEnable(GL_DEPTH_TEST);
-        glDisable(GL_CULL_FACE);
-        glDisable(GL_BLEND);
-        glPointSize(8.0f);
-
-        // 3D
-        OpenGL::BindShader("DebugVertex3D");
+        OpenGLRasterizerState state;
+        state.depthTestEnabled = draw3D;
+        state.depthFunc = GL_GEQUAL;
+        state.depthMask = false;
+        state.cullfaceEnable = false;
+        state.pointSize = 8.0f;
+        // Earlier passes can change rasterizer state directly.
+        RasterizerStateManager::ForceRasterizerState(state);
         gBuffer->Bind();
         gBuffer->DrawBuffer("Lighting");
 
-        for (int i = 0; i < 4; i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            if (!viewport->IsVisible()) continue;
+        if (draw3D) {
+            const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
+            OpenGL::BindShader("DebugVertex3D");
 
-            OpenGL::Renderer::SetViewport(gBuffer, viewport);
-            OpenGL::SetUniformInt("u_viewportIndex", i);
-            OpenGL::SetUniformIVec2("u_viewportSize", glm::ivec2(viewportData[i].width, viewportData[i].height));
-            OpenGL::SetUniformMat4("u_projectionView", viewportData[i].projectionViewReverseZ);
+            for (int i = 0; i < 4; i++) {
+                Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
+                if (!viewport->IsVisible()) continue;
 
-            if (genericMeshLines3D.GetVertexCount() > 0) {
-                glBindVertexArray(genericMeshLines3D.GetVAO());
-                glDrawArrays(GL_LINES, 0, genericMeshLines3D.GetVertexCount());
-            }
+                OpenGL::Renderer::SetViewport(gBuffer, viewport);
+                OpenGL::SetUniformInt("u_viewportIndex", i);
+                OpenGL::SetUniformIVec2("u_viewportSize", glm::ivec2(viewportData[i].width, viewportData[i].height));
+                OpenGL::SetUniformMat4("u_projectionView", viewportData[i].projectionViewReverseZ);
 
-            if (genericMeshPoints3D.GetVertexCount() > 0) {
-                glBindVertexArray(genericMeshPoints3D.GetVAO());
-                glDrawArrays(GL_POINTS, 0, genericMeshPoints3D.GetVertexCount());
-            }
+                if (genericMeshLines3D.GetVertexCount() > 0) {
+                    glBindVertexArray(genericMeshLines3D.GetVAO());
+                    glDrawArrays(GL_LINES, 0, genericMeshLines3D.GetVertexCount());
+                }
 
-            // No render item inspect debug lines, but only for player 1
-            if (i == 0) {
-                if (genericMeshExamineLines2D.GetVertexCount() > 0) {
+                if (genericMeshPoints3D.GetVertexCount() > 0) {
+                    glBindVertexArray(genericMeshPoints3D.GetVAO());
+                    glDrawArrays(GL_POINTS, 0, genericMeshPoints3D.GetVertexCount());
+                }
+
+                // Item inspection geometry uses the first player's viewport.
+                if (i == 0 && genericMeshExamineLines2D.GetVertexCount() > 0) {
                     Transform cameraTransform;
                     cameraTransform.position = glm::vec3(0, 0, 1.5f);
                     glm::mat4 viewMatrix = glm::inverse(cameraTransform.to_mat4());
@@ -76,21 +78,29 @@ namespace OpenGL::Renderer {
             }
         }
 
-        // 2D
-        gBuffer->SetViewport();
-        OpenGL::BindShader("DebugVertex2D");
-        OpenGL::SetUniformInt("u_viewportWidth", gBuffer->GetWidth());
-        OpenGL::SetUniformInt("u_viewportHeight", gBuffer->GetHeight());
+        if (draw2D) {
+            state.depthTestEnabled = false;
+            RasterizerStateManager::SetRasterizerState(state);
 
-        if (genericMeshLines2D.GetVertexCount() > 0) {
-            glBindVertexArray(genericMeshLines2D.GetVAO());
-            glDrawArrays(GL_LINES, 0, genericMeshLines2D.GetVertexCount());
+            gBuffer->SetViewport();
+            OpenGL::BindShader("DebugVertex2D");
+            OpenGL::SetUniformInt("u_viewportWidth", gBuffer->GetWidth());
+            OpenGL::SetUniformInt("u_viewportHeight", gBuffer->GetHeight());
+
+            if (genericMeshLines2D.GetVertexCount() > 0) {
+                glBindVertexArray(genericMeshLines2D.GetVAO());
+                glDrawArrays(GL_LINES, 0, genericMeshLines2D.GetVertexCount());
+            }
+
+            if (genericMeshPoints2D.GetVertexCount() > 0) {
+                glBindVertexArray(genericMeshPoints2D.GetVAO());
+                glDrawArrays(GL_POINTS, 0, genericMeshPoints2D.GetVertexCount());
+            }
         }
 
-        if (genericMeshPoints2D.GetVertexCount() > 0) {
-            glBindVertexArray(genericMeshPoints2D.GetVAO());
-            glDrawArrays(GL_POINTS, 0, genericMeshPoints2D.GetVertexCount());
-        }
+#if defined(_DEBUG)
+        RasterizerStateManager::VerifyStateCache();
+#endif
     }
 
     void DebugViewPass() {

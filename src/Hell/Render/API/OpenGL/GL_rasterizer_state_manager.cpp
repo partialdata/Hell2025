@@ -45,7 +45,7 @@ namespace OpenGL::RasterizerStateManager {
 
         glBlendFunc(newState.blendFuncSrcfactor, newState.blendFuncDstfactor);
         if (newState.depthTestEnabled) glDepthFunc(newState.depthFunc);
-        if (newState.pointSize > 1.0f) glPointSize(newState.pointSize);
+        glPointSize(newState.pointSize);
 
         newState.stencilTestEnabled ? glEnable(GL_STENCIL_TEST) : glDisable(GL_STENCIL_TEST);
         if (newState.stencilTestEnabled) {
@@ -113,9 +113,7 @@ namespace OpenGL::RasterizerStateManager {
         }
 
         if (g_globalState.pointSize != newState.pointSize) {
-            if (newState.pointSize > 1.0f) {
-                glPointSize(newState.pointSize);
-            }
+            glPointSize(newState.pointSize);
         }
 
         bool stencilWasDisabled = !g_globalState.stencilTestEnabled;
@@ -205,11 +203,9 @@ namespace OpenGL::RasterizerStateManager {
             }
         }
 
-        if (g_globalState.pointSize > 1.0f) {
-            glGetFloatv(GL_POINT_SIZE, &glFloat);
-            if (g_globalState.pointSize != glFloat) {
-                Logging::Error() << "State Leak: GL_POINT_SIZE out of sync\n";
-            }
+        glGetFloatv(GL_POINT_SIZE, &glFloat);
+        if (g_globalState.pointSize != glFloat) {
+            Logging::Error() << "State Leak: GL_POINT_SIZE out of sync\n";
         }
 
         glBool = glIsEnabled(GL_STENCIL_TEST);

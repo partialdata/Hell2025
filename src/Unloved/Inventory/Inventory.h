@@ -87,7 +87,7 @@ private:
     bool MoveItem(int itemIndex, int cellX, int cellY, bool rotated);
 
     // Render submits
-    void BlitTheLine(glm::ivec2 origin);
+    void BlitTheLine(glm::ivec2 origin, int width = 0);
     void BlitItemGrid(glm::ivec2 origin);
     void BlitItemHeading(glm::ivec2 origin);
     void BlitItemDescription(glm::ivec2 origin);

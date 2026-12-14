@@ -16,7 +16,8 @@ enum struct Item {
     SMALL_KEY,
     SMALL_KEY_SILVER,
     PILLS,
-    P90
+    P90,
+    PEEP_SHOW
 };
 
 enum struct Weapon {

@@ -13,6 +13,8 @@ struct Mermaid {
     void CleanUp();
     void SetPosition(const glm::vec3& position);
     void SetRotation(const glm::vec3& rotation);
+    bool TryStartPeepShow();
+    float GetPeepShowTimeRemaining() const { return m_peepShowTimeRemaining; }
     void SetShopTeleportPosition(const glm::vec3& position)              { m_createInfo.shopTeleportPosition = position; }
     void SetShopTeleportEuler(const glm::vec3& euler)                    { m_createInfo.shopTeleportEuler = euler; }
 
@@ -36,6 +38,7 @@ private:
     Transform m_transform;
     Unloved::MeshNodes m_meshNodes;
     bool m_topVisible = true;
+    float m_peepShowTimeRemaining = 0.0f;
     glm::vec3 m_localForward = glm::vec3(-1.0f, 0.0f, 0.0f);
     glm::vec3 m_worldForward = glm::vec3(0.0f);
 };

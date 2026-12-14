@@ -197,47 +197,73 @@ void Player::DiscardItem(const std::string& itemName) {
 	Unloved::World::AddPickUp(createInfo);
 }
 
+float Player::GetPeepShowTimeRemaining() const {
+    const uint64_t mermaidId = m_shopMermaidObjectId != 0 ? m_shopMermaidObjectId : m_peepShowMermaidObjectId;
+    const Mermaid* mermaid = World::GetMermaidByObjectId(mermaidId);
+    return mermaid ? mermaid->GetPeepShowTimeRemaining() : 0.0f;
+}
+
 bool Player::PurchaseItem(const std::string& itemName) {
-    Bible::ItemInfo* itemInfo = Bible::GetItemInfoByName(itemName);
+    const Bible::ItemInfo* itemInfo = Bible::GetItemInfoByName(itemName);
     if (!itemInfo) return false;
 
-    const ItemType& itemType = itemInfo->GetType();
+    const ItemType itemType = itemInfo->GetType();
     const int itemCost = itemInfo->GetCost();
+    const bool peepShow = itemInfo->GetItem() == Bible::Item::PEEP_SHOW;
 
-    // Is it a weapon that you already have
-    if (itemInfo->GetType() == ItemType::WEAPON && HasWeapon(itemName)) {
-		m_typeWriter.DisplayText("You already got one Darlin'.");
+    if (itemType == ItemType::WEAPON && HasWeapon(itemName)) {
+        m_typeWriter.DisplayText("You already got one Darlin'.");
         Hell::Audio::PlayAudio("ShopDenied.wav", 1.0f);
         return false;
     }
 
-    // Can you afford it?
-	if (m_cash >= itemCost) {
-		if (itemType == ItemType::WEAPON) {
-			m_inventory.GiveWeapon(itemName);
-			if (WeaponInfo* weaponInfo = Bible::GetWeaponInfoByName(itemName); weaponInfo && weaponInfo->ammo != Bible::Ammo::UNDEFINED) m_inventory.GiveAmmo(weaponInfo->ammo, itemCost);
-			SwitchWeapon(itemName, DRAW_BEGIN);
-			SubtractCash(itemCost);
-		}
-		if (itemType == ItemType::HEAL) {
-			m_inventory.AddInventoryItem(itemName);
-			SubtractCash(itemCost);
-		}
-        else {
-            Logging::ToDo() << "Bro, Player::PurchaseItem(...) is missing this item type's implementation";
+    Mermaid* mermaid = nullptr;
+    if (peepShow) {
+        if (!IsInShop() || !m_shopInventory.HasItem(itemName)) return false;
+
+        mermaid = World::GetMermaidByObjectId(m_shopMermaidObjectId);
+        if (!mermaid) return false;
+
+        if (mermaid->GetPeepShowTimeRemaining() > 0.0f) {
+            m_typeWriter.DisplayText("The show is already running.");
+            Hell::Audio::PlayAudio("ShopDenied.wav", 1.0f);
+            return false;
         }
-
-        m_typeWriter.DisplayText(Bible::MermaidShopWeaponPurchaseConfirmationText());
-        Hell::Audio::PlayAudio("ShopPurchase2.wav", 1.0f);
-        LeaveShop();
-
-        return true;
     }
 
-    // Denied coz you couldn't afford it
-	m_typeWriter.DisplayText(Bible::MermaidShopFailedPurchaseText());
-    Hell::Audio::PlayAudio("ShopDenied.wav", 1.0f);
-	return false;
+    if (m_cash < itemCost) {
+        m_typeWriter.DisplayText(Bible::MermaidShopFailedPurchaseText());
+        Hell::Audio::PlayAudio("ShopDenied.wav", 1.0f);
+        return false;
+    }
+
+    if (mermaid) {
+        if (!mermaid->TryStartPeepShow()) return false;
+        m_peepShowMermaidObjectId = mermaid->GetObjectId();
+    }
+    else if (itemType == ItemType::WEAPON) {
+        m_inventory.GiveWeapon(itemName);
+        if (WeaponInfo* weaponInfo = Bible::GetWeaponInfoByName(itemName); weaponInfo && weaponInfo->ammo != Bible::Ammo::UNDEFINED) {
+            m_inventory.GiveAmmo(weaponInfo->ammo, itemCost);
+        }
+        SwitchWeapon(itemName, DRAW_BEGIN);
+    }
+    else if (itemType == ItemType::HEAL) {
+        if (!m_inventory.AddInventoryItem(itemName)) {
+            m_typeWriter.DisplayText("Make some room in your inventory first.");
+            Hell::Audio::PlayAudio("ShopDenied.wav", 1.0f);
+            return false;
+        }
+    }
+    else {
+        return false;
+    }
+
+    SubtractCash(itemCost);
+    m_typeWriter.DisplayText(peepShow ? "Enjoy the show." : Bible::MermaidShopWeaponPurchaseConfirmationText());
+    Hell::Audio::PlayAudio("ShopPurchase2.wav", 1.0f);
+    LeaveShop();
+    return true;
 }
 
 void Player::Respawn() {
@@ -246,6 +272,7 @@ void Player::Respawn() {
     m_health = 100;
     m_isInShop = false;
     m_shopMermaidObjectId = 0;
+    m_peepShowMermaidObjectId = 0;
     m_alive = true;
     m_flashlightOn = false;
     m_awaitingSpawn = false;

@@ -26,6 +26,7 @@
 #include "Unloved/World/World.h"
 
 #include <glm/geometric.hpp>
+#include <cmath>
 #include <vector>
 
 namespace Unloved {
@@ -78,6 +79,10 @@ void Player::UpdateUI(float deltaTime) {
     }
     if (m_shopInventory.IsOpen()) {
         m_shopInventory.SubmitRenderItems();
+    }
+    if (const float seconds = GetPeepShowTimeRemaining(); seconds > 0.0f) {
+        const std::string countdown = "Peep Show  " + std::to_string(static_cast<int>(std::ceil(seconds))) + "s";
+        UIBackEnd::BlitText(countdown, "StandardFont", centerX, yTop + 24, Alignment::CENTERED_HORIZONTAL, 2.0f);
     }
 
 

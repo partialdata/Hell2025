@@ -272,6 +272,7 @@ public:
 
     // Inventory and shop queries
     bool PurchaseItem(const std::string& itemName);
+    float GetPeepShowTimeRemaining() const;
     bool CanUseItem(const std::string& itemName);
     bool InventoryIsOpen();
     bool InventoryIsClosed();
@@ -401,6 +402,7 @@ public:
     bool m_isPlayingPiano = false;
     bool m_isInShop = false;
     uint64_t m_shopMermaidObjectId = 0;
+    uint64_t m_peepShowMermaidObjectId = 0;
     bool m_pistolAwaitingFireReleased = false;
 
 private:

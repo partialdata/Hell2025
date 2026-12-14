@@ -48,7 +48,8 @@ void Inventory::UpdateItemViewScreen(float deltaTime) {
     //InventoryItemInfo* itemInfo = Bible::GetInventoryItemInfoByName(GetSelectedItemName());
 
 	// Buttons
-	if (player->PressedInventoryExamine() && GetSelectedItemIndex() != -1) {
+    const Bible::ItemInfo* selectedItem = GetSelectedItemInfo();
+    if (player->PressedInventoryExamine() && selectedItem && selectedItem->GetType() != ItemType::SERVICE) {
 		InitMeshNodesFromSelectedItem();
 		SetState(InventoryState::EXAMINE_ITEM);
 		Audio::PlayAudio(AUDIO_SELECT, 1.00f);

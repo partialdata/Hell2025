@@ -29,7 +29,8 @@ enum struct ItemType {
     KEY,
     AMMO,
     USELESS,
-    UNDEFINED
+    UNDEFINED,
+    SERVICE
 };
 
 

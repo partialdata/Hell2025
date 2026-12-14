@@ -253,6 +253,12 @@ Probably for a reason.)";
 		p90.m_inventoryInfo.heading = "FN-P90";
 		p90.m_inventoryInfo.description = R"(A P90.)";
 
+        ItemInfo& peepShow = CreateInventoryItemInfo(Item::PEEP_SHOW, "PeepShow");
+        peepShow.m_type = ItemType::SERVICE;
+        peepShow.m_cost = 100;
+        peepShow.m_inventoryInfo.cellSize = 1;
+        peepShow.m_inventoryInfo.heading = "PEEP SHOW";
+        peepShow.m_inventoryInfo.description = "A 15-second show from the shopkeeper.";
 
     }
 }

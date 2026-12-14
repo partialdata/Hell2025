@@ -4,6 +4,7 @@
 #include "Unloved/Debug/Scratch.h"
 #include "Unloved/Render/RendererEnums.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -29,6 +30,8 @@ void Mermaid::Init(uint64_t id, MermaidCreateInfo createInfo, SpawnOffset spawnO
     m_createInfo.shopTeleportEuler.y += spawnOffset.yRotation;
     m_spawnOffset = SpawnOffset();
     m_objectId = id;
+    m_topVisible = true;
+    m_peepShowTimeRemaining = 0.0f;
 
     m_transform.position = m_createInfo.position;
     m_transform.rotation = m_createInfo.rotation;
@@ -79,7 +82,8 @@ void Mermaid::Update(float deltaTime) {
     //m_transform.position.x = 36.6f;
     //m_transform.position.z = 36.4f;
 
-    const bool topVisible = Debug::Scratch::GetBool("Mermaid Top", true);
+    m_peepShowTimeRemaining = std::max(0.0f, m_peepShowTimeRemaining - deltaTime);
+    const bool topVisible = m_peepShowTimeRemaining == 0.0f && Debug::Scratch::GetBool("Mermaid Top", true);
     if (m_topVisible != topVisible) {
         m_topVisible = topVisible;
         m_meshNodes.SetBlendingModeByMeshName("BoobTube", topVisible ? BlendingMode::DEFAULT : BlendingMode::DO_NOT_RENDER);
@@ -95,6 +99,14 @@ void Mermaid::Update(float deltaTime) {
 void Mermaid::SetPosition(const glm::vec3& position) {
     m_createInfo.position = position;
     m_transform.position = position;
+}
+
+bool Mermaid::TryStartPeepShow() {
+    if (m_peepShowTimeRemaining > 0.0f) return false;
+
+    constexpr float duration = 15.0f;
+    m_peepShowTimeRemaining = duration;
+    return true;
 }
 
 void Mermaid::SetRotation(const glm::vec3& rotation) {

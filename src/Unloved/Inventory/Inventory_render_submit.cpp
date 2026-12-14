@@ -10,9 +10,40 @@
 #include "Unloved/Session/Session.h"
 #include "Unloved/Viewport/ViewportManager.h"
 
+#include <algorithm>
 #include <iostream> // TODO: cleanup logging
+#include <sstream>
 
 namespace Unloved {
+
+namespace {
+    std::string WrapShopDescription(const std::string& description, const std::string& font, int width) {
+        std::istringstream paragraphs(description);
+        std::string wrapped;
+        std::string paragraph;
+        bool firstParagraph = true;
+        while (std::getline(paragraphs, paragraph)) {
+            if (!firstParagraph) wrapped += '\n';
+            firstParagraph = false;
+
+            std::istringstream words(paragraph);
+            std::string word;
+            std::string line;
+            while (words >> word) {
+                const std::string candidate = line.empty() ? word : line + ' ' + word;
+                if (!line.empty() && TextBlitter::GetTextSize(candidate, font, 1.0f).x > width) {
+                    wrapped += line + '\n';
+                    line = word;
+                }
+                else {
+                    line = candidate;
+                }
+            }
+            wrapped += line;
+        }
+        return wrapped;
+    }
+}
 
 void Inventory::SubmitRenderItems() {
     if (m_state == InventoryState::MAIN_SCREEN) {
@@ -63,59 +94,49 @@ void Inventory::SubmitRenderItems() {
 
 
     if (m_state == InventoryState::SHOP) {
-        //m_locations.background = glm::ivec2(m_style.invOriginX, m_style.invOriginY);
-        //m_locations.itemGrid = m_locations.background + glm::ivec2(m_style.gridMargin);
-        //m_locations.theLine = m_locations.itemGrid + glm::ivec2(0, GetItemGridSize().y + m_style.theLinePadding);
-        //m_locations.itemHeading = m_locations.theLine + glm::ivec2(0, m_style.itemHeadingTopPadding);
-        //m_locations.itemDescription = m_locations.itemHeading + glm::ivec2(0, GetSelectedItemHeadingSize().y + m_style.itemDescriptionTopPadding);
-        //m_locations.itemButtons = m_locations.itemDescription + glm::ivec2(0, GetSelectedItemDescriptionSize().y + m_style.itemButtonsTopPadding);
+        const Viewport* viewport = ViewportManager::GetViewportByIndex(m_localPlayerIndex);
+        if (!viewport || !viewport->IsVisible()) return;
 
-        const Resolutions& resolutions = Config::GetResolutions();
-        int halfScreenHeight = resolutions.ui.y * 0.5f;
-        int screenWidth = resolutions.ui.x;
-        int screenHeight = resolutions.ui.y;
+        const glm::vec2 uiSize = Config::GetResolutions().ui;
+        const glm::ivec2 viewportOrigin(uiSize * viewport->GetPosition());
+        const glm::ivec2 viewportSize(uiSize * viewport->GetSize());
+        const glm::ivec2 gridSize = GetItemGridSize();
+        constexpr int viewportMargin = 16;
+        constexpr int preferredDetailsWidth = 400;
+        const int width = std::min(gridSize.x + 2 * m_style.gridMargin + preferredDetailsWidth,
+                                   viewportSize.x - 2 * viewportMargin);
+        const int descriptionWidth = width - 2 * m_style.gridMargin - gridSize.x - m_style.theLinePadding;
+        if (descriptionWidth <= 0) return;
 
-        int magicExtraWidth = 400;
-        int width = GetItemGridSize().x + (m_style.gridMargin * 2) + magicExtraWidth;
-        int height = GetItemGridSize().y + (m_style.gridMargin * 2);
-
-        int newInvOriginX = screenWidth * 0.475f;
-        int newInvOriginY = screenHeight * 0.125f;
-        newInvOriginY = screenHeight * 0.25f;
-
-        if (Unloved::Session::GetSplitscreenMode() == SplitscreenMode::TWO_PLAYER) {
-            newInvOriginX = screenWidth * 0.475f;
-            newInvOriginY = (halfScreenHeight - height) * 0.5f;
-        }
-
-        if (m_localPlayerIndex == 0) {
-            m_locations.background = glm::ivec2(newInvOriginX, newInvOriginY);
-        }
-        if (m_localPlayerIndex == 1) {
-            m_locations.background = glm::ivec2(newInvOriginX, newInvOriginY + (halfScreenHeight));
-        }
+        const std::string description = WrapShopDescription(GetSelectedItemDescription(), m_style.itemDescriptionFont, descriptionWidth);
+        const int descriptionHeight = description.empty() ? 0 : TextBlitter::GetTextSize(description, m_style.itemDescriptionFont, 1.0f).y;
+        const int detailsHeight = m_style.itemHeadingTopPadding + GetSelectedItemHeadingSize().y +
+                                  m_style.itemDescriptionTopPadding + descriptionHeight +
+                                  m_style.itemButtonsTopPadding + m_style.itemButtonLineHeight;
+        const int height = std::max(gridSize.y, detailsHeight) + 2 * m_style.gridMargin;
+        const int x = viewportSize.x - width - viewportMargin;
+        const int y = std::max(viewportMargin, (viewportSize.y - height) / 2);
+        m_locations.background = viewportOrigin + glm::ivec2(x, y);
 
         m_locations.itemGrid = m_locations.background + glm::ivec2(m_style.gridMargin);
-        m_locations.theLine = m_locations.itemGrid + glm::ivec2(GetItemGridSize().x + m_style.theLinePadding, 0);
+        m_locations.theLine = m_locations.itemGrid + glm::ivec2(gridSize.x + m_style.theLinePadding, 0);
         m_locations.itemHeading = m_locations.theLine + glm::ivec2(0, m_style.itemHeadingTopPadding);
         m_locations.itemDescription = m_locations.itemHeading + glm::ivec2(0, GetSelectedItemHeadingSize().y + m_style.itemDescriptionTopPadding);
-        m_locations.itemButtons = m_locations.itemDescription + glm::ivec2(0, GetSelectedItemDescriptionSize().y + m_style.itemButtonsTopPadding);
+        m_locations.itemButtons = m_locations.itemDescription + glm::ivec2(0, descriptionHeight + m_style.itemButtonsTopPadding);
 
         BlitInventoryBackground(m_locations.background, width, height);
         BlitItemGrid(m_locations.itemGrid);
-        BlitTheLine(m_locations.theLine);
+        BlitTheLine(m_locations.theLine, descriptionWidth);
         BlitItemHeading(m_locations.itemHeading);
-        BlitItemDescription(m_locations.itemDescription);
+        if (!description.empty()) BlitGenericText(description, m_locations.itemDescription, Alignment::TOP_LEFT);
         BlitItemButtons(m_locations.itemButtons);
 
         if (ItemSelected()) {
-            int coinMargin = 13;
-            glm::ivec2 coinIconLocation = m_locations.itemHeading + glm::ivec2(GetSelectedItemHeadingSize().x + coinMargin, 16);
-            glm::ivec2 priceLocation = coinIconLocation + glm::ivec2(22, 0);
-            std::string cost = std::to_string(GetSelectedItemCost());
-
+            constexpr int coinMargin = 13;
+            const glm::ivec2 coinIconLocation = m_locations.itemHeading + glm::ivec2(GetSelectedItemHeadingSize().x + coinMargin, 16);
+            const glm::ivec2 priceLocation = coinIconLocation + glm::ivec2(22, 0);
             BlitCoinIcon(coinIconLocation);
-            BlitGenericText(cost, priceLocation, Alignment::TOP_LEFT);
+            BlitGenericText(std::to_string(GetSelectedItemCost()), priceLocation, Alignment::TOP_LEFT);
         }
     }
 
@@ -332,19 +353,22 @@ void Inventory::BlitItemGrid(glm::ivec2 origin) {
 
     // Icons
     for (InventoryItem& item : m_items) {
+        const glm::ivec2 itemLocation = origin + GetCellSizeInPixels() * item.m_gridLocation;
+        const Bible::ItemInfo* itemInfo = Bible::GetItemInfoByName(item.m_name);
+        if (!itemInfo) continue;
+
+        if (itemInfo->GetType() == ItemType::SERVICE) {
+            const int halfCell = GetCellSizeInPixels() / 2;
+            BlitGenericText("SHOW", itemLocation + glm::ivec2(halfCell), Alignment::CENTERED);
+            continue;
+        }
+
         std::string textureName = "InvItem_" + item.m_name;
         Texture* texture = Hell::ResourceManager::GetTextureByName(textureName);
         if (!texture) {
             std::cout << "Could not render inventory icon for '" << item.m_name << "' coz ;" << textureName << "' was not found\n";
             continue;
         }
-
-        Bible::ItemInfo* itemInfo = Bible::GetItemInfoByName(item.m_name);
-        if (!itemInfo) continue;
-
-        glm::ivec2 itemLocation;
-        itemLocation.x = origin.x + (GetCellSizeInPixels() * item.m_gridLocation.x);
-        itemLocation.y = origin.y + (GetCellSizeInPixels() * item.m_gridLocation.y);
 
         // Render icon
         BlitTextureInfo blitTextureInfo;
@@ -475,12 +499,13 @@ void Inventory::BlitCoinIcon(const glm::ivec2& origin) {
     UIBackEnd::BlitTexture(blitTextureInfo);
 }
 
-void Inventory::BlitTheLine(glm::ivec2 origin) {
+void Inventory::BlitTheLine(glm::ivec2 origin, int width) {
     BlitTextureInfo blitTextureInfo;
     blitTextureInfo.textureName = "Inv_TheLine";
     blitTextureInfo.location = origin;
     blitTextureInfo.alignment = Alignment::TOP_LEFT;
     blitTextureInfo.textureFilter = TextureFilter::LINEAR;
+    if (width > 0) blitTextureInfo.clipMaxX = origin.x + width;
 
     for (int x = 0; x < m_gridCountX; x++) {
         blitTextureInfo.location.x = origin.x + (GetCellSizeInPixels() * x);
@@ -527,8 +552,18 @@ void Inventory::BlitItemButtons(glm::ivec2 origin) {
     glm::ivec2 buttonLocation = origin;
 
     if (m_state == InventoryState::SHOP) {
+        const Player* player = Session::GetLocalPlayerByViewportIndex(m_localPlayerIndex);
+        if (itemInfo->GetType() == ItemType::SERVICE && player && player->GetPeepShowTimeRemaining() > 0.0f) {
+            BlitGenericText("Show in progress", buttonLocation, Alignment::TOP_LEFT);
+            return;
+        }
         RenderButton(buttonLocation, "E", "Buy");
-        buttonLocation.y += m_style.itemButtonLineHeight;
+        if (m_localPlayerIndex == 0) {
+            constexpr float hintScale = 0.85f;
+            const glm::ivec2 hintLocation = buttonLocation + glm::ivec2(90, 2);
+            UIBackEnd::BlitText("[COL=0.62,0.58,0.49]or Cross", m_style.itemDescriptionFont, hintLocation,
+                                Alignment::CENTERED_VERTICAL, hintScale, TextureFilter::LINEAR);
+        }
         return;
     }
 

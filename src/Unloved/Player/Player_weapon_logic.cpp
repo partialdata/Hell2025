@@ -152,6 +152,7 @@ void Player::GiveDefaultLoadout() {
 	m_shopInventory.AddInventoryItem("SPAS");
 	m_shopInventory.AddInventoryItem("Pills");
 	m_shopInventory.AddInventoryItem("P90");
+    m_shopInventory.AddInventoryItem(Bible::GetItemName(Bible::Item::PEEP_SHOW));
     return;
 
     m_inventory.GiveWeapon("GoldenGlock");

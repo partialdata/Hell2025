@@ -129,22 +129,23 @@ void MeshNodes::Init(uint64_t parentId, const std::string& modelName, const std:
 
             // Create RigidDynamic if it doesn't exist
 			if (meshNode->rigidDynamicId == 0) {
-				glm::vec3 extents = mesh->aabbMax - mesh->aabbMin;
-				glm::vec3 localCenter = 0.5f * (mesh->aabbMin + mesh->aabbMax);
-
 				Transform spawnTransform;
-				Transform offsetTransform;
-                offsetTransform.position = localCenter;
 
                 PhysicsFilterData filterData = createInfo.rigidDynamic.filterData;
 
                 float mass = createInfo.rigidDynamic.mass;
                 bool kinematic = createInfo.rigidDynamic.kinematic;
 
-                if (createInfo.rigidDynamic.shapeType == PhysicsShapeType::BOX) {
-                    meshNode->rigidDynamicId = Hell::Physics::CreateRigidDynamicFromBoxExtents(spawnTransform, extents, kinematic, mass, filterData, offsetTransform);
+                const PhysicsShapeType shapeType = createInfo.rigidDynamic.shapeType;
+                if (shapeType == PhysicsShapeType::BOX || shapeType == PhysicsShapeType::MODEL_BOUNDS_BOX) {
+                    const bool useModelBounds = shapeType == PhysicsShapeType::MODEL_BOUNDS_BOX;
+                    const glm::vec3& minimum = useModelBounds ? model->GetAABBMin() : mesh->aabbMin;
+                    const glm::vec3& maximum = useModelBounds ? model->GetAABBMax() : mesh->aabbMax;
+                    const glm::mat4 centeredBox = glm::translate(glm::mat4(1.0f), (minimum + maximum) * 0.5f);
+                    const glm::mat4 localBox = useModelBounds ? glm::inverse(mesh->localTransform) * centeredBox : centeredBox;
+                    meshNode->rigidDynamicId = Hell::Physics::CreateRigidDynamicFromBoxExtents(spawnTransform, maximum - minimum, kinematic, mass, filterData, localBox);
                 }
-                else if (createInfo.rigidDynamic.shapeType == PhysicsShapeType::CONVEX_MESH) {
+                else if (shapeType == PhysicsShapeType::CONVEX_MESH) {
 
                     // Everything in here is sketchy. Fix it!
                     if (Model* physicsModel = Hell::ResourceManager::GetModelByName(createInfo.rigidDynamic.convexMeshModelName)) {

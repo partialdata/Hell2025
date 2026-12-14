@@ -19,6 +19,10 @@ struct DecalPaintingInfo {
     int textureArrayIndex = 0;
 };
 
+namespace Unloved {
+    struct SpotLight;
+}
+
 namespace Unloved::RenderDataManager {
     using namespace Unloved;
 
@@ -47,6 +51,7 @@ namespace Unloved::RenderDataManager {
     inline std::vector<glm::mat4> skinningTransforms;
 
     // Submissions
+    void SubmitSpotLight(const SpotLight& light);
     void SubmitSkinnedObject(const SkinnedRenderSubmission& submission);
     void SubmitMeshNodes(const MeshNodes& meshNodes, bool viewWeapon = false);
 

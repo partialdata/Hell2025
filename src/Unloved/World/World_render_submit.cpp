@@ -28,6 +28,7 @@
 #include "Unloved/Objects/Interior/Piano.h"
 #include "Unloved/Objects/Interior/PictureFrame.h"
 #include "Unloved/Objects/Lighting/Light.h"
+#include "Unloved/Objects/Lighting/SpotLight.h"
 #include "Unloved/Objects/Props/BulletCasing.h"
 #include "Unloved/Objects/Props/Christmas/ChristmasLights.h"
 #include "Unloved/Objects/Props/Christmas/ChristmasTree.h"
@@ -116,6 +117,10 @@ void SubmitRenderItems() {
     ProfilerCPUZoneFunction();
 
     SubmitRagdollPhysicsShapes();
+
+    for (const SpotLight& light : GetSpotLights()) {
+        RenderDataManager::SubmitSpotLight(light);
+    }
 
     for (int i = 0; i < Unloved::Session::GetLocalPlayerCount(); i++) {
         Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);

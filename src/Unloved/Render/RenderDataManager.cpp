@@ -50,6 +50,17 @@ namespace Unloved::RenderDataManager {
     RendererData g_rendererData;
     std::array<std::vector<DrawIndexedIndirectCommand>, static_cast<size_t>(UICanvas::COUNT)> g_drawCommandsUI;
     std::vector<GPULight> g_gpuLights;
+    struct SubmittedSpotLight {
+        SpotLightData data;
+        Frustum frustum;
+        glm::vec3 boundsMin;
+        glm::vec3 boundsMax;
+        uint64_t ownerObjectId;
+        int32_t ownerViewportIndex;
+        int32_t shadowLayer = -1;
+    };
+
+    std::vector<SubmittedSpotLight> g_submittedSpotLights;
     std::vector<GPUSpotLight> g_gpuSpotLights;
 
 	std::vector<RenderItem> g_sceneRenderItems;
@@ -177,6 +188,7 @@ namespace Unloved::RenderDataManager {
     void BeginFrame() {
         g_sceneRenderItems.clear();
         g_skinnedBoundsByObject.clear();
+        g_submittedSpotLights.clear();
         g_drawRenderItemIndices.clear();
         g_heightMapRenderItemIndices.clear();
 
@@ -911,19 +923,18 @@ namespace Unloved::RenderDataManager {
     void CreateFlashLightShadowMapDrawCommands() {
         ProfilerCPUZone("Flashlight commands");
 
-        for (SpotLight& light : World::GetSpotLights()) {
-            const int32_t shadowLayer = light.GetShadowLayer();
-            if (!light.IsActive() || !light.CastsShadows()) continue;
-            if (shadowLayer < 0 || shadowLayer >= MAX_SHADOWED_SPOT_LIGHTS) continue;
+        for (SubmittedSpotLight& light : g_submittedSpotLights) {
+            const int32_t shadowLayer = light.shadowLayer;
+            if (shadowLayer < 0) continue;
 
-            const int32_t ownerViewportIndex = light.GetOwnerViewportIndex();
-            Unloved::Frustum& spotLightFrustum = light.GetFrustum();
-            g_flashLightShadowMapDrawInfo.projectionView[shadowLayer] = light.GetData().projectionView;
+            const int32_t ownerViewportIndex = light.ownerViewportIndex;
+            Frustum& spotLightFrustum = light.frustum;
+            g_flashLightShadowMapDrawInfo.projectionView[shadowLayer] = light.data.projectionView;
             g_flashLightShadowMapDrawInfo.ownerViewportIndex[shadowLayer] = ownerViewportIndex;
             g_flashLightShadowMapDrawInfo.active[shadowLayer] = true;
 
             // Build multi draw commands for regular geometry
-            CreateDrawCommandsFromIndices(g_flashLightShadowMapDrawInfo.flashlightShadowMapGeometry[shadowLayer], g_renderItemIndices, &spotLightFrustum, ownerViewportIndex, true, light.GetOwnerObjectId(), true);
+            CreateDrawCommandsFromIndices(g_flashLightShadowMapDrawInfo.flashlightShadowMapGeometry[shadowLayer], g_renderItemIndices, &spotLightFrustum, ownerViewportIndex, true, light.ownerObjectId, true);
 
             // Frustum cull the heightmap chunks
             std::vector<HeightMapChunk>& chunks = LegacyWorld::GetHeightMapChunks();
@@ -1521,40 +1532,36 @@ namespace Unloved::RenderDataManager {
 
     void CreateGPUSpotLights() {
         g_gpuSpotLights.clear();
+        g_gpuSpotLights.reserve(g_submittedSpotLights.size());
 
         // Shadow layers are transient render resources, never stable light IDs.
         // Keep each local player's layer stable, then give any remaining layers
         // to remote-player/enemy flashlights in world order.
         bool usedShadowLayers[MAX_SHADOWED_SPOT_LIGHTS]{};
-        for (SpotLight& light : World::GetSpotLights()) {
-            light.SetShadowLayer(-1);
-        }
-
-        for (SpotLight& light : World::GetSpotLights()) {
-            const int32_t ownerViewportIndex = light.GetOwnerViewportIndex();
-            if (!light.IsActive() || !light.CastsShadows()) continue;
+        for (SubmittedSpotLight& light : g_submittedSpotLights) {
+            light.shadowLayer = -1;
+            const int32_t ownerViewportIndex = light.ownerViewportIndex;
+            if (!light.data.castsShadows) continue;
             if (ownerViewportIndex < 0 || ownerViewportIndex >= MAX_SHADOWED_SPOT_LIGHTS) continue;
             if (usedShadowLayers[ownerViewportIndex]) continue;
 
-            light.SetShadowLayer(ownerViewportIndex);
+            light.shadowLayer = ownerViewportIndex;
             usedShadowLayers[ownerViewportIndex] = true;
         }
 
-        for (SpotLight& light : World::GetSpotLights()) {
-            if (!light.IsActive() || !light.CastsShadows() || light.GetShadowLayer() >= 0) continue;
+        for (SubmittedSpotLight& light : g_submittedSpotLights) {
+            if (!light.data.castsShadows || light.shadowLayer >= 0) continue;
 
             for (int32_t layer = 0; layer < MAX_SHADOWED_SPOT_LIGHTS; layer++) {
                 if (usedShadowLayers[layer]) continue;
-                light.SetShadowLayer(layer);
+                light.shadowLayer = layer;
                 usedShadowLayers[layer] = true;
                 break;
             }
         }
 
-        for (SpotLight& light : World::GetSpotLights()) {
-            if (!light.IsActive()) continue;
-
-            const SpotLightData& data = light.GetData();
+        for (const SubmittedSpotLight& light : g_submittedSpotLights) {
+            const SpotLightData& data = light.data;
             uint32_t flags = 0;
             if (data.castsShadows) flags |= SPOT_LIGHT_FLAG_CAST_SHADOWS;
             if (data.skipOwnerShadow) flags |= SPOT_LIGHT_FLAG_SKIP_OWNER_SHADOW;
@@ -1564,13 +1571,26 @@ namespace Unloved::RenderDataManager {
             gpuLight.projectionView = data.projectionView;
             gpuLight.positionModifier = glm::vec4(data.position, data.modifier);
             gpuLight.direction = glm::vec4(data.direction, 0.0f);
-            gpuLight.worldBoundsMin = glm::vec4(light.GetWorldBoundsMin(), 0.0f);
-            gpuLight.worldBoundsMax = glm::vec4(light.GetWorldBoundsMax(), 0.0f);
-            gpuLight.metadata = glm::ivec4(light.GetShadowLayer(), light.GetOwnerViewportIndex(), static_cast<int32_t>(flags), 0);
+            gpuLight.worldBoundsMin = glm::vec4(light.boundsMin, 0.0f);
+            gpuLight.worldBoundsMax = glm::vec4(light.boundsMax, 0.0f);
+            gpuLight.metadata = glm::ivec4(light.shadowLayer, light.ownerViewportIndex, static_cast<int32_t>(flags), 0);
         }
     }
 
     // RENDER ITEM SUBMISSIONS
+
+    void SubmitSpotLight(const SpotLight& light) {
+        if (!light.IsActive()) return;
+
+        g_submittedSpotLights.push_back({
+            light.GetData(),
+            light.GetFrustum(),
+            light.GetWorldBoundsMin(),
+            light.GetWorldBoundsMax(),
+            light.GetOwnerObjectId(),
+            light.GetOwnerViewportIndex(),
+        });
+    }
 
     uint32_t AddSceneRenderItem(const RenderItem& renderItem) {
         uint32_t renderItemIndex = static_cast<uint32_t>(g_sceneRenderItems.size());

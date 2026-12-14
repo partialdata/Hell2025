@@ -30,19 +30,16 @@ namespace Unloved {
 
         void CleanUp() {}
         void SetData(const SpotLightData& data);
-        void SetShadowLayer(int32_t shadowLayer) { m_shadowLayer = shadowLayer; }
 
         uint64_t GetObjectId() const { return m_objectId; }
         uint64_t GetOwnerObjectId() const { return m_ownerObjectId; }
         int32_t GetOwnerViewportIndex() const { return m_ownerViewportIndex; }
-        int32_t GetShadowLayer() const { return m_shadowLayer; }
         const SpotLightData& GetData() const { return m_data; }
         const glm::vec3& GetWorldBoundsMin() const { return m_worldBoundsMin; }
         const glm::vec3& GetWorldBoundsMax() const { return m_worldBoundsMax; }
-        Unloved::Frustum& GetFrustum() { return m_frustum; }
+        const Frustum& GetFrustum() const { return m_frustum; }
 
         bool IsActive() const { return m_data.modifier > 0.05f && m_data.range > 0.0f; }
-        bool CastsShadows() const { return m_data.castsShadows; }
 
     private:
         void UpdateBounds();
@@ -50,7 +47,6 @@ namespace Unloved {
         uint64_t m_objectId = 0;
         uint64_t m_ownerObjectId = 0;
         int32_t m_ownerViewportIndex = -1;
-        int32_t m_shadowLayer = -1;
         SpotLightData m_data;
         glm::vec3 m_worldBoundsMin = glm::vec3(0.0f);
         glm::vec3 m_worldBoundsMax = glm::vec3(0.0f);

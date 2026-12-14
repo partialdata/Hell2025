@@ -34,6 +34,10 @@ Indoor navigation updates before enemy movement reads its routes. Physics sync h
 
 [World render submission](../src/Unloved/World/World_render_submit.cpp) resolves visibility and selection, submits the current and previous poses, then advances pose history on each skinned object. [RenderDataManager](../src/Unloved/Render/RenderDataManager.cpp) builds skinning jobs from those poses and uses submitted bounds for point-light shadow culling. It clears the bounds at the start of each frame.
 
+## Spotlight submission
+
+World submits active spotlights once per frame. RenderDataManager copies their parameters, bounds and frustums, assigns shadow layers, and builds the GPU light list and shadow draw commands from the same submissions. A local player's flashlight gets first claim on its viewport's layer. Other shadow-casting spotlights take the available layers in world order.
+
 ## Regression checks
 
 Use these regression checks when moving work between systems:

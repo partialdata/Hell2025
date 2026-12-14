@@ -2,7 +2,9 @@
 #pragma once
 
 #include <glad/gl.h>
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -20,6 +22,7 @@ struct OpenGLFrameTimer {
 	static constexpr size_t   kAverageFrameCount = 60;
 	static constexpr size_t   kOutputPrecision = 2;
 	static constexpr bool     kStrictZones = false;
+	static constexpr size_t   kGpuFrameSlots = 4;
 
 	using Clock = std::chrono::steady_clock;
 
@@ -40,30 +43,6 @@ struct OpenGLFrameTimer {
 		COL_RED,
 		COL_LIGHT_BLUE,
 		COL_LIGHT_GREEN
-	};
-
-	struct Zone {
-		std::string mName;
-
-		RollingAverage mCpuRollingAverage;
-		RollingAverage mGpuRollingAverage;
-
-		Clock::time_point mCpuStartTime{};
-		bool mCpuRunning = false;
-
-		GLuint    mStartTimestampQueryId = 0;
-		GLuint    mEndTimestampQueryId = 0;
-		uint64_t  mStartFrameId = 0;
-		uint64_t  mEndFrameId = 0;
-		uint64_t  mTouchedFrameId = 0;
-		int        mNestingDepth = 0;
-		bool      mInitialized = false;
-		ZoneColor mColor = ZoneColor::COL_WHITE;
-
-
-		Zone() = default;
-		void Init(const std::string& name);
-		void Destroy();
 	};
 
 	struct ZoneScope {
@@ -114,21 +93,47 @@ struct OpenGLFrameTimer {
     const std::string& GetTotalGPUFrameTime() const;
     float GetTotalGPUFrameTimeFloat() const;
 
-	std::unordered_map<std::string, Zone> mZones;
-
-	RollingAverage mCpuFrameRollingAverage;
-	RollingAverage mGpuFrameRollingAverage;
-
-	GLuint   mFrameStartQueryId = 0;
-	GLuint   mFrameEndQueryId = 0;
-	uint64_t mFrameId = 0;
-	bool      mInitialized = false;
-
 private:
+	struct TimestampQueries {
+		GLuint mStart = 0;
+		GLuint mEnd = 0;
+		uint64_t mFrameId = 0;
+
+		void EnsureAllocated();
+		void Delete();
+		double ReadMilliseconds() const;
+	};
+
+	struct Zone {
+		std::string mName;
+		RollingAverage mCpuRollingAverage;
+		RollingAverage mGpuRollingAverage;
+		std::array<TimestampQueries, kGpuFrameSlots> mGpuQueries;
+		Clock::time_point mCpuStartTime{};
+		uint64_t mTouchedFrameId = 0;
+		uint64_t mLastGpuFrameId = 0;
+		size_t mSubmissionOrder = 0;
+		int mNestingDepth = 0;
+		ZoneColor mColor = ZoneColor::COL_WHITE;
+
+		void DeleteQueries();
+	};
+
+	void CollectReadyGpuFrames();
 	void ClearStrings();
 	void BuildStringsFromCurrentFrame();
 	static std::string FormatMs(double ms, size_t precision);
 
+	std::unordered_map<std::string, Zone> mZones;
+	RollingAverage mCpuFrameRollingAverage;
+	RollingAverage mGpuFrameRollingAverage;
+	std::array<TimestampQueries, kGpuFrameSlots> mGpuFrames;
+	std::optional<size_t> mActiveGpuSlot;
+	size_t mOldestGpuSlot = 0;
+	size_t mPendingGpuFrames = 0;
+	uint64_t mLastCollectedGpuFrameId = 0;
+	uint64_t mFrameId = 0;
+	size_t mNextZoneOrder = 0;
 	Clock::time_point mCpuFrameStartTime{};
 	bool mCpuFrameRunning = false;
 
@@ -225,6 +230,7 @@ struct OpenGLFrameTimer {
 	bool TryGetZoneTiming(std::string_view, double& cpuMilliseconds, double& gpuMilliseconds) const { cpuMilliseconds = 0.0; gpuMilliseconds = 0.0; return false; }
 	const std::string& GetTotalCPUFrameTime() const { static std::string s; return s; }
 	const std::string& GetTotalGPUFrameTime() const { static std::string s; return s; }
+	float GetTotalGPUFrameTimeFloat() const { return 0.0f; }
 
 	struct ZoneScope {
 		ZoneScope(OpenGLFrameTimer&, const char*, ZoneColor color) {}
@@ -256,6 +262,7 @@ inline OpenGLFrameTimer& GetTimer() {
 #define ProfilerOpenGLGpuTimings()  (GetTimer().GetGPUTimingList())
 #define ProfilerOpenGLTotalCPU()    (GetTimer().GetTotalCPUFrameTime())
 #define ProfilerOpenGLTotalGPU()    (GetTimer().GetTotalGPUFrameTime())
+#define ProfilerOpenGLTotalGPUFloat() (GetTimer().GetTotalGPUFrameTimeFloat())
 
 #define ProfilerOpenGLZoneFunction()
 #define ProfilerOpenGLZoneFunctionRed()

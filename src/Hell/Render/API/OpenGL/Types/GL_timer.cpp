@@ -30,33 +30,34 @@ double OpenGLFrameTimer::RollingAverage::GetValue() const {
 	return mSum / double(mSamples.size());
 }
 
-void OpenGLFrameTimer::Zone::Init(const std::string& name) {
-	if (mInitialized) return;
-
-	mName = name;
-	glGenQueries(1, &mStartTimestampQueryId);
-	glGenQueries(1, &mEndTimestampQueryId);
-	mInitialized = true;
+void OpenGLFrameTimer::TimestampQueries::EnsureAllocated() {
+	if (mStart != 0) return;
+	GLuint ids[2]{};
+	glGenQueries(2, ids);
+	mStart = ids[0];
+	mEnd = ids[1];
 }
 
-void OpenGLFrameTimer::Zone::Destroy() {
-	if (!mInitialized) return;
+void OpenGLFrameTimer::TimestampQueries::Delete() {
+	if (mStart != 0) {
+		const GLuint ids[] = { mStart, mEnd };
+		glDeleteQueries(2, ids);
+	}
+	*this = {};
+}
 
-	glDeleteQueries(1, &mStartTimestampQueryId);
-	glDeleteQueries(1, &mEndTimestampQueryId);
+double OpenGLFrameTimer::TimestampQueries::ReadMilliseconds() const {
+	GLuint64 start = 0;
+	GLuint64 end = 0;
+	glGetQueryObjectui64v(mStart, GL_QUERY_RESULT, &start);
+	glGetQueryObjectui64v(mEnd, GL_QUERY_RESULT, &end);
+	return double(end - start) / 1e6;
+}
 
-	mStartTimestampQueryId = 0;
-	mEndTimestampQueryId = 0;
-	mNestingDepth = 0;
-	mStartFrameId = 0;
-	mEndFrameId = 0;
-	mTouchedFrameId = 0;
-
-	mCpuRollingAverage.Clear();
-	mGpuRollingAverage.Clear();
-
-	mCpuRunning = false;
-	mInitialized = false;
+void OpenGLFrameTimer::Zone::DeleteQueries() {
+	for (TimestampQueries& queries : mGpuQueries) {
+		queries.Delete();
+	}
 }
 
 std::string OpenGLFrameTimer::FormatMs(double ms, size_t precision) {
@@ -72,29 +73,26 @@ void OpenGLFrameTimer::ClearStrings() {
 	m_gpuTimingList.clear();
 	m_totalCpuFrameTime.clear();
 	m_totalGpuFrameTime.clear();
+	m_totalGpuFrameTimeFloat = 0.0f;
 }
 
 void OpenGLFrameTimer::BuildStringsFromCurrentFrame() {
 	ClearStrings();
 
-	std::vector<std::pair<GLuint64, Zone*>> ordered;
+	std::vector<const Zone*> ordered;
 	ordered.reserve(mZones.size());
 
-	for (auto& kv : mZones) {
-		Zone& zone = kv.second;
-		if (!zone.mInitialized) continue;
+	for (const auto& kv : mZones) {
+		const Zone& zone = kv.second;
 		if (zone.mTouchedFrameId != mFrameId) continue;
-
-		GLuint64 zoneStartTime = 0;
-		glGetQueryObjectui64v(zone.mStartTimestampQueryId, GL_QUERY_RESULT, &zoneStartTime);
-		ordered.emplace_back(zoneStartTime, &zone);
+		ordered.push_back(&zone);
 	}
 
-	std::stable_sort(
+	std::sort(
 		ordered.begin(),
 		ordered.end(),
-		[](const std::pair<GLuint64, Zone*>& a, const std::pair<GLuint64, Zone*>& b) {
-			return a.first < b.first;
+		[](const Zone* a, const Zone* b) {
+			return a->mSubmissionOrder < b->mSubmissionOrder;
 		}
 	);
 
@@ -106,9 +104,7 @@ void OpenGLFrameTimer::BuildStringsFromCurrentFrame() {
 	const std::string lightBlue =  "[COL=0.68,0.85,0.9,1.0]";
 	const std::string lightGreen = "[COL=0.56,0.93,0.56,1.0]";
 
-	for (size_t i = 0; i < ordered.size(); ++i) {
-		Zone* zone = ordered[i].second;
-
+	for (const Zone* zone : ordered) {
 		// apply color tag if not white
 		if (zone->mColor != ZoneColor::COL_WHITE) {
 			std::string activeColor = white;
@@ -149,69 +145,69 @@ void OpenGLFrameTimer::BuildStringsFromCurrentFrame() {
     m_totalGpuFrameTimeFloat = mGpuFrameRollingAverage.GetValue();
 }
 
-void OpenGLFrameTimer::BeginFrame() {
-	if (!mInitialized) {
-		glGenQueries(1, &mFrameStartQueryId);
-		glGenQueries(1, &mFrameEndQueryId);
-		mInitialized = true;
+void OpenGLFrameTimer::CollectReadyGpuFrames() {
+	while (mPendingGpuFrames != 0) {
+		const TimestampQueries& frame = mGpuFrames[mOldestGpuSlot];
+		GLint available = GL_FALSE;
+		glGetQueryObjectiv(frame.mEnd, GL_QUERY_RESULT_AVAILABLE, &available);
+		if (available != GL_TRUE) return;
+
+		// Once the final timestamp is ready, every preceding query in this frame is also ready.
+		mGpuFrameRollingAverage.Push(frame.ReadMilliseconds());
+		for (auto& [name, zone] : mZones) {
+			const TimestampQueries& queries = zone.mGpuQueries[mOldestGpuSlot];
+			if (queries.mFrameId == frame.mFrameId) {
+				zone.mGpuRollingAverage.Push(queries.ReadMilliseconds());
+			}
+		}
+		mLastCollectedGpuFrameId = frame.mFrameId;
+		mOldestGpuSlot = (mOldestGpuSlot + 1) % kGpuFrameSlots;
+		--mPendingGpuFrames;
 	}
+}
 
-	mFrameId += 1;
-
+void OpenGLFrameTimer::BeginFrame() {
+	++mFrameId;
 	if (mFrameId <= kSkipZoneFrames) {
 		ClearStrings();
 		mCpuFrameRunning = false;
 		return;
 	}
 
+	mActiveGpuSlot.reset();
+	mNextZoneOrder = 0;
 	mCpuFrameStartTime = Clock::now();
 	mCpuFrameRunning = true;
 
-	glQueryCounter(mFrameStartQueryId, GL_TIMESTAMP);
+	CollectReadyGpuFrames();
+	// Keep CPU samples if the GPU falls behind and all timestamp slots are still pending.
+	if (mPendingGpuFrames == kGpuFrameSlots) return;
+
+	mActiveGpuSlot = (mOldestGpuSlot + mPendingGpuFrames) % kGpuFrameSlots;
+	TimestampQueries& frame = mGpuFrames[*mActiveGpuSlot];
+	frame.EnsureAllocated();
+	frame.mFrameId = mFrameId;
+	glQueryCounter(frame.mStart, GL_TIMESTAMP);
 }
 
 void OpenGLFrameTimer::EndFrame() {
-	if (mFrameId <= kSkipZoneFrames) return;
+	if (!mCpuFrameRunning) return;
+	const auto endCpu = Clock::now();
+	mCpuFrameRollingAverage.Push(std::chrono::duration<double, std::milli>(endCpu - mCpuFrameStartTime).count());
+	mCpuFrameRunning = false;
 
-	if (mCpuFrameRunning) {
-		Clock::time_point endCpu = Clock::now();
-		double cpuFrameMs = std::chrono::duration<double, std::milli>(endCpu - mCpuFrameStartTime).count();
-		mCpuFrameRollingAverage.Push(cpuFrameMs);
-		mCpuFrameRunning = false;
-	}
-
-	GLuint64 frameStartTime = 0;
-	GLuint64 frameEndTime = 0;
-
-	glQueryCounter(mFrameEndQueryId, GL_TIMESTAMP);
-	glGetQueryObjectui64v(mFrameEndQueryId, GL_QUERY_RESULT, &frameEndTime);
-	glGetQueryObjectui64v(mFrameStartQueryId, GL_QUERY_RESULT, &frameStartTime);
-
-	double gpuFrameMs = double(frameEndTime - frameStartTime) / 1e6;
-	mGpuFrameRollingAverage.Push(gpuFrameMs);
-
-	for (auto& kv : mZones) {
-		Zone& zone = kv.second;
-		if (!zone.mInitialized) continue;
-
-		if (zone.mStartFrameId == mFrameId && zone.mEndFrameId == mFrameId) {
-			GLuint64 zoneStartTime = 0;
-			GLuint64 zoneEndTime = 0;
-
-			glGetQueryObjectui64v(zone.mEndTimestampQueryId, GL_QUERY_RESULT, &zoneEndTime);
-			glGetQueryObjectui64v(zone.mStartTimestampQueryId, GL_QUERY_RESULT, &zoneStartTime);
-
-			double zoneGpuMs = double(zoneEndTime - zoneStartTime) / 1e6;
-			zone.mGpuRollingAverage.Push(zoneGpuMs);
-		}
+	if (mActiveGpuSlot) {
+		glQueryCounter(mGpuFrames[*mActiveGpuSlot].mEnd, GL_TIMESTAMP);
+		++mPendingGpuFrames;
+		mActiveGpuSlot.reset();
 	}
 
 	BuildStringsFromCurrentFrame();
 
 	for (auto it = mZones.begin(); it != mZones.end(); ) {
 		Zone& zone = it->second;
-		if (zone.mTouchedFrameId != mFrameId) {
-			zone.Destroy();
+		if (zone.mTouchedFrameId != mFrameId && zone.mLastGpuFrameId <= mLastCollectedGpuFrameId) {
+			zone.DeleteQueries();
 			it = mZones.erase(it);
 		}
 		else {
@@ -221,69 +217,67 @@ void OpenGLFrameTimer::EndFrame() {
 }
 
 void OpenGLFrameTimer::BeginZone(const std::string& name, OpenGLFrameTimer::ZoneColor color) {
-	if (!mInitialized) return;
-	if (mFrameId <= kSkipZoneFrames) return;
+	if (!mCpuFrameRunning) return;
 
-	Zone& zone = mZones[name];
-	if (!zone.mInitialized) zone.Init(name);
+	auto [it, inserted] = mZones.try_emplace(name);
+	Zone& zone = it->second;
+	if (inserted) zone.mName = name;
+	if (zone.mTouchedFrameId != mFrameId) zone.mNestingDepth = 0;
 
 	zone.mColor = color;
 	zone.mTouchedFrameId = mFrameId;
 
 	if (zone.mNestingDepth == 0) {
 		zone.mCpuStartTime = Clock::now();
-		zone.mCpuRunning = true;
+		zone.mSubmissionOrder = mNextZoneOrder++;
 
-		glQueryCounter(zone.mStartTimestampQueryId, GL_TIMESTAMP);
-		zone.mStartFrameId = mFrameId;
+		if (mActiveGpuSlot) {
+			TimestampQueries& queries = zone.mGpuQueries[*mActiveGpuSlot];
+			queries.EnsureAllocated();
+			queries.mFrameId = 0;
+			zone.mLastGpuFrameId = mFrameId;
+			glQueryCounter(queries.mStart, GL_TIMESTAMP);
+		}
 	}
 
 	zone.mNestingDepth += 1;
 }
 
 void OpenGLFrameTimer::EndZone(const std::string& name) {
-	if (!mInitialized) return;
-	if (mFrameId <= kSkipZoneFrames) return;
+	if (!mCpuFrameRunning) return;
 
 	auto it = mZones.find(name);
 	if (it == mZones.end()) return;
 
 	Zone& zone = it->second;
-	if (zone.mNestingDepth == 0) return;
+	if (zone.mTouchedFrameId != mFrameId || zone.mNestingDepth == 0) return;
 
 	zone.mNestingDepth -= 1;
 
 	if (zone.mNestingDepth == 0) {
-		if (zone.mCpuRunning) {
-			Clock::time_point endCpu = Clock::now();
-			double zoneCpuMs = std::chrono::duration<double, std::milli>(endCpu - zone.mCpuStartTime).count();
-			zone.mCpuRollingAverage.Push(zoneCpuMs);
-			zone.mCpuRunning = false;
-		}
+		const auto endCpu = Clock::now();
+		zone.mCpuRollingAverage.Push(std::chrono::duration<double, std::milli>(endCpu - zone.mCpuStartTime).count());
 
-		if (OpenGLFrameTimer::kStrictZones) {
-			GLsync s = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-			glWaitSync(s, 0, GL_TIMEOUT_IGNORED);
-			glDeleteSync(s);
+		if (mActiveGpuSlot) {
+			if constexpr (kStrictZones) {
+				GLsync fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+				glWaitSync(fence, 0, GL_TIMEOUT_IGNORED);
+				glDeleteSync(fence);
+			}
+			TimestampQueries& queries = zone.mGpuQueries[*mActiveGpuSlot];
+			glQueryCounter(queries.mEnd, GL_TIMESTAMP);
+			queries.mFrameId = mFrameId;
 		}
-
-		glQueryCounter(zone.mEndTimestampQueryId, GL_TIMESTAMP);
-		zone.mEndFrameId = mFrameId;
-		zone.mTouchedFrameId = mFrameId;
 	}
 }
 
 void OpenGLFrameTimer::Reset() {
-	if (mInitialized) {
-		glDeleteQueries(1, &mFrameStartQueryId);
-		glDeleteQueries(1, &mFrameEndQueryId);
-		mFrameStartQueryId = 0;
-		mFrameEndQueryId = 0;
-		mInitialized = false;
+	for (TimestampQueries& frame : mGpuFrames) {
+		frame.Delete();
 	}
 
 	for (auto& kv : mZones) {
-		kv.second.Destroy();
+		kv.second.DeleteQueries();
 	}
 
 	mZones.clear();
@@ -293,6 +287,10 @@ void OpenGLFrameTimer::Reset() {
 
 	mFrameId = 0;
 	mCpuFrameRunning = false;
+	mActiveGpuSlot.reset();
+	mOldestGpuSlot = 0;
+	mPendingGpuFrames = 0;
+	mLastCollectedGpuFrameId = 0;
 
 	ClearStrings();
 }

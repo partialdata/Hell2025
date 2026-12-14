@@ -358,6 +358,7 @@ namespace OpenGL::Renderer {
     }
 
     void CleanUp() {
+        GetTimer().Reset();
         if (g_emptyVao != 0) {
             glDeleteVertexArrays(1, &g_emptyVao);
             g_emptyVao = 0;

@@ -234,6 +234,10 @@ namespace Unloved::Bible {
             meshNodes.SetMeshMaterialByMeshName("Shells.001", "Shell");
             meshNodes.SetMeshMaterialByMeshName("Shells.002", "Shell");
             meshNodes.SetMeshMaterialByMeshName("Shotgun", "Shotgun");
+            meshNodes.SetMeshMaterialByMeshName("Shotgun_Bolt", "Shotgun");
+            meshNodes.SetMeshMaterialByMeshName("Shotgun_Breachshroud", "Shotgun");
+            meshNodes.SetMeshMaterialByMeshName("Shotgun_Pumpslide", "Shotgun");
+            meshNodes.SetMeshMaterialByMeshName("Shotgun_Trigger", "Shotgun");
             meshNodes.SetBlendingModeByMeshName("ArmsFemale", BlendingMode::DO_NOT_RENDER);
         }
 

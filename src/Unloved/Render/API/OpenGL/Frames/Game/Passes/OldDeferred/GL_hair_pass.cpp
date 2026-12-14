@@ -18,9 +18,7 @@ namespace Input = Hell::Input;
 
 namespace OpenGL::Renderer {
 
-    bool g_cullFace = false;
-
-    void RenderHairLayer(int peelCount);
+    static bool g_cullFace = false;
 
     void UpdateHairDebugInput() {
         RendererSettings& renderSettings = Unloved::Renderer::GetCurrentRendererSettings();
@@ -83,13 +81,30 @@ namespace OpenGL::Renderer {
         //glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, OpenGL::BackEnd::GetWeightedVertexDataEBO());
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, meshBuffer.GetEBO());
 
-        for (int j = 0; j < renderSettings.depthPeelCount; j++) {
+        OpenGLRasterizerState peelState;
+        peelState.cullfaceEnable = g_cullFace;
+        peelState.colorMask = false;
+        peelState.depthFunc = GL_LESS;
 
-            OpenGL::RasterizerStateManager::ForceRasterizerState("GeometryPass_Default");
+        OpenGLRasterizerState lightingState = peelState;
+        lightingState.blendEnable = true;
+        lightingState.blendFuncSrcfactor = GL_ONE_MINUS_DST_ALPHA;
+        lightingState.blendFuncDstfactor = GL_ONE;
+        lightingState.colorMask = true;
+        lightingState.depthMask = false;
+        lightingState.depthFunc = GL_EQUAL;
+        lightingState.pointSize = 8.0f;
+
+        constexpr GLuint compositeBufferIndex = 0;
+        constexpr GLuint viewspaceDepthBufferIndex = 1;
+        for (int j = 0; j < renderSettings.depthPeelCount; j++) {
+            if (j == 0) {
+                OpenGL::RasterizerStateManager::ForceRasterizerState(peelState);
+            }
+            else {
+                OpenGL::RasterizerStateManager::SetRasterizerState(peelState);
+            }
             glDrawBuffer(GL_NONE);
-            glDepthFunc(GL_LESS);
-            glDepthMask(GL_TRUE);
-            glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 
             hairFrameBuffer->ClearDepthAttachment();
 
@@ -99,8 +114,6 @@ namespace OpenGL::Renderer {
             OpenGL::BindSSBO(SSBO_IDX_DRAW_RENDER_ITEM_INDICES, "DrawRenderItemIndices");
             OpenGL::BindImageTexture(0, hairFrameBuffer->GetColorAttachmentHandleByName("ViewspaceDepthPrevious"), GL_READ_ONLY, GL_R32F);
             OpenGL::BindTextureUnit(1, gBuffer->GetDepthAttachmentHandle());
-
-            if (!g_cullFace) glDisable(GL_CULL_FACE);
 
             // Standard hair depth
             glBindVertexArray(meshBuffer.GetVAO());
@@ -129,24 +142,10 @@ namespace OpenGL::Renderer {
             }
 
             // Color pass
-            OpenGL::RasterizerStateManager::ForceRasterizerState("HairLighting");
-
-            if (!g_cullFace) glDisable(GL_CULL_FACE);
-
+            OpenGL::RasterizerStateManager::SetRasterizerState(lightingState);
             hairFrameBuffer->DrawBuffers({ "Composite", "ViewspaceDepthPrevious" });
-
-            int compositeBufferIndex = 0;
-            int viewspaceDepthBufferIndex = 1;
-
-            // Enable blending for draw buffer 0 (composite texture)
-            glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-            glDepthMask(GL_FALSE);
-            glEnable(GL_BLEND);
-            glDepthFunc(GL_EQUAL);
             glBlendEquationSeparatei(compositeBufferIndex, GL_FUNC_ADD, GL_FUNC_ADD);
-            glBlendFuncSeparatei(compositeBufferIndex, /* RGB */ GL_ONE_MINUS_DST_ALPHA, GL_ONE, /* A*/ GL_ONE_MINUS_DST_ALPHA, GL_ONE);
-
-            // Disable blending on draw buffer 1 (previous depth texture)
+            // Replace the previous depth while accumulating color in the composite.
             glDisablei(GL_BLEND, viewspaceDepthBufferIndex);
 
             OpenGL::BindShader("HairLighting");
@@ -190,6 +189,9 @@ namespace OpenGL::Renderer {
                 OpenGL::SetUniformInt("u_viewportIndex", i);
                 MultiDrawIndirect(drawInfoSet.skinnedHair[i]);
             }
+
+            // Restore the global blend state tracked by the cache.
+            glEnablei(GL_BLEND, viewspaceDepthBufferIndex);
         }
 
         // Composite peeled final color back into gbuffer

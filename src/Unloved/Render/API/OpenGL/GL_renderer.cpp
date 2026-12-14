@@ -143,16 +143,6 @@ namespace OpenGL::Renderer {
         hairPassViewspaceDepth->blendFuncDstfactor = GL_ONE_MINUS_SRC_ALPHA;
         hairPassViewspaceDepth->pointSize = 8;
 
-        OpenGLRasterizerState* hairPassLighting = OpenGL::RasterizerStateManager::CreateRasterizerState("HairLighting");
-        hairPassLighting->depthTestEnabled = true;
-        hairPassLighting->blendEnable = false;
-        hairPassLighting->cullfaceEnable = true;
-        hairPassLighting->depthMask = true;
-        hairPassLighting->depthFunc = GL_EQUAL;
-        hairPassLighting->blendFuncSrcfactor = GL_SRC_ALPHA;
-        hairPassLighting->blendFuncDstfactor = GL_ONE_MINUS_SRC_ALPHA;
-        hairPassLighting->pointSize = 8;
-
         OpenGLRasterizerState* skybox = OpenGL::RasterizerStateManager::CreateRasterizerState("SkyBox");
         skybox->depthTestEnabled = false;
         skybox->blendEnable = false;

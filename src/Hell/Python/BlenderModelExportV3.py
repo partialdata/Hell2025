@@ -155,13 +155,13 @@ class ModelExporter:
             scene_bb.update(bb.min); scene_bb.update(bb.max)
 
         mesh_count = len(self.sorted_meshes)
-        armature_count = len(self.all_armatures)
+        armatures_to_export = self.all_armatures if self.export_armature else ()
 
         with open(self.filepath, 'wb') as f:
             f.write(b"HELL_MODEL".ljust(32, b'\0'))
             f.write(struct.pack('<I', 3))
             f.write(struct.pack('<I', mesh_count))
-            f.write(struct.pack('<I', armature_count))
+            f.write(struct.pack('<I', len(armatures_to_export)))
             f.write(struct.pack('<Q', int(time.time())))
             mn, mx = scene_bb.to_tuple()
             f.write(struct.pack('<3f', *mn))
@@ -245,9 +245,8 @@ class ModelExporter:
 
                 obj.to_mesh_clear()
 
-            if (self.export_armature):
-                for arm in self.all_armatures:
-                    self._export_one_armature(f, arm)
+            for arm in armatures_to_export:
+                self._export_one_armature(f, arm)
 
         print(f"Export took {time.time()-start:.2f}s")
 

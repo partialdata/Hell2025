@@ -10,7 +10,7 @@ namespace Unloved::Bible {
         aks74u.m_type = ItemType::WEAPON;
         aks74u.m_mass = 2.7f;
         aks74u.m_cost = 100;
-        aks74u.m_modelName = "AKS74U";
+        aks74u.m_modelName = "Weapon_AKS74U";
         aks74u.m_collisionModelName = "CollisionMesh_AKS74U";
         aks74u.m_physicsShapeType = PhysicsShapeType::CONVEX_MESH;
         aks74u.m_inventoryInfo.cellSize = 2;

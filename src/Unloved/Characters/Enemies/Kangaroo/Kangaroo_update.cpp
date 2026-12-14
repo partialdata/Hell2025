@@ -31,7 +31,7 @@ namespace Unloved {
             m_animationState == KanagarooAnimationState::BITE;
 
         if (isMoving) {
-            FindPathToTarget();
+            UpdatePathToTarget(deltaTime);
         }
 
         UpdateAnimationStateMachine();

@@ -44,7 +44,6 @@ namespace Unloved {
         m_objectId = id;
 
         Respawn();
-        m_aStar.InitGrid();
 
         if (m_skinnedGameObjectId == 0) {
             m_animatorInstanceId = Animator::CreateAnimatorInstance();
@@ -94,6 +93,7 @@ namespace Unloved {
     }
 
     void Kangaroo::Respawn() {
+        ResetPath();
         m_position = m_createInfo.position;
         m_rotation = m_createInfo.rotation;
         m_forward = ForwardFromRotation(m_rotation);
@@ -128,6 +128,7 @@ namespace Unloved {
     }
 
     void Kangaroo::SetPosition(const glm::vec3& position) {
+        ResetPath();
         m_createInfo.position = position;
         m_position = position;
 

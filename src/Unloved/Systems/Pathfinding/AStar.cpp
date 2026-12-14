@@ -34,6 +34,7 @@ void AStar::InitGrid() {
 
     m_openList.AllocateSpace(m_mapWidth * m_mapHeight);
     m_closedFlags.resize(m_mapWidth * m_mapHeight);
+    m_gridRevision = AStarMap::GetRevision();
     m_gridInitialized = true;
 }
 
@@ -46,9 +47,7 @@ void AStar::InitSearch(int startX, int startY, int destinationX, int destination
         return;
     }
 
-    if (!m_gridInitialized ||
-        m_mapWidth != AStarMap::GetMapWidth() ||
-        m_mapHeight != AStarMap::GetMapHeight()) {
+    if (!m_gridInitialized || m_gridRevision != AStarMap::GetRevision()) {
         InitGrid();
     }
 
@@ -76,15 +75,10 @@ void AStar::InitSearch(int startX, int startY, int destinationX, int destination
     m_destination = &m_cells[idxDestination];
     m_current = m_start;
     m_start->g = 0;
-    m_start->GetF(m_destination);
+    m_start->f = m_start->GetF(m_destination);
     m_searchInitilized = true;
 
-    m_openList.Clear();
     m_openList.AddItem(m_start);
-
-    // Init start cell
-    m_start->g = 0;
-    m_start->f = m_start->g + m_start->h;
 
     // initialize closed list to false
     m_closedFlags.assign(m_mapWidth * m_mapHeight, false);
@@ -147,27 +141,20 @@ void AStar::FindPath() {
 
         for (int i = 0; i < m_current->neighbourCount; ++i) {
             Cell* neighbour = m_current->neighbours[i];
-            int new_g = IsOrthogonal(m_current, neighbour)
+            if (IsInClosedList(neighbour)) continue;
+
+            const int newCost = IsOrthogonal(m_current, neighbour)
                 ? m_current->g + ORTHOGONAL_COST
                 : m_current->g + DIAGONAL_COST;
 
-            int idxN = Index1D(neighbour->x, neighbour->y);
+            const bool alreadyOpen = m_openList.Contains(neighbour);
+            if (alreadyOpen && newCost >= neighbour->g) continue;
 
-            if (m_closedFlags[idxN] || m_openList.Contains(neighbour)) {
-                if (new_g < neighbour->g) {
-                    neighbour->g = new_g;
-                    neighbour->f = new_g + neighbour->GetH(m_destination);
-                    neighbour->parent = m_current;
-                }
-            }
-            else {
-                neighbour->g = new_g;
-                neighbour->f = new_g + neighbour->GetH(m_destination);
-                neighbour->parent = m_current;
-                if (!m_openList.Contains(neighbour)) {
-                    m_openList.AddItem(neighbour);
-                }
-            }
+            neighbour->g = newCost;
+            neighbour->f = neighbour->GetF(m_destination);
+            neighbour->parent = m_current;
+            if (alreadyOpen) m_openList.Update(neighbour);
+            else m_openList.AddItem(neighbour);
         }
     }
 }
@@ -325,25 +312,25 @@ void AStar::FindNeighbours(int idx) {
     // Northwest
     if (x > 0 && y > 0) {
         int idxNW = idx - w - 1;
-        if (!m_cells[idxNW].obstacle)
+        if (!m_cells[idxNW].obstacle && !m_cells[idx - w].obstacle && !m_cells[idx - 1].obstacle)
             cell.neighbours[cell.neighbourCount++] = &m_cells[idxNW];
     }
     // Northeast
     if (x + 1 < w && y > 0) {
         int idxNE = idx - w + 1;
-        if (!m_cells[idxNE].obstacle)
+        if (!m_cells[idxNE].obstacle && !m_cells[idx - w].obstacle && !m_cells[idx + 1].obstacle)
             cell.neighbours[cell.neighbourCount++] = &m_cells[idxNE];
     }
     // Southwest
     if (x > 0 && y + 1 < h) {
         int idxSW = idx + w - 1;
-        if (!m_cells[idxSW].obstacle)
+        if (!m_cells[idxSW].obstacle && !m_cells[idx + w].obstacle && !m_cells[idx - 1].obstacle)
             cell.neighbours[cell.neighbourCount++] = &m_cells[idxSW];
     }
     // Southeast
     if (x + 1 < w && y + 1 < h) {
         int idxSE = idx + w + 1;
-        if (!m_cells[idxSE].obstacle)
+        if (!m_cells[idxSE].obstacle && !m_cells[idx + w].obstacle && !m_cells[idx + 1].obstacle)
             cell.neighbours[cell.neighbourCount++] = &m_cells[idxSE];
     }
 }

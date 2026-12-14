@@ -10,8 +10,6 @@
 #include "Unloved/World/World.h"
 #include "World/LegacyWorld.h"
 
-#include "Unloved/Systems/Pathfinding/AStarMap.h"
-
 #include "Hell/Physics/Physics.h"
 
 #include "Hell/ResourceManagement/ResourceManager.h"
@@ -60,8 +58,6 @@ namespace OpenGL::Renderer {
         GenerateHeightMapVertexData();
         if (updatePhysics) {
             GeneratePhysXTextures();
-            AStarMap::Init();
-            AStarMap::UpdateDebugMeshesFromHeightField();
         }
     }
 

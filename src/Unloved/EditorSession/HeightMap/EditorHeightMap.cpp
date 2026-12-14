@@ -9,7 +9,6 @@
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Maps/MapData.h"
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
-#include "Unloved/Render/Renderer.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
 #include "Unloved/Systems/Map/MapManager.h"
 
@@ -480,19 +479,14 @@ namespace Unloved::EditorSession::HeightMapEditor {
             });
         }
 
-        void RefreshHeightMap(MapData& mapData, bool heightChanged, bool updatePhysics) {
+        void RefreshHeightMap(MapData& mapData) {
             HeightMap::BuildWorldHeightData(mapData.GetChunkCountX(), mapData.GetChunkCountZ());
-            if (heightChanged) {
-                Renderer::RecalculateAllHeightMapData(true, updatePhysics);
-            }
-            else {
-                OpenGL::Renderer::UploadWorldHeightData();
-            }
+            HeightMap::RefreshRuntimeData(true, false);
         }
 
         void FinishStroke() {
             if (g_strokeChangesHeight) {
-                Renderer::RecalculateAllHeightMapData(false, true);
+                HeightMap::RefreshRuntimeData(false, true);
             }
             g_strokeActive = false;
             g_strokeChangesHeight = false;
@@ -689,7 +683,7 @@ namespace Unloved::EditorSession::HeightMapEditor {
             g_strokeChangesHeight = g_strokeChangesHeight || heightPainted;
         }
         if (heightPainted) {
-            RefreshHeightMap(*mapData, true, false);
+            RefreshHeightMap(*mapData);
         }
         if (terrainControlPaintBounds.Changed()) {
             OpenGL::Renderer::UploadTerrainControlData(mapData, terrainControlPaintBounds.minimumX, terrainControlPaintBounds.minimumZ, terrainControlPaintBounds.maximumX, terrainControlPaintBounds.maximumZ);

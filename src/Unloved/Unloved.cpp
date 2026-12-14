@@ -23,7 +23,6 @@
 #include "Unloved/Systems/House/HouseManager.h"
 #include "Unloved/Systems/CoarseWorldBVH/CoarseWorldBVH.h"
 #include "Unloved/Systems/Map/MapManager.h"
-#include "Unloved/Systems/Pathfinding/AStarMap.h"
 #include "Unloved/Systems/Systems.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Unloved/World/World.h"
@@ -172,7 +171,6 @@ namespace Unloved {
 
         HouseBuilder::RebuildIfDirty();
 
-        AStarMap::Update();
         Session::Update();
         World::UpdatePlayers();
         BulletSystem::Update();

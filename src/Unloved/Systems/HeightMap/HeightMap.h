@@ -5,6 +5,7 @@
 
 namespace Unloved::HeightMap {
     void BuildWorldHeightData(uint32_t chunkCountX, uint32_t chunkCountZ);
+    void RefreshRuntimeData(bool uploadWorldHeightData, bool updatePhysics);
     void Clear();
 
     const std::vector<float>& GetWorldHeightData();

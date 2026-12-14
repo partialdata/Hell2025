@@ -80,7 +80,9 @@ namespace Unloved {
         void UpdateMovementLogic(float deltaTime);
         void UpdateAnimationStateMachine();
     
-        void FindPathToTarget();
+        void UpdatePathToTarget(float deltaTime);
+        void ResetPath();
+        void SelectPathWaypoint(glm::ivec2 from);
 
         void PlayAnimation(const std::string& animationName, float speed);
         void PlayAndLoopAnimation(const std::string& animationName, float speed);
@@ -95,7 +97,7 @@ namespace Unloved {
         void PlayBiteSound();
 
         // Util
-        bool HasValidPath();
+        bool HasValidPath() const;
         void CreateCharacterController(glm::vec3 position);
     
 
@@ -103,6 +105,12 @@ namespace Unloved {
         float m_timeSinceIdleBegan = 0.0f;
 
         AStar m_aStar;
+        glm::ivec2 m_pathStart{-1};
+        glm::ivec2 m_pathTarget{-1};
+        uint64_t m_pathGridRevision = 0;
+        size_t m_nextPathCell = 0;
+        float m_timeUntilReplan = 0.0f;
+        float m_timeWithoutPathProgress = 0.0f;
         glm::vec3 m_targetPosition = glm::vec3(0.0f);
         bool m_alive = true;
         int m_maxHealth = KANGAROO_MAX_HEALTH;

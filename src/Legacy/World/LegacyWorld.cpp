@@ -16,10 +16,8 @@
 #include "Unloved/Maps/Map.h"
 #include "Unloved/Systems/House/HouseBuilder.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
-#include "Unloved/Systems/Pathfinding/AStarMap.h"
 #include "Unloved/World/World.h"
 
-#include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Common/CreateInfo.h"
 #include "Unloved/Common/Constants.h"
@@ -139,7 +137,7 @@ namespace Unloved::LegacyWorld {
             }
         }
 
-        Renderer::RecalculateAllHeightMapData(true);
+        HeightMap::RefreshRuntimeData(true, true);
     }
 
     void BeginFrame() {

@@ -1,10 +1,13 @@
 #include "HeightMap.h"
 
 #include "Hell/Logging.h"
+#include "Hell/Physics/Physics.h"
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Maps/Map.h"
 #include "Unloved/Maps/MapData.h"
+#include "Unloved/Render/Renderer.h"
 #include "Unloved/Systems/Map/MapManager.h"
+#include "Unloved/Systems/Pathfinding/AStarMap.h"
 #include "Unloved/World/World.h"
 
 #include <algorithm>
@@ -70,6 +73,15 @@ namespace Unloved::HeightMap {
             const size_t destinationRowOffset = static_cast<size_t>(g_worldTextureHeight - 1) * g_worldTextureWidth;
             std::copy_n(g_worldHeightData.data() + sourceRowOffset, g_worldTextureWidth, g_worldHeightData.data() + destinationRowOffset);
             std::copy_n(g_worldTerrainControlData.data() + sourceRowOffset, g_worldTextureWidth, g_worldTerrainControlData.data() + destinationRowOffset);
+        }
+    }
+
+    void RefreshRuntimeData(bool uploadWorldHeightData, bool updatePhysics) {
+        const bool terrainUpdated = Renderer::RecalculateAllHeightMapData(uploadWorldHeightData, updatePhysics);
+        if (terrainUpdated && updatePhysics) {
+            // Sample the new collision shapes after retiring the old heightfields.
+            Hell::Physics::RemoveAnyHeightFieldMarkedForRemoval();
+            AStarMap::Rebuild();
         }
     }
 

@@ -27,10 +27,8 @@ namespace Unloved {
         m_characterControllerId = Hell::Physics::CreateCharacterController(m_objectId, position, capsuleHeight, capsuleRadius, physicsFilterData);
     }
 
-    bool Kangaroo::HasValidPath() {
-        return m_aStar.m_finalPath.size() >= 2; 
-    
-        // TODO!!! Replace with smooth path
+    bool Kangaroo::HasValidPath() const {
+        return m_nextPathCell < m_aStar.m_finalPath.size();
     }
 
     const std::string Kangaroo::GetDebugInfoString() {

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <vector>
 #include "Cell.h"
 #include "MinHeap.h"
@@ -48,6 +49,7 @@ private:
     bool m_smoothPathFound = false;
     bool m_searchInitilized = false;
     bool m_gridInitialized = false;
+    uint64_t m_gridRevision = 0;
 
     int m_mapWidth = 0;
     int m_mapHeight = 0;

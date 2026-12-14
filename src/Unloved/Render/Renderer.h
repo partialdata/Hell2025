@@ -45,7 +45,7 @@ namespace Unloved::Renderer {
     int32_t GetNextFreeWoundMaskIndexAndMarkItTaken();
     void MarkWoundMaskIndexAsAvailable(int32_t index);
 
-    void RecalculateAllHeightMapData(bool uploadWorldHeightData, bool updatePhysics = true);
+    bool RecalculateAllHeightMapData(bool uploadWorldHeightData, bool updatePhysics);
 
 	uint32_t GetTileCount();
 	uint32_t GetTileCountX();

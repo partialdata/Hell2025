@@ -108,13 +108,15 @@ namespace Unloved::Renderer {
         }
     }
 
-    void RecalculateAllHeightMapData(bool uploadWorldHeightData, bool updatePhysics) {
+    bool RecalculateAllHeightMapData(bool uploadWorldHeightData, bool updatePhysics) {
         if (Hell::BackEnd::GetAPI() == API::OPENGL) {
             OpenGL::Renderer::RecalculateAllHeightMapData(uploadWorldHeightData, updatePhysics);
+            return true;
         }
         else if (Hell::BackEnd::GetAPI() == API::VULKAN) {
             Logging::ToDo() << "Vulkan: RecalculateAllHeightMapData()";
         }
+        return false;
     }
 
     int32_t GetNextFreeWoundMaskIndexAndMarkItTaken() {

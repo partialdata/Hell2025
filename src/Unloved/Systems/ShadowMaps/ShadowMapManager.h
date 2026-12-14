@@ -8,6 +8,8 @@ struct ShadowMapInfo {
     uint64_t lightId = 0;
     int32_t shadowMapIndex = -1;
     uint8_t faceMask = 0x3f;
+
+    bool IncludesFace(uint32_t faceIndex) const { return (faceMask & (1u << faceIndex)) != 0; }
 };
 
 constexpr size_t SHADOW_MAP_HI_RES_MAX_COUNT = 5;

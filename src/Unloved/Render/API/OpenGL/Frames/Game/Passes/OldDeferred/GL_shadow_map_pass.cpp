@@ -100,7 +100,7 @@ namespace OpenGL::Renderer {
                 if (shadowMapInfo.shadowMapIndex < 0 || shadowMapInfo.shadowMapIndex >= MAX_SHADOW_MAP_ARRAY_LEVELS || shadowMapInfo.shadowMapIndex >= static_cast<int32_t>(shadowMapCount)) continue;
                 const uint32_t shadowMapIndex = static_cast<uint32_t>(shadowMapInfo.shadowMapIndex);
                 for (uint32_t faceIndex = 0; faceIndex < POINT_SHADOW_FACE_COUNT; faceIndex++) {
-                    if ((shadowMapInfo.faceMask & uint8_t(1u << faceIndex)) == 0) continue;
+                    if (!shadowMapInfo.IncludesFace(faceIndex)) continue;
                     count += GetPointShadowFaceDrawCommandCount(drawCommands, shadowMapIndex, faceIndex);
                 }
             }
@@ -389,7 +389,7 @@ namespace OpenGL::Renderer {
 
             const uint32_t shadowMapIndex = static_cast<uint32_t>(shadowMapInfo.shadowMapIndex);
             for (uint32_t faceIndex = 0; faceIndex < POINT_SHADOW_FACE_COUNT; faceIndex++) {
-                if ((shadowMapInfo.faceMask & uint8_t(1u << faceIndex)) == 0) continue;
+                if (!shadowMapInfo.IncludesFace(faceIndex)) continue;
                 const uint32_t faceDataIndex = static_cast<uint32_t>(faceData.size());
                 OpenGLPointShadowFaceData& currentFaceData = faceData.emplace_back();
                 currentFaceData.projectionView = light->projectionViews[faceIndex];

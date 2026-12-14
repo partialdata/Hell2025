@@ -1056,6 +1056,9 @@ namespace Unloved::RenderDataManager {
     }
 
     void CreatePointLightShadowMapDrawCommands(PointLightShadowMapDrawCommands& drawCommands, const std::vector<ShadowMapInfo>& shadowMaps, const std::vector<uint32_t>& renderItemIndices, bool includeSkinned, bool includeProcedural) {
+        // OpenGL updates individual faces. Vulkan still renders the whole cubemap.
+        const bool filterFaces = Hell::BackEnd::GetAPI() == API::OPENGL;
+
         for (const ShadowMapInfo& shadowMapInfo : shadowMaps) {
             const PointLightShadowData* light = GetPointLightShadowData(shadowMapInfo.lightId);
             if (!light) continue;
@@ -1064,6 +1067,8 @@ namespace Unloved::RenderDataManager {
             if (shadowMapIndex < 0 || shadowMapIndex >= MAX_SHADOW_MAP_ARRAY_LEVELS) continue;
 
             for (uint32_t faceIndex = 0; faceIndex < light->frustums.size(); faceIndex++) {
+                if (filterFaces && !shadowMapInfo.IncludesFace(faceIndex)) continue;
+
                 const Frustum* frustum = &light->frustums[faceIndex];
 
                 CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometry[shadowMapIndex][faceIndex], renderItemIndices, *frustum, BlendingMode::DEFAULT);
@@ -1087,6 +1092,8 @@ namespace Unloved::RenderDataManager {
     }
 
     void UpdatePointLightShadowMapDrawCommands() {
+        ProfilerCPUZone("Point-light shadow draw commands");
+
         DrawCommandsSet& set = g_drawCommandsSet;
 
         ClearPointLightShadowMapDrawCommands(set.staticHiResShadowMapDrawCommands);

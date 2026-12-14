@@ -288,7 +288,7 @@ namespace Unloved::Bible {
         remington870.viewWeaponAnimationProfile = AnimationProfile::VIEW_WEAPON_REMINGTON870;
         remington870.animationSpeeds.melee = 1.25f;
         remington870.audioFiles.fire.push_back("Shotgun_Fire.wav");
-        remington870.audioFiles.shotgunPump = "Remington870_Pump.wav";
+        remington870.audioFiles.shotgunPump = "SPAS_Pump.wav";
         remington870.type = WeaponType::SHOTGUN;
         remington870.damage = 14;
         remington870.magSize = 8;

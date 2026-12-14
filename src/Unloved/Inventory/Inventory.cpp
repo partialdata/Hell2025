@@ -379,8 +379,9 @@ void Inventory::GiveWeapon(const std::string& name) {
             }
             // If you do already have it
             else {
-                if (WeaponInfo* weaponInfo = Bible::GetWeaponInfoByName(name)) {
-                    GiveAmmo(weaponInfo->ammo, Bible::GetWeaponMagSize(name));
+                if (const WeaponInfo* weaponInfo = Bible::GetWeaponInfoByName(name); weaponInfo && weaponInfo->ammo != Bible::Ammo::UNDEFINED) {
+                    const int magazineSize = Bible::GetWeaponMagSize(name);
+                    if (magazineSize > 0) GiveAmmo(weaponInfo->ammo, magazineSize);
                 }
             }
             return;

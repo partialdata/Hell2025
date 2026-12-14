@@ -254,7 +254,6 @@ namespace Unloved::BulletSystem {
                     createInfo.origin = hitPosition + (bullet.GetDirection() * 0.1f);
 
                     AddBulletTrail(createInfo);
-                    std::cout << "Spawning a new bullet trail beneath the ocean\n";
                 }
 
                 // Bullet leaves water
@@ -464,12 +463,10 @@ namespace Unloved::BulletSystem {
                 // Head shot
                 if (ragdoll->GetBoneNameByPhysicsId(physicsId) == "head") {
                     player->Kill(true);
-                    std::cout << "[Player head shot]\n";
                 }
                 // body shot
                 else {
                     player->GiveDamage(bullet.GetDamage(), bullet.GetOwnerObjectId());
-                    std::cout << "[Player body shot]\n";
                 }
 
                 // Apply forces if dead
@@ -497,12 +494,10 @@ namespace Unloved::BulletSystem {
         // Head shot
         if (ragdoll->GetBoneNameByPhysicsId(physicsId) == "CC_Base_Head") {
             player->Kill(true);
-            std::cout << "[Player head shot]\n";
         }
         // body shot
         else {
             player->GiveDamage(bullet.GetDamage(), bullet.GetOwnerObjectId());
-            std::cout << "[Player body shot]\n";
         }
 
         // Apply forces if dead

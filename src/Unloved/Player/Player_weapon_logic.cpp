@@ -262,7 +262,14 @@ void Player::SwitchWeapon(const std::string& name, WeaponAction weaponAction) {
 
     viewWeapon->SetName(name);
     viewWeapon->EnableRendering();
-    m_animatedHumanoid.SetWeapon(weaponInfo->weapon);
+    if (weaponInfo->characterSkinnedModelPreset == Bible::SkinnedModelPreset::UNDEFINED) {
+        // Keep the last valid rig driving locomotion while this weapon has no third-person model.
+        m_animatedHumanoid.DisableWeaponRendering();
+    }
+    else {
+        m_animatedHumanoid.SetWeapon(weaponInfo->weapon);
+        if (IsAlive()) m_animatedHumanoid.EnableWeaponRendering();
+    }
     m_weaponAction = weaponAction;
 }
 
@@ -493,7 +500,7 @@ void Player::UpdateWeaponSlide() {
 
 void Player::DropItems() {
     for (const Unloved::InventoryItem& item : m_inventory.GetItems()) {
-        ItemType itemType = Bible::GetItemType(m_name);
+        const ItemType itemType = Bible::GetItemType(item.m_name);
         if (itemType == ItemType::HEAL) {
             DiscardItem(item.m_name);
         }

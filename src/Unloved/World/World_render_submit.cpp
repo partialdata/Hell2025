@@ -41,6 +41,8 @@
 #include "Unloved/Objects/Traversal/LadderDismount.h"
 #include "Unloved/Objects/Traversal/Staircase.h"
 #include "Unloved/EditorSession/EditorSession.h"
+#include "Unloved/EditorSession/Interaction/EditorSelection.h"
+#include "Unloved/EditorSession/Interaction/EditorVisibility.h"
 #include "Unloved/Session/Session.h"
 
 #include "Unloved/Render/RenderDataManager.h"
@@ -184,7 +186,36 @@ void SubmitRenderItems() {
         if (debugDrawRagdolls && skinnedGameObject.GetRagdoll()) continue;
 
         skinnedGameObject.UpdateRenderItems();
-        RenderDataManager::SubmitAnimatedMeshNodes(skinnedGameObject.GetAnimatedMeshNodes());
+        const AnimatedMeshNodes& meshes = skinnedGameObject.GetAnimatedMeshNodes();
+        if (meshes.m_parentId == 0) continue;
+
+        if (meshes.RenderingEnabled() && !EditorSession::Visibility::ShouldHide(meshes.m_parentId)) {
+            const RenderDataManager::SkinnedRenderPose currentPose{
+                skinnedGameObject.GetBoneSkinningMatrices(),
+                skinnedGameObject.GetMorphTargetWeights(),
+                skinnedGameObject.GetModelMatrix(),
+            };
+            const auto& previousBones = skinnedGameObject.GetPreviousRenderBoneSkinningMatrices();
+            const bool useHistory = skinnedGameObject.HasRenderPoseHistory() &&
+                                    previousBones.size() == currentPose.boneTransforms.size();
+            const RenderDataManager::SkinnedRenderPose previousPose = useHistory
+                ? RenderDataManager::SkinnedRenderPose{
+                    previousBones,
+                    skinnedGameObject.GetPreviousRenderMorphTargetWeights(),
+                    skinnedGameObject.GetPreviousRenderModelMatrix(),
+                }
+                : currentPose;
+
+            RenderDataManager::SubmitSkinnedObject({
+                meshes,
+                skinnedGameObject.GetSkinnedAABB(),
+                currentPose,
+                previousPose,
+                skinnedGameObject.IsViewWeapon(),
+                EditorSession::Selection::ShouldOutlineObject(skinnedGameObject.GetOwnerObjectId()),
+            });
+        }
+        skinnedGameObject.CommitRenderPoseHistory();
     }
 
     // Update UI after all else

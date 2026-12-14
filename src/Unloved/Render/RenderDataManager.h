@@ -1,14 +1,16 @@
 #pragma once
+#include "Hell/Math/AABB.h"
 #include "Unloved/Common/Types.h"
 #include "Unloved/Objects/Renderables/AnimatedMeshNodes.h"
 #include "Unloved/Objects/Renderables/MeshNodes.h"
-#include "Unloved/Objects/Renderables/SkinnedGameObject.h"
 #include "Unloved/Render/DrawCommandSets.h"
 #include "Unloved/Render/RendererTypes.h"
 #include "Unloved/Systems/Bullets/Bullet.h"
 #include "Hell/UI/UITypes.h"
 
 #include <cstddef>
+#include <map>
+#include <string>
 #include <vector>
 
 struct DecalPaintingInfo {
@@ -20,6 +22,21 @@ struct DecalPaintingInfo {
 namespace Unloved::RenderDataManager {
     using namespace Unloved;
 
+    struct SkinnedRenderPose {
+        const std::vector<glm::mat4>& boneTransforms;
+        const std::map<std::string, float>& morphWeights;
+        glm::mat4 modelMatrix;
+    };
+
+    struct SkinnedRenderSubmission {
+        const AnimatedMeshNodes& meshes;
+        const AABB& bounds;
+        SkinnedRenderPose currentPose;
+        SkinnedRenderPose previousPose;
+        bool viewWeapon;
+        bool outline;
+    };
+
     void BeginFrame();
     void Update();
     void UpdateDrawCommandsUI();
@@ -30,7 +47,7 @@ namespace Unloved::RenderDataManager {
     inline std::vector<glm::mat4> skinningTransforms;
 
     // Submissions
-    void SubmitAnimatedMeshNodes(const AnimatedMeshNodes& animatedMeshNodes);
+    void SubmitSkinnedObject(const SkinnedRenderSubmission& submission);
     void SubmitMeshNodes(const MeshNodes& meshNodes, bool viewWeapon = false);
 
     void SubmitRenderItem(const RenderItem& renderItem, bool viewWeapon = false);

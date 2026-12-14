@@ -18,7 +18,6 @@
 #include "Unloved/EditorSession/Interaction/EditorVisibility.h"
 #include "Unloved/EditorSession/Core/EditorViewports.h"
 #include "Unloved/Objects/Lighting/SpotLight.h"
-#include "Unloved/Objects/Renderables/SkinnedGameObject.h"
 #include "Unloved/Systems/Ocean/Ocean.h"
 #include "Unloved/Systems/Mirrors/MirrorManager.h"
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
@@ -37,6 +36,7 @@
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RendererUtil.h"
 #include <array>
+#include <unordered_map>
 //
 #include "../../../res/shaders/common/flags.glsl"
 
@@ -53,6 +53,7 @@ namespace Unloved::RenderDataManager {
     std::vector<GPUSpotLight> g_gpuSpotLights;
 
 	std::vector<RenderItem> g_sceneRenderItems;
+    std::unordered_map<uint64_t, AABB> g_skinnedBoundsByObject;
 	std::vector<uint32_t> g_drawRenderItemIndices;
 	std::vector<uint32_t> g_heightMapRenderItemIndices;
 
@@ -175,6 +176,7 @@ namespace Unloved::RenderDataManager {
 
     void BeginFrame() {
         g_sceneRenderItems.clear();
+        g_skinnedBoundsByObject.clear();
         g_drawRenderItemIndices.clear();
         g_heightMapRenderItemIndices.clear();
 
@@ -1246,9 +1248,8 @@ namespace Unloved::RenderDataManager {
                 uint64_t objectId = 0;
                 Hell::Bit::UnpackUint64(renderItem.objectIdLowerBit, renderItem.objectIdUpperBit, objectId);
 
-                SkinnedGameObject* skinnedGameObject = World::GetSkinnedGameObjectByObjectId(objectId);
-                if (!skinnedGameObject) continue;
-                if (!frustum->IntersectsAABBFast(skinnedGameObject->GetSkinnedAABB())) continue;
+                const auto bounds = g_skinnedBoundsByObject.find(objectId);
+                if (bounds == g_skinnedBoundsByObject.end() || !frustum->IntersectsAABBFast(bounds->second)) continue;
             }
 
             DrawIndexedIndirectCommand& command = commands.emplace_back();
@@ -1620,54 +1621,16 @@ namespace Unloved::RenderDataManager {
         g_decalPaintingInfo.push_back(decalPaintingInfo);
     }
 
-    void SubmitSkinnedRenderItems(const std::vector<RenderItem>& renderItems) {
-        std::vector<uint32_t> renderItemIndices;
-        renderItemIndices.reserve(renderItems.size());
-
-        for (const RenderItem& renderItem : renderItems) {
-            renderItemIndices.push_back(AddSceneRenderItem(renderItem));
-        }
-
-        g_skinnedRenderItemIndicesDefault.insert(g_skinnedRenderItemIndicesDefault.begin(), renderItemIndices.begin(), renderItemIndices.end());
-    }
-
-    void SubmitAnimatedMeshNodes(const AnimatedMeshNodes& animatedMeshNodes) {
-        // Get parent
-        SkinnedGameObject* skinnedGameObject = Unloved::World::GetSkinnedGameObjectByObjectId(animatedMeshNodes.m_parentId);
-        if (!skinnedGameObject) return;
-        const bool viewWeapon = skinnedGameObject->IsViewWeapon();
+    void SubmitSkinnedObject(const SkinnedRenderSubmission& submission) {
+        const bool viewWeapon = submission.viewWeapon;
         std::vector<uint32_t>& skinnedDefaultIndices = viewWeapon ? g_skinnedViewWeaponRenderItemIndicesDefault : g_skinnedRenderItemIndicesDefault;
         std::vector<uint32_t>& skinnedAlphaDiscardIndices = viewWeapon ? g_skinnedViewWeaponRenderItemIndicesAlphaDiscard : g_skinnedRenderItemIndicesAlphaDiscard;
         std::vector<uint32_t>& rigidDefaultIndices = viewWeapon ? g_skinnedNonDeformingViewWeaponRenderItemIndices : g_skinnedNonDeformingRenderItemIndices;
         std::vector<uint32_t>& rigidAlphaDiscardIndices = viewWeapon ? g_skinnedNonDeformingViewWeaponRenderItemIndicesAlphaDiscard : g_skinnedNonDeformingRenderItemIndicesAlphaDiscard;
 
-        if (!animatedMeshNodes.RenderingEnabled() || EditorSession::Visibility::ShouldHide(animatedMeshNodes.m_parentId)) {
-            skinnedGameObject->CommitRenderPoseHistory();
-            return;
-        }
-
-        const std::vector<glm::mat4>& currentSkinningTransforms = skinnedGameObject->GetBoneSkinningMatrices();
-        const std::map<std::string, float>& currentMorphTargetWeights = skinnedGameObject->GetMorphTargetWeights();
-        const glm::mat4 currentModelMatrix = skinnedGameObject->GetModelMatrix();
-
-        // Default previous pose to current pose
-        const std::vector<glm::mat4>* previousSkinningTransformsPtr = &currentSkinningTransforms;
-        const std::map<std::string, float>* previousMorphTargetWeightsPtr = &currentMorphTargetWeights;
-        glm::mat4 previousModelMatrix = currentModelMatrix;
-
-        // Use render history when the bone counts match
-        if (skinnedGameObject->HasRenderPoseHistory()) {
-            const std::vector<glm::mat4>& renderHistory = skinnedGameObject->GetPreviousRenderBoneSkinningMatrices();
-
-            if (renderHistory.size() == currentSkinningTransforms.size()) {
-                previousSkinningTransformsPtr = &renderHistory;
-                previousMorphTargetWeightsPtr = &skinnedGameObject->GetPreviousRenderMorphTargetWeights();
-                previousModelMatrix = skinnedGameObject->GetPreviousRenderModelMatrix();
-            }
-        }
-
-        const std::vector<glm::mat4>& previousSkinningTransforms = *previousSkinningTransformsPtr;
-        const std::map<std::string, float>& previousMorphTargetWeights = *previousMorphTargetWeightsPtr;
+        const auto& [currentSkinningTransforms, currentMorphTargetWeights, currentModelMatrix] = submission.currentPose;
+        const auto& [previousSkinningTransforms, previousMorphTargetWeights, previousModelMatrix] = submission.previousPose;
+        g_skinnedBoundsByObject.insert_or_assign(submission.meshes.m_parentId, submission.bounds);
 
         // Cache the base indices before they're mutated
         uint32_t baseSkinningTransformIndex = g_skinningTransforms.size();
@@ -1678,7 +1641,7 @@ namespace Unloved::RenderDataManager {
 
         uint32_t transientRayQueryBLASIndex = UINT32_MAX;
 
-        for (const AnimatedMeshNode& node : animatedMeshNodes.GetNodes()) {
+        for (const AnimatedMeshNode& node : submission.meshes.GetNodes()) {
             RenderItem renderItem = node.renderItem;
             if (node.blendingMode == BlendingMode::DO_NOT_RENDER) continue;
 
@@ -1742,7 +1705,7 @@ namespace Unloved::RenderDataManager {
                 g_baseSkinnedVertex += renderItem.vertexCount;
                 uint32_t renderItemIndex = AddSceneRenderItem(renderItem);
                 AddRenderItemToTransientRayQueryBLAS(renderItemIndex, transientRayQueryBLASIndex);
-                if (EditorSession::Selection::ShouldOutlineObject(skinnedGameObject->GetOwnerObjectId())) AddRenderItemToCategory(g_renderItemIndicesOutlineSkinned, renderItemIndex);
+                if (submission.outline) AddRenderItemToCategory(g_renderItemIndicesOutlineSkinned, renderItemIndex);
 
                 switch (node.blendingMode) {
                 case BlendingMode::DEFAULT:       AddRenderItemToCategory(skinnedDefaultIndices,     renderItemIndex); break;
@@ -1779,8 +1742,6 @@ namespace Unloved::RenderDataManager {
                 }
             }
         }
-
-        skinnedGameObject->CommitRenderPoseHistory();
     }
 
     void SubmitMeshNodes(const MeshNodes& meshNodes, bool viewWeapon) {

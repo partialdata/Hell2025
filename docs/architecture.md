@@ -30,6 +30,12 @@ Indoor navigation updates before enemy movement reads its routes. Physics sync h
 
 [Combat rewards](../src/Unloved/Systems/Combat/CombatRewards.cpp) resolves the attacker and applies the game mode's cash and kill credit rules. Players and enemies report the attacker ID when they transition to dead. Their health, death animation and ragdoll state stay with the character. The Dobermann, kangaroo and shark pay $100 when defeated by a player in campaign mode.
 
+## Animated render submission
+
+[World render submission](../src/Unloved/World/World_render_submit.cpp) resolves visibility and selection, submits the current and previous poses, then advances pose history on each skinned object. [RenderDataManager](../src/Unloved/Render/RenderDataManager.cpp) builds skinning jobs from those poses and uses submitted bounds for point-light shadow culling. It clears the bounds at the start of each frame.
+
+## Regression checks
+
 Use these regression checks when moving work between systems:
 
 - Launch and load the default map, restart it, then verify player spawn, terrain collision and shop interaction.

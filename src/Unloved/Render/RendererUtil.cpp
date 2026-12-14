@@ -216,19 +216,16 @@ glm::mat4 GetLightSpaceMatrix(const glm::mat4& viewMatrix, glm::vec3 lightDir, c
 
 
 std::vector<glm::mat4> GetLightProjectionViews(const glm::mat4& viewMatrix, glm::vec3 lightDir, std::vector<float>& shadowCascadeLevels, const float viewportWidth, const float viewportHeight, const float fov) {
-    std::vector<glm::mat4> ret;
-
-    for (size_t i = 0; i < shadowCascadeLevels.size() + 1; ++i) {
-        if (i == 0) {
-            ret.push_back(GetLightSpaceMatrix(viewMatrix, lightDir, viewportWidth, viewportHeight, fov, Config::GetNearPlane(), shadowCascadeLevels[i]));
-        }
-        else if (i < shadowCascadeLevels.size()) {
-            ret.push_back(GetLightSpaceMatrix(viewMatrix, lightDir, viewportWidth, viewportHeight, fov, shadowCascadeLevels[i - 1], shadowCascadeLevels[i]));
-        }
-        else {
-            ret.push_back(GetLightSpaceMatrix(viewMatrix, lightDir, viewportWidth, viewportHeight, fov, shadowCascadeLevels[i - 1], Config::GetFarPlane()));
-        }
+    // Match the blend width in moon_lighting.glsl so the next cascade covers the transition.
+    constexpr float cascadeBlendFraction = 0.10f;
+    std::vector<glm::mat4> projectionViews;
+    projectionViews.reserve(shadowCascadeLevels.size() + 1);
+    float nearPlane = Config::GetNearPlane();
+    for (float split : shadowCascadeLevels) {
+        projectionViews.push_back(GetLightSpaceMatrix(viewMatrix, lightDir, viewportWidth, viewportHeight, fov, nearPlane, split));
+        nearPlane = split * (1.0f - cascadeBlendFraction);
     }
-    return ret;
+    projectionViews.push_back(GetLightSpaceMatrix(viewMatrix, lightDir, viewportWidth, viewportHeight, fov, nearPlane, Config::GetFarPlane()));
+    return projectionViews;
 }
 }

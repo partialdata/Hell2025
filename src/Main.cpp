@@ -28,10 +28,12 @@ int main(int argc, char** argv) {
     namespace Benchmark = Unloved::RenderBenchmark;
     using Clock = std::chrono::steady_clock;
 
-    const std::string_view mode = argc == 2 ? argv[1] : "";
-    const bool benchmarkRequested = mode == "--benchmark-cache-on" || mode == "--benchmark-cache-off";
+    const std::string_view mode = argc > 1 ? argv[1] : "";
+    const bool benchmarkMode = mode == "--benchmark-cache-on" || mode == "--benchmark-cache-off";
+    const bool benchmarkFlashlight = argc == 3 && std::string_view(argv[2]) == "--benchmark-flashlight";
+    const bool benchmarkRequested = benchmarkMode && (argc == 2 || benchmarkFlashlight);
     if (argc > 1 && !benchmarkRequested) {
-        std::cerr << "Usage: Hell2025.exe [--benchmark-cache-on | --benchmark-cache-off]\n";
+        std::cerr << "Usage: Hell2025.exe [--benchmark-cache-on | --benchmark-cache-off] [--benchmark-flashlight]\n";
         return 1;
     }
 
@@ -48,7 +50,7 @@ int main(int argc, char** argv) {
         return -1;
     }
 
-    if (benchmarkRequested && !Benchmark::Start(mode == "--benchmark-cache-on")) {
+    if (benchmarkRequested && !Benchmark::Start(mode == "--benchmark-cache-on", benchmarkFlashlight)) {
         std::cerr << "The benchmark requires the OpenGL profiler and a game window.\n";
         Unloved::CleanUp();
         Hell::BackEnd::CleanUp();

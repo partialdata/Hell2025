@@ -7,7 +7,7 @@ namespace Unloved {
 namespace Unloved::RenderBenchmark {
     inline constexpr char POINT_SHADOW_ZONE[] = "Benchmark point-light shadows";
 
-    bool Start(bool staticShadowCache);
+    bool Start(bool staticShadowCache, bool flashlight);
     bool IsActive();
     bool IsSceneFrozen();
     Camera* GetCamera();

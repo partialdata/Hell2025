@@ -53,10 +53,18 @@ Use these regression checks when moving work between systems:
 - In split-screen, verify respawn and combat rewards for the correct player.
 - In the shop, verify successful and denied purchases, full inventory, duplicate weapons, and a repeat purchase after the timer expires.
 
+## Deferred fixes
+
+- Give the AKS-74U a third-person weapon preset and compatible rifle animations for the player body. Verify that the shadow silhouette and the weapon visible to other players match the equipped model, including when switching back to a pistol. Follow up on other weapons without third-person presets.
+
 ## OpenGL render benchmark
 
 On Windows, run `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Run-Hell2025.ps1 -Benchmark` from the repository root. It builds Release x64, stages assets in `Build/Benchmark`, and runs the default campaign map in two separate processes with static point-shadow caching on and off. Each process exits after 120 warm-up frames and 120 measured frames.
 
-The benchmark uses a fixed camera near TinyHouse, a 1280×720 window, and the standard 1920×1080 G-buffer. It starts with one gameplay update, then freezes simulation and submits the same dynamic shadow bounds each frame. The CPU update metric covers this render-only workload. OpenGL frame and point-shadow timings use the engine profiler's 60-sample rolling averages. The reported drawable size is in pixels and can vary with display scaling.
+The benchmark uses a fixed camera near TinyHouse, a 1280×720 window, and the standard 1920×1080 G-buffer. It starts with one gameplay update, then freezes simulation and submits the same dynamic shadow bounds each frame. The CPU update metric covers this render-only workload. Frame and pass timings use the engine profiler's 60-sample rolling averages. The reported drawable size is in pixels and can vary with display scaling.
+
+The report includes GPU timings for point-light shadows, spotlight shadows, moonlight shadows, deferred lighting, forward hair lighting and volumetric fog. It also records active spotlight shadow layers and counts their geometry and terrain draws. A run with zero active layers can still measure spotlight shadow setup and clears. A pass timing of zero can indicate that the profiler has no samples for that pass.
+
+Use `-BenchmarkFlashlight` in place of `-Benchmark` to hold an active flashlight at the benchmark camera in both cache modes. This writes `benchmark-flashlight-cache-on.csv` and `benchmark-flashlight-cache-off.csv` in the same directory. Use matching flashlight and cache modes for before-and-after comparisons.
 
 `Build/Benchmark/benchmark-cache-on.csv` and `benchmark-cache-off.csv` contain one row per sample. Compare matching cache modes across code changes, and check resolution and workload counts before interpreting timings. The cache-on and cache-off runs intentionally submit different numbers of shadow draws.

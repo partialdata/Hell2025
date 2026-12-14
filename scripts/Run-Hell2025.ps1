@@ -1,10 +1,11 @@
-param([switch]$Benchmark)
+param([switch]$Benchmark, [switch]$BenchmarkFlashlight)
 
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$runDirectory = Join-Path $root $(if ($Benchmark) { 'Build/Benchmark' } else { 'Build/Run' })
-$intermediateDirectory = Join-Path $root $(if ($Benchmark) { 'Build/Intermediate/Benchmark' } else { 'Build/Intermediate/VSCode' })
+$runBenchmark = $Benchmark -or $BenchmarkFlashlight
+$runDirectory = Join-Path $root $(if ($runBenchmark) { 'Build/Benchmark' } else { 'Build/Run' })
+$intermediateDirectory = Join-Path $root $(if ($runBenchmark) { 'Build/Intermediate/Benchmark' } else { 'Build/Intermediate/VSCode' })
 $executable = Join-Path $runDirectory 'Hell2025.exe'
 
 if (Get-Process -Name Hell2025 -ErrorAction SilentlyContinue | Where-Object Path -eq $executable) {
@@ -69,10 +70,12 @@ try {
 
     Push-Location -LiteralPath $runDirectory
     try {
-        if ($Benchmark) {
+        if ($runBenchmark) {
             foreach ($mode in 'on', 'off') {
                 Write-Host "Benchmarking OpenGL with the static shadow cache $mode."
-                & $executable "--benchmark-cache-$mode"
+                $benchmarkArgs = @("--benchmark-cache-$mode")
+                if ($BenchmarkFlashlight) { $benchmarkArgs += '--benchmark-flashlight' }
+                & $executable @benchmarkArgs
                 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
             $gameExitCode = 0

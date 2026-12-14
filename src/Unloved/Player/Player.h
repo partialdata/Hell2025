@@ -109,7 +109,6 @@ public:
     void EnterShop(uint64_t mermaidObjectId);
     void LeaveShop();
     void GiveCash(int amount);
-    void SubtractCash(int amount);
 
     // Weapon inventory and selection
     void GiveDefaultLoadout();

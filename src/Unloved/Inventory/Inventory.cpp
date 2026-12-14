@@ -74,6 +74,10 @@ void Inventory::SetGridCountX(int count) {
     m_gridCountX = count;
 }
 
+bool Inventory::CanFitItem(int cellSize) {
+    return cellSize > 0 && GetNextFreeLocation(cellSize) != glm::ivec2(-1);
+}
+
 void Inventory::SetGridCountY(int count) {
     m_gridCountY = count;
 }
@@ -144,8 +148,8 @@ int Inventory::GetCellSizeInPixels() {
     return size;
 }
 
-bool Inventory::HasItem(const std::string& itemName) {
-    for (InventoryItem& item : m_items) {
+bool Inventory::HasItem(const std::string& itemName) const {
+    for (const InventoryItem& item : m_items) {
         if (item.m_name == itemName) {
             return true;
         }

@@ -15,6 +15,7 @@
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Ocean/Ocean.h"
 #include "Unloved/Systems/Animator/Animator.h"
+#include "Unloved/Systems/Shop/ShopCheckout.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Unloved/World/World.h"
 
@@ -204,63 +205,45 @@ float Player::GetPeepShowTimeRemaining() const {
 }
 
 bool Player::PurchaseItem(const std::string& itemName) {
-    const Bible::ItemInfo* itemInfo = Bible::GetItemInfoByName(itemName);
-    if (!itemInfo) return false;
+    Mermaid* shopkeeper = IsInShop() ? World::GetMermaidByObjectId(m_shopMermaidObjectId) : nullptr;
+    if (!shopkeeper) return false;
 
-    const ItemType itemType = itemInfo->GetType();
-    const int itemCost = itemInfo->GetCost();
-    const bool peepShow = itemInfo->GetItem() == Bible::Item::PEEP_SHOW;
+    using Shop::PurchaseResult;
+    const PurchaseResult result = Shop::Checkout(itemName, m_shopInventory, m_inventory, m_cash, *shopkeeper);
+    std::string denial;
+    switch (result) {
+        case PurchaseResult::Unavailable:
+            return false;
+        case PurchaseResult::AlreadyOwned:
+            denial = "You already got one Darlin'.";
+            break;
+        case PurchaseResult::ShowInProgress:
+            denial = "The show is already running.";
+            break;
+        case PurchaseResult::InsufficientFunds:
+            denial = Bible::MermaidShopFailedPurchaseText();
+            break;
+        case PurchaseResult::InventoryFull:
+            denial = "Make some room in your inventory first.";
+            break;
+        case PurchaseResult::WeaponPurchased:
+            SwitchWeapon(itemName, DRAW_BEGIN);
+            [[fallthrough]];
+        case PurchaseResult::ItemPurchased:
+            m_typeWriter.DisplayText(Bible::MermaidShopWeaponPurchaseConfirmationText());
+            break;
+        case PurchaseResult::ShowPurchased:
+            m_peepShowMermaidObjectId = shopkeeper->GetObjectId();
+            m_typeWriter.DisplayText("Enjoy the show.");
+            break;
+    }
 
-    if (itemType == ItemType::WEAPON && HasWeapon(itemName)) {
-        m_typeWriter.DisplayText("You already got one Darlin'.");
+    if (!denial.empty()) {
+        m_typeWriter.DisplayText(denial);
         Hell::Audio::PlayAudio("ShopDenied.wav", 1.0f);
         return false;
     }
 
-    Mermaid* mermaid = nullptr;
-    if (peepShow) {
-        if (!IsInShop() || !m_shopInventory.HasItem(itemName)) return false;
-
-        mermaid = World::GetMermaidByObjectId(m_shopMermaidObjectId);
-        if (!mermaid) return false;
-
-        if (mermaid->GetPeepShowTimeRemaining() > 0.0f) {
-            m_typeWriter.DisplayText("The show is already running.");
-            Hell::Audio::PlayAudio("ShopDenied.wav", 1.0f);
-            return false;
-        }
-    }
-
-    if (m_cash < itemCost) {
-        m_typeWriter.DisplayText(Bible::MermaidShopFailedPurchaseText());
-        Hell::Audio::PlayAudio("ShopDenied.wav", 1.0f);
-        return false;
-    }
-
-    if (mermaid) {
-        if (!mermaid->TryStartPeepShow()) return false;
-        m_peepShowMermaidObjectId = mermaid->GetObjectId();
-    }
-    else if (itemType == ItemType::WEAPON) {
-        m_inventory.GiveWeapon(itemName);
-        if (WeaponInfo* weaponInfo = Bible::GetWeaponInfoByName(itemName); weaponInfo && weaponInfo->ammo != Bible::Ammo::UNDEFINED) {
-            m_inventory.GiveAmmo(weaponInfo->ammo, itemCost);
-        }
-        SwitchWeapon(itemName, DRAW_BEGIN);
-    }
-    else if (itemType == ItemType::HEAL) {
-        if (!m_inventory.AddInventoryItem(itemName)) {
-            m_typeWriter.DisplayText("Make some room in your inventory first.");
-            Hell::Audio::PlayAudio("ShopDenied.wav", 1.0f);
-            return false;
-        }
-    }
-    else {
-        return false;
-    }
-
-    SubtractCash(itemCost);
-    m_typeWriter.DisplayText(peepShow ? "Enjoy the show." : Bible::MermaidShopWeaponPurchaseConfirmationText());
     Hell::Audio::PlayAudio("ShopPurchase2.wav", 1.0f);
     LeaveShop();
     return true;
@@ -470,10 +453,6 @@ float Player::DotToClosestToMermaid() {
 
 void Player::GiveCash(int amount) {
     m_cash += amount;
-}
-
-void Player::SubtractCash(int amount) {
-    m_cash -= amount;
 }
 
 uint64_t Player::GetFacingMermaidObjectId() const {

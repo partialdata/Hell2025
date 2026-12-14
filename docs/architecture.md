@@ -1,0 +1,36 @@
+# Runtime order and system ownership
+
+## Startup and frame order
+
+The entry point is [Main.cpp](../src/Main.cpp). The backend starts the window, rendering backend, input, audio and asset loading. The game initializes its renderer, UI, definitions, editor, physics and systems. The loading screen advances the asset loader until the main renderer, house and map tools, and first game session can start.
+
+The following order describes the current game path in [Unloved.cpp](../src/Unloved/Unloved.cpp) and [Systems.cpp](../src/Unloved/Systems/Systems.cpp).
+
+| Phase | Current work |
+| --- | --- |
+| Backend begin | Update time, poll GLFW and input, update audio, begin physics and renderer work |
+| Game begin | Apply pending session changes first, then begin debug draw, render data, session, systems, UI and world frame state |
+| Before world update | Advance animation, openables, indoor navigation, piano, game audio, feature tests and legacy blood. Run the renderer's pre-game compute work. |
+| World update | Process editor and viewport input, rebuild dirty house geometry, update the session, players, bullets, enemies and objects, rebuild spatial queries, and update the environment |
+| Physics and sync | Step PhysX during gameplay, synchronize its runtime state, and update active terrain collision. The editor activates its terrain fields. |
+| After world update | Run session and system follow-up work, including blood, dirty tracking, mirrors and shadow maps. Submit world and UI data, then update render commands. |
+| Render and present | Render the frame, finish game cleanup for the frame, and present through the backend |
+
+Indoor navigation updates before enemy movement reads its routes. Physics sync happens before world render submission. The spatial queries rebuilt after world objects are used by earlier gameplay phases on a later frame. Check those dependencies before moving a call across a phase.
+
+## Reset and shutdown
+
+- A game request is applied at the next game frame's start. [Session.cpp](../src/Unloved/Session/Session.cpp) can recreate the local players, resets session mode and time, and asks the world to load the map.
+- [World.cpp](../src/Unloved/World/World.cpp) validates the map, waits for the renderer, then calls the legacy reset. [LegacyWorld.cpp](../src/Legacy/World/LegacyWorld.cpp) clears terrain and map state, resets procedural buffers, clears world objects and flushes pending PhysX removals. The world advances its generation before loading the new scene. House, map and ragdoll test views also use this reset path.
+- Shutdown waits for the renderer, then cleans up systems, the world, the coarse BVH and the renderer. Backend cleanup runs afterward.
+
+## First boundary
+
+[Shop checkout](../src/Unloved/Systems/Shop/ShopCheckout.cpp) owns stock validation, fulfillment and charging. The [player adapter](../src/Unloved/Player/Player.cpp) resolves the open shopkeeper, passes the buyer state, and handles the result through messages, audio, weapon equip and shop UI transitions. Inventory owns item storage, and the mermaid owns the timed effect. Checkout has no dependency on a player, a scene lookup or a render call.
+
+Use these regression checks when moving work between systems:
+
+- Launch and load the default map, restart it, then verify player spawn, terrain collision and shop interaction.
+- Open a house in the editor, run a ragdoll test, and return to a game session.
+- In split-screen, verify respawn and combat rewards for the correct player.
+- In the shop, verify successful and denied purchases, full inventory, duplicate weapons, and a repeat purchase after the timer expires.

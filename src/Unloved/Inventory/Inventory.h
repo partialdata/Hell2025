@@ -48,6 +48,7 @@ struct Inventory {
     void CleanUp();
     void Update(float deltaTime);
     bool AddInventoryItem(const std::string& name);
+    bool CanFitItem(int cellSize);
     void ClearInventory();
     void OpenInventory();
     void OpenAsShop();
@@ -59,7 +60,7 @@ struct Inventory {
     void SetGridCountX(int count);
     void SetGridCountY(int count);
     void RemoveItemByIndex(int index);
-    bool HasItem(const std::string& itemName);
+    bool HasItem(const std::string& itemName) const;
     void GiveAmmo(Bible::Ammo ammo, int amount);
     //void GiveItem(const std::string& name);
     void GiveWeapon(const std::string& name);

@@ -1,4 +1,5 @@
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
+#include "Hell/Render/API/OpenGL/GL_util.h"
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Render/RenderDataManager.h"
@@ -153,12 +154,14 @@ namespace OpenGL::Renderer {
     void RenderMoonLightCascadedShadowMaps();
 
     void RenderShadowMaps() {
+        OpenGL::Util::ScopedDebugGroup debugGroup("Shadow maps");
         RenderFlashLightShadowMaps();
         PointLightShadowPass();
         RenderMoonLightCascadedShadowMaps();
     }
 
     void RenderFlashLightShadowMaps() {
+        OpenGL::Util::ScopedDebugGroup debugGroup("Spotlight shadow maps");
         ProfilerOpenGLZoneFunction();
 
         OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("ShadowMap");
@@ -259,6 +262,7 @@ namespace OpenGL::Renderer {
     }
 
     void PointLightShadowPass() {
+        OpenGL::Util::ScopedDebugGroup debugGroup("Point-light shadow maps");
         std::optional<OpenGLFrameTimer::ZoneScope> benchmarkZone;
         if (RenderBenchmark::IsActive()) {
             benchmarkZone.emplace(GetTimer(), RenderBenchmark::POINT_SHADOW_ZONE, OpenGLFrameTimer::s_DefaultColor);
@@ -477,6 +481,7 @@ namespace OpenGL::Renderer {
 
 
     void RenderMoonLightCascadedShadowMaps() {
+        OpenGL::Util::ScopedDebugGroup debugGroup("Moonlight cascaded shadow maps");
         ProfilerOpenGLZoneFunction();
 
         const DrawCommandsSet& drawInfoSet = Unloved::RenderDataManager::GetDrawInfoSet();

@@ -1,6 +1,7 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
+#include "Hell/Render/API/OpenGL/GL_util.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 #include "Hell/Input.h"
 #include "Hell/Time.h"
@@ -332,6 +333,7 @@ namespace OpenGL::Renderer {
     }
 
     void LightingPassRE() {
+        OpenGL::Util::ScopedDebugGroup debugGroup("Deferred lighting");
         ProfilerOpenGLZoneFunction();
 
         OpenGLFrameBuffer& gBuffer = OpenGL::ResourceManager::GetFrameBuffer("GBuffer");

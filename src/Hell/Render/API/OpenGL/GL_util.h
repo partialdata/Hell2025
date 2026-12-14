@@ -8,6 +8,20 @@
 #include <string>
 
 namespace OpenGL::Util {
+    class ScopedDebugGroup {
+    public:
+        explicit ScopedDebugGroup(const char* label) {
+            glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, label);
+        }
+
+        ~ScopedDebugGroup() {
+            glPopDebugGroup();
+        }
+
+        ScopedDebugGroup(const ScopedDebugGroup&) = delete;
+        ScopedDebugGroup& operator=(const ScopedDebugGroup&) = delete;
+    };
+
     bool ExtensionExists(const std::string& extensionName);
     GLenum ImageFormatToGLFormat(ImageFormat format);
     GLenum ImageFormatToGLInternalFormat(ImageFormat format);

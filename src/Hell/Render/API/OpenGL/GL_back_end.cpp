@@ -214,6 +214,10 @@ namespace OpenGL::BackEnd {
     }
 
     void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei /*length*/, const char* message, const void* /*userParam*/) {
+        if (source == GL_DEBUG_SOURCE_APPLICATION && (type == GL_DEBUG_TYPE_PUSH_GROUP || type == GL_DEBUG_TYPE_POP_GROUP)) {
+            return;
+        }
+
         // Ignore non-significant error codes
         if (id == 131169 || // Framebuffer detailed info: The driver allocated storage for renderbuffer [X].
             id == 131185 || // Buffer detailed info: The driver is using video memory for buffer [X].

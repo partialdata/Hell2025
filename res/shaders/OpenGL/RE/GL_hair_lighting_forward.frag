@@ -285,7 +285,7 @@ void main() {
             bool skipOwnerShadow = ownerViewportIndex == v_viewportIndex && (flags & (1u << 1)) != 0u;
             if (shadowLayer >= 0 && (flags & (1u << 0)) != 0u && !skipOwnerShadow) {
                 vec4 fragPosLightSpace = spotLight.projectionView * vec4(v_worldPos.xyz, 1.0);
-                shadow = SpotlightShadowCalculation(fragPosLightSpace, finalNormal, spotLightDir, v_worldPos.xyz, spotLightPos, viewPos, u_flashlighShadowMapArrayTexture, shadowLayer);
+                shadow = SpotlightShadowCalculation(fragPosLightSpace, rendererData.flashlightRange, u_flashlighShadowMapArrayTexture, shadowLayer);
             }
 
             float visibility = 1.0 - shadow;

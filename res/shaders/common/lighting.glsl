@@ -151,53 +151,57 @@ vec3 GetFlashlightIESLighting(vec3 lightPos, vec3 lightColor, float attenuation,
     return brdf * irradiance * clamp(lightColor, 0.0, 1.0);
 }
 
-float SpotlightShadowCalculation(vec4 fragPosLightSpace, vec3 normal, vec3 lightDir, vec3 fragWorldPos, vec3 lightPos, vec3 viewPos, sampler2DArray shadowMapArray, int layerIndex) {
-    // Project and bias
-    vec3 projCoords = fragPosLightSpace.xyz / fragPosLightSpace.w * 0.5 + 0.5;
-    projCoords.y = 1.0 - projCoords.y;
+bool GetSpotlightShadowCoordinates(vec4 lightClipPosition, float shadowRange, out vec3 sampleCoords) {
+    if (lightClipPosition.w <= 0.0) {
+        return false;
+    }
 
-    // Outside the flashlight's shadow camera means "not represented by this
-    // shadow map", not "sample its clamped border". The latter creates a
-    // visible square around wide IES profiles.
-    if (fragPosLightSpace.w <= 0.0 || any(lessThan(projCoords, vec3(0.0))) || any(greaterThan(projCoords, vec3(1.0)))) {
+    // The shadow map uses an upper-left origin and zero-to-one clip depth.
+    vec3 ndc = lightClipPosition.xyz / lightClipPosition.w;
+    sampleCoords = vec3(ndc.xy * vec2(0.5, -0.5) + 0.5, ndc.z);
+    if (any(lessThan(sampleCoords, vec3(0.0))) || any(greaterThan(sampleCoords, vec3(1.0)))) {
+        return false;
+    }
+
+    // Move the comparison point 3 cm toward the light along its depth axis.
+    // Match the near plane in Player_flashlight.cpp.
+    const float nearPlane = 0.05;
+    const float receiverBias = 0.03;
+    float receiverDepth = max(nearPlane, lightClipPosition.w - receiverBias);
+    float offset = lightClipPosition.w - receiverDepth;
+    float projectionScale = shadowRange / max(shadowRange - nearPlane, 0.001);
+    sampleCoords.z = (lightClipPosition.z - offset * projectionScale) / receiverDepth;
+    return true;
+}
+
+float SpotlightShadowCalculation(vec4 lightClipPosition, float shadowRange, sampler2DArray shadowMapArray, int layerIndex) {
+    vec3 sampleCoords;
+    if (!GetSpotlightShadowCoordinates(lightClipPosition, shadowRange, sampleCoords)) {
         return 0.0;
     }
 
-    float currentDepth = projCoords.z;
+    vec2 texelSize = 1.0 / vec2(textureSize(shadowMapArray, 0).xy);
 
-    // Fold slope bias and constant bias into one
-    float dist = length(lightPos - fragWorldPos);
-    float bias = 0.0001 + 0.028/(dist + 0.001);
-
-    // Precompute texel size
-    ivec2 size = textureSize(shadowMapArray, 0).xy;
-    vec2 texelSize = 1.0/vec2(size);
-
-    // PCF over 55 kernel
+    // 5x5 percentage-closer filtering
     float shadow = 0.0;
     for (int x = -2; x <= 2; ++x) {
         for (int y = -2; y <= 2; ++y) {
-            float d = texture(shadowMapArray, vec3(projCoords.xy + vec2(x, y)*texelSize, layerIndex)).r;
-            shadow += (currentDepth - bias > d) ? 1.0 : 0.0;
+            float closestDepth = texture(shadowMapArray, vec3(sampleCoords.xy + vec2(x, y) * texelSize, layerIndex)).r;
+            shadow += sampleCoords.z > closestDepth ? 1.0 : 0.0;
         }
     }
 
-    // Average via multiply
     return shadow * (1.0 / 25.0);
 }
 
-float GetSpotlightVisibilitySingleSample(vec4 fragPosLightSpace, float lightDistance, sampler2DArray shadowMapArray, int layerIndex) {
-    vec3 projCoords = fragPosLightSpace.xyz / fragPosLightSpace.w * 0.5 + 0.5;
-    projCoords.y = 1.0 - projCoords.y;
-
-    if (fragPosLightSpace.w <= 0.0 || any(lessThan(projCoords, vec3(0.0))) || any(greaterThan(projCoords, vec3(1.0)))) {
+float GetSpotlightVisibilitySingleSample(vec4 lightClipPosition, float shadowRange, sampler2DArray shadowMapArray, int layerIndex) {
+    vec3 sampleCoords;
+    if (!GetSpotlightShadowCoordinates(lightClipPosition, shadowRange, sampleCoords)) {
         return 1.0;
     }
 
-    float bias = 0.0001 + 0.028 / (lightDistance + 0.001);
-    float closestDepth = texture(shadowMapArray, vec3(projCoords.xy, layerIndex)).r;
-
-    return projCoords.z - bias <= closestDepth ? 1.0 : 0.0;
+    float closestDepth = texture(shadowMapArray, vec3(sampleCoords.xy, layerIndex)).r;
+    return sampleCoords.z <= closestDepth ? 1.0 : 0.0;
 }
 
 
@@ -404,7 +408,7 @@ vec3 GetFlashlightContribution(int flashlightIndex, uint viewportIndex, float fl
         // do nothing
     }
     else {
-        shadow = SpotlightShadowCalculation(FragPosLightSpace, normal, spotLightDir, worldPos, spotLightPos, flashlightViewPos, flashlightShadowMapArrayTexture, layerIndex);
+        shadow = SpotlightShadowCalculation(FragPosLightSpace, flashlightSettings.flashlightRange, flashlightShadowMapArrayTexture, layerIndex);
     }
 
     spotLighting *= GetFlashlightViewDistanceScale(fragDistance);
@@ -441,7 +445,7 @@ vec3 GetFlashlightContributionSingleSample(int flashlightIndex, uint viewportInd
     float visibility = 1.0;
     if (flashlightIndex != int(viewportIndex) || !flashlightIsInShop) {
         vec4 fragPosLightSpace = flashlightProjectionView * vec4(worldPos, 1.0);
-        visibility = GetSpotlightVisibilitySingleSample(fragPosLightSpace, lightDistance, flashlightShadowMapArrayTexture, flashlightIndex);
+        visibility = GetSpotlightVisibilitySingleSample(fragPosLightSpace, flashlightSettings.flashlightRange, flashlightShadowMapArrayTexture, flashlightIndex);
         if (visibility <= 0.0) return vec3(0.0);
     }
 
@@ -508,7 +512,7 @@ vec3 GetSpotLightContribution(SpotLight light, RendererData settings, uint viewp
     bool skipOwnerShadow = ownerViewportIndex == int(viewportIndex) && (flags & skipOwnerShadowFlag) != 0u;
     if (shadowLayer >= 0 && (flags & castShadowsFlag) != 0u && !skipOwnerShadow) {
         vec4 fragPosLightSpace = light.projectionView * vec4(worldPos, 1.0);
-        float shadow = SpotlightShadowCalculation(fragPosLightSpace, normal, lightDirection, worldPos, lightPosition, viewPos, shadowMapArray, shadowLayer);
+        float shadow = SpotlightShadowCalculation(fragPosLightSpace, settings.flashlightRange, shadowMapArray, shadowLayer);
         lighting *= 1.0 - shadow;
     }
 
@@ -546,7 +550,7 @@ vec3 GetSpotLightContributionSingleSample(SpotLight light, RendererData settings
     float visibility = 1.0;
     if (shadowLayer >= 0 && (flags & castShadowsFlag) != 0u && !skipOwnerShadow) {
         vec4 fragPosLightSpace = light.projectionView * vec4(worldPos, 1.0);
-        visibility = GetSpotlightVisibilitySingleSample(fragPosLightSpace, lightDistance, shadowMapArray, shadowLayer);
+        visibility = GetSpotlightVisibilitySingleSample(fragPosLightSpace, settings.flashlightRange, shadowMapArray, shadowLayer);
         if (visibility <= 0.0) return vec3(0.0);
     }
 

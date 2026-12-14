@@ -115,7 +115,7 @@ vec3 GetGrassSpotLightContribution(SpotLight light, RendererData settings, uint 
     bool skipOwnerShadow = ownerViewportIndex == int(viewportIndex) && (flags & skipOwnerShadowFlag) != 0u;
     if (shadowLayer >= 0 && (flags & castShadowsFlag) != 0u && !skipOwnerShadow) {
         vec4 fragPosLightSpace = light.projectionView * vec4(worldPosition, 1.0);
-        float shadow = SpotlightShadowCalculation(fragPosLightSpace, macroNormal, lightDirection, worldPosition, lightPosition, viewPosition, shadowMapArray, shadowLayer);
+        float shadow = SpotlightShadowCalculation(fragPosLightSpace, settings.flashlightRange, shadowMapArray, shadowLayer);
         lighting *= 1.0 - shadow;
     }
 

@@ -10,8 +10,6 @@
 #include "Unloved/World/World.h"
 #include "World/LegacyWorld.h"
 
-#include "Hell/Physics/Physics.h"
-
 #include "Hell/ResourceManagement/ResourceManager.h"
 
 #include <algorithm>
@@ -48,17 +46,13 @@ namespace OpenGL::Renderer {
 
     void UploadWorldHeightData();
     void GenerateHeightMapVertexData();
-    void GeneratePhysXTextures();
     void DrawHeightMap();
 
-    void RecalculateAllHeightMapData(bool uploadWorldHeightData, bool updatePhysics) {
+    void RefreshHeightMapGeometry(bool uploadWorldHeightData) {
         if (uploadWorldHeightData) {
             UploadWorldHeightData();
         }
         GenerateHeightMapVertexData();
-        if (updatePhysics) {
-            GeneratePhysXTextures();
-        }
     }
 
     void HeightMapPass() {
@@ -238,78 +232,6 @@ namespace OpenGL::Renderer {
         }
 
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT);
-    }
-
-    void GeneratePhysXTextures() {
-        OpenGLFrameBuffer* worldFramebuffer = OpenGL::ResourceManager::GetFrameBufferPtr("World");
-
-        GLuint handle = worldFramebuffer->GetColorAttachmentHandleByName("HeightMap");
-        GLint level = 0;
-        GLint zOffset = 0;
-        GLsizei width = 33;
-        GLsizei height = 33;
-        GLsizei depth = 1;
-        GLenum format = GL_RED;
-        GLenum type = GL_FLOAT;
-        GLsizei numPixels = width * height * depth;
-        GLsizei dataSize = numPixels * sizeof(float);
-        std::vector<float> pixels(numPixels);
-
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-
-        struct ChunkReadBackData {
-            float vertices[VERTICES_PER_CHUNK];
-        };
-
-        int chunkCount = LegacyWorld::GetChunkCount();
-        std::vector<ChunkReadBackData> chunkReadBackDataSet(chunkCount);
-
-        // Readback height chunk data from gpu
-        std::vector<HeightMapChunk>& chunks = LegacyWorld::GetHeightMapChunks();
-        for (int i = 0; i < chunkCount; i++) {
-            HeightMapChunk& chunk = chunks[i];
-            GLint xOffset = chunk.coord.x * 32;
-            GLint yOffset = chunk.coord.z * 32;
-
-            if (xOffset + width > worldFramebuffer->GetWidth() ||
-                yOffset + height > worldFramebuffer->GetHeight()) {
-                std::cout << "YOU HAVE PROBLEMS: \n";
-                std::cout << " - worldFramebuffer->GetWidth(): " << worldFramebuffer->GetWidth() << "\n";
-                std::cout << " - worldFramebuffer->GetHeight(): " << worldFramebuffer->GetHeight() << "\n";
-                std::cout << " - xOffset: " << xOffset << "\n";
-                std::cout << " - yOffset: " << yOffset << "\n";
-                std::cout << " - width: " << width << "\n";
-                std::cout << " - height: " << height << "\n";
-                std::cout << " - chunkCount: " << chunkCount << "\n";
-            }
-
-            glGetTextureSubImage(handle, level, xOffset, yOffset, zOffset, width, height, depth, GL_RED, GL_FLOAT, dataSize, chunkReadBackDataSet[i].vertices);
-        }
-
-        Hell::Physics::MarkAllHeightFieldsForRemoval();
-
-        // For each chunk determine the AABB
-        for (int i = 0; i < chunkCount; i++) {
-            HeightMapChunk& chunk = chunks[i];
-            glm::vec3 aabbMin(std::numeric_limits<float>::max());
-            glm::vec3 aabbMax(std::numeric_limits<float>::lowest());
-
-            for (size_t j = 0; j < VERTICES_PER_CHUNK; j++) {
-                float x = ((j % 33) + (chunk.coord.x * 32)) * HEIGHTMAP_SCALE_XZ;
-                float y = chunkReadBackDataSet[i].vertices[j] * HEIGHTMAP_SCALE_Y;
-                float z = ((j / 33) + (chunk.coord.z * 32)) * HEIGHTMAP_SCALE_XZ;
-
-                glm::vec3 position(x, y, z);
-                aabbMin = glm::min(aabbMin, position);
-                aabbMax = glm::max(aabbMax, position);
-            }
-            const glm::vec3 displacementMargin(TERRAIN_DISPLACEMENT_MAX_OFFSET);
-            chunk.aabbMin = aabbMin - displacementMargin;
-            chunk.aabbMax = aabbMax + displacementMargin;
-
-            Hell::vecXZ worldSpaceOffest = Hell::vecXZ(chunk.coord.x * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE, chunk.coord.z * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE);
-            Hell::Physics::CreateHeightField(worldSpaceOffest, chunkReadBackDataSet[i].vertices, HEIGHTMAP_SCALE_Y, HEIGHTMAP_SCALE_XZ, HEIGHTMAP_SCALE_XZ);
-       }
     }
 
     void DrawHeightMap() {

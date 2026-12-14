@@ -108,13 +108,13 @@ namespace Unloved::Renderer {
         }
     }
 
-    bool RecalculateAllHeightMapData(bool uploadWorldHeightData, bool updatePhysics) {
+    bool RefreshHeightMapGeometry(bool uploadWorldHeightData) {
         if (Hell::BackEnd::GetAPI() == API::OPENGL) {
-            OpenGL::Renderer::RecalculateAllHeightMapData(uploadWorldHeightData, updatePhysics);
+            OpenGL::Renderer::RefreshHeightMapGeometry(uploadWorldHeightData);
             return true;
         }
         else if (Hell::BackEnd::GetAPI() == API::VULKAN) {
-            Logging::ToDo() << "Vulkan: RecalculateAllHeightMapData()";
+            Logging::ToDo() << "Vulkan: RefreshHeightMapGeometry()";
         }
         return false;
     }

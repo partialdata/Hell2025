@@ -2,16 +2,21 @@
 
 #include "Hell/Logging.h"
 #include "Hell/Physics/Physics.h"
+#include "Hell/Profiling/CPUProfiler.h"
+#include "Legacy/World/LegacyWorld.h"
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Maps/Map.h"
 #include "Unloved/Maps/MapData.h"
 #include "Unloved/Render/Renderer.h"
+#include "Unloved/Render/RendererConstants.h"
 #include "Unloved/Systems/Map/MapManager.h"
 #include "Unloved/Systems/Pathfinding/AStarMap.h"
 #include "Unloved/World/World.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
+#include <limits>
 
 namespace Unloved::HeightMap {
 
@@ -20,6 +25,59 @@ namespace Unloved::HeightMap {
         std::vector<uint32_t> g_worldTerrainControlData;
         uint32_t g_worldTextureWidth = 0;
         uint32_t g_worldTextureHeight = 0;
+
+        bool RebuildCollision() {
+            ProfilerCPUZoneFunction();
+            constexpr size_t chunkSize = HEIGHT_MAP_CHUNK_PIXEL_SIZE;
+            constexpr size_t samplesPerSide = chunkSize + 1;
+            auto& chunks = LegacyWorld::GetHeightMapChunks();
+            if (g_worldHeightData.size() != static_cast<size_t>(g_worldTextureWidth) * g_worldTextureHeight) {
+                Logging::Error() << "Height map dimensions do not match the collision samples\n";
+                return false;
+            }
+            for (const HeightMapChunk& chunk : chunks) {
+                if (chunk.coord.x < 0 || chunk.coord.z < 0 ||
+                    (static_cast<size_t>(chunk.coord.x) + 1) * chunkSize >= g_worldTextureWidth ||
+                    (static_cast<size_t>(chunk.coord.z) + 1) * chunkSize >= g_worldTextureHeight) {
+                    Logging::Error() << "Height map collision chunk (" << chunk.coord.x << ", " << chunk.coord.z
+                                     << ") is outside the world height map\n";
+                    return false;
+                }
+            }
+
+            Hell::Physics::MarkAllHeightFieldsForRemoval();
+
+            std::array<float, samplesPerSide * samplesPerSide> samples;
+            const glm::vec3 displacementMargin(TERRAIN_DISPLACEMENT_MAX_OFFSET);
+            for (HeightMapChunk& chunk : chunks) {
+                const size_t baseX = static_cast<size_t>(chunk.coord.x) * chunkSize;
+                const size_t baseZ = static_cast<size_t>(chunk.coord.z) * chunkSize;
+                float minimumHeight = std::numeric_limits<float>::max();
+                float maximumHeight = std::numeric_limits<float>::lowest();
+
+                // Adjacent chunks share their border samples. Keep PhysX's normalized height format.
+                for (size_t row = 0; row < samplesPerSide; ++row) {
+                    const size_t sourceOffset = (baseZ + row) * g_worldTextureWidth + baseX;
+                    for (size_t column = 0; column < samplesPerSide; ++column) {
+                        const float normalizedHeight = g_worldHeightData[sourceOffset + column] / HEIGHTMAP_SCALE_Y;
+                        samples[row * samplesPerSide + column] = normalizedHeight;
+                        const float worldHeight = normalizedHeight * HEIGHTMAP_SCALE_Y;
+                        minimumHeight = std::min(minimumHeight, worldHeight);
+                        maximumHeight = std::max(maximumHeight, worldHeight);
+                    }
+                }
+
+                const glm::vec3 minimum(baseX * HEIGHTMAP_SCALE_XZ, minimumHeight, baseZ * HEIGHTMAP_SCALE_XZ);
+                const glm::vec3 maximum((baseX + chunkSize) * HEIGHTMAP_SCALE_XZ, maximumHeight, (baseZ + chunkSize) * HEIGHTMAP_SCALE_XZ);
+                chunk.aabbMin = minimum - displacementMargin;
+                chunk.aabbMax = maximum + displacementMargin;
+
+                Hell::vecXZ worldOffset(minimum.x, minimum.z);
+                Hell::Physics::CreateHeightField(worldOffset, samples.data(), HEIGHTMAP_SCALE_Y, HEIGHTMAP_SCALE_XZ, HEIGHTMAP_SCALE_XZ);
+            }
+            Hell::Physics::RemoveAnyHeightFieldMarkedForRemoval();
+            return true;
+        }
     }
 
     void BuildWorldHeightData(uint32_t chunkCountX, uint32_t chunkCountZ) {
@@ -77,10 +135,8 @@ namespace Unloved::HeightMap {
     }
 
     void RefreshRuntimeData(bool uploadWorldHeightData, bool updatePhysics) {
-        const bool terrainUpdated = Renderer::RecalculateAllHeightMapData(uploadWorldHeightData, updatePhysics);
-        if (terrainUpdated && updatePhysics) {
-            // Sample the new collision shapes after retiring the old heightfields.
-            Hell::Physics::RemoveAnyHeightFieldMarkedForRemoval();
+        const bool terrainUpdated = Renderer::RefreshHeightMapGeometry(uploadWorldHeightData);
+        if (terrainUpdated && updatePhysics && RebuildCollision()) {
             AStarMap::Rebuild();
         }
     }

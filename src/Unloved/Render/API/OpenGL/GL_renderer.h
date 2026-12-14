@@ -161,7 +161,7 @@ namespace OpenGL::Renderer {
     // Utility passes
     void UploadWorldHeightData();
     void UploadTerrainControlData(const Unloved::MapData* mapData, int32_t minimumX, int32_t minimumZ, int32_t maximumX, int32_t maximumZ);
-    void RecalculateAllHeightMapData(bool uploadWorldHeightData, bool updatePhysics);
+    void RefreshHeightMapGeometry(bool uploadWorldHeightData);
     void ClearAllWoundMasks();
 
     // Render tasks

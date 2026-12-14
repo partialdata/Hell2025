@@ -30,6 +30,22 @@ This codebase began as a CPU raycaster to explore the viability of a voxel based
 | Backslash (\) | Cycle renderer modes |
 | H | Reload shaders |
 
+### Gamepad controls
+
+The first connected gamepad controls Player 1 alongside keyboard and mouse. For a wired DualSense or DualSense Edge, plug it into the Windows PC running the game.
+
+| Input | Action |
+| --- | --- |
+| Left stick, right stick | Move, look |
+| L3, Cross, Circle | Sprint while held, jump, crouch while held |
+| L2, R2 | Aim, fire |
+| Square, R1, Triangle | Interact, reload, cycle weapons |
+| L1, R3 | Melee, flashlight |
+| Options | Open or close inventory |
+| D-pad, Cross, Circle | Navigate, confirm, go back in inventory and the shop |
+| Square, right stick | Examine the selected item, rotate it |
+| Triangle in inventory | Discard the selected item if it can be discarded |
+
 ### Editor controls
 
 Press **F4** for the House editor or **F5** for the Map editor. For the Ragdoll or Bone Mask editor, open the debug menu with **Backtick**, navigate with the arrow keys, and press **Enter** to select an editor.

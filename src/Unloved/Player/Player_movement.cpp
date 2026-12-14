@@ -83,16 +83,12 @@ void Player::UpdateWalkingMovement(float deltaTime) {
         float decelerationSpeed = 4.0f;
         float airbornDamping = 2.5f;
 
-        glm::vec3 inputDirection = glm::vec3(0.0f);
-
-        // WSAD input
-        if (PressingWalkLeft()) inputDirection -= m_camera.GetRight();
-        if (PressingWalkRight()) inputDirection += m_camera.GetRight();
-        if (PressingWalkForward()) inputDirection += m_camera.GetForwardXZ();
-        if (PressingWalkBackward()) inputDirection -= m_camera.GetForwardXZ();
+        const glm::vec2 move = GetMovementInput();
+        const float inputStrength = glm::length(move);
+        const glm::vec3 inputDirection = move.x * m_camera.GetRight() + move.y * m_camera.GetForwardXZ();
 
         // Accelerate
-        if (PressingWalkLeft() || PressingWalkRight() || PressingWalkForward() || PressingWalkBackward()) {
+        if (inputStrength > 0.0f) {
             m_movementDirection = glm::normalize(inputDirection);
             m_acceleration += accelerationSpeed * deltaTime;
         }
@@ -120,6 +116,7 @@ void Player::UpdateWalkingMovement(float deltaTime) {
         
         // Calculate movement speed
         float targetSpeed = GetTargetWalkingSpeed();
+        if (inputStrength > 0.0f) targetSpeed *= inputStrength;
         float interpolationSpeed = 18.0f;
         if (!IsMoving()) {
             targetSpeed = 0.0f;
@@ -201,16 +198,12 @@ void Player::UpdateSwimmingMovement(float deltaTime) {
     m_walkingSpeed = 4.25f;
     m_crouchingSpeed = 2.325f;
 
-    glm::vec3 inputDirection = glm::vec3(0.0f);
-
-    // WSAD input
-    if (PressingWalkLeft()) inputDirection -= m_camera.GetRight();
-    if (PressingWalkRight()) inputDirection += m_camera.GetRight();
-    if (PressingWalkForward()) inputDirection += m_camera.GetForward();
-    if (PressingWalkBackward()) inputDirection -= m_camera.GetForward();
+    const glm::vec2 move = GetMovementInput();
+    const float inputStrength = glm::length(move);
+    const glm::vec3 inputDirection = move.x * m_camera.GetRight() + move.y * m_camera.GetForward();
 
     // Accelerate
-    if (PressingWalkLeft() || PressingWalkRight() || PressingWalkForward() || PressingWalkBackward()) {
+    if (inputStrength > 0.0f) {
         m_movementDirection = glm::normalize(inputDirection);
         m_acceleration += accelerationSpeed * deltaTime;
     }
@@ -238,6 +231,7 @@ void Player::UpdateSwimmingMovement(float deltaTime) {
 
     // Calculate movement speed
     float targetSpeed = m_swimmingSpeed;
+    if (inputStrength > 0.0f) targetSpeed *= inputStrength;
     float interpolationSpeed = 18.0f;
     if (!IsMoving()) {
         targetSpeed = 0.0f;

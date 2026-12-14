@@ -1,363 +1,167 @@
 #include "Player.h"
 
 #include "Hell/Input.h"
+#include "Hell/Input/Gamepad.h"
+
+#include <glm/geometric.hpp>
 
 namespace InputMulti = Hell::InputMulti;
+namespace Gamepad = Hell::Gamepad;
 
 namespace Unloved {
 
-bool Player::PressingWalkForward() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.WALK_FORWARD);
+namespace {
+    Gamepad::ButtonState PadButton(const Player& player, SDL_GamepadButton button) {
+        return player.GetViewportIndex() == 0 ? Gamepad::GetButton(button) : Gamepad::ButtonState{};
     }
-    else {
-        // return InputMulti::ButtonDown(_controllerIndex, m_controls.WALK_FORWARD);
-        return false;
-    }
+
+    constexpr SDL_GamepadButton interactButton = SDL_GAMEPAD_BUTTON_WEST;
+    constexpr SDL_GamepadButton acceptButton = SDL_GAMEPAD_BUTTON_SOUTH;
+    constexpr SDL_GamepadButton crouchButton = SDL_GAMEPAD_BUTTON_EAST;
+    constexpr SDL_GamepadButton weaponButton = SDL_GAMEPAD_BUTTON_NORTH;
 }
 
-bool Player::PressingWalkBackward() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.WALK_BACKWARD);
-    }
-    else {
-        //return InputMulti::ButtonDown(_controllerIndex, m_controls.WALK_BACKWARD);
-        return false;
-    }
+bool Player::IsKeyDown(unsigned int key) const {
+    return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, key);
 }
 
-bool Player::PressingWalkLeft() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.WALK_LEFT);
-    }
-    else {
-        //return InputMulti::ButtonDown(_controllerIndex, m_controls.WALK_LEFT);
-        return false;
-    }
+bool Player::IsKeyPressed(unsigned int key, bool allowKeyRepeat) const {
+    return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, key, allowKeyRepeat);
 }
 
-bool Player::PressingWalkRight() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.WALK_RIGHT);
-    }
-    else {
-        //return InputMulti::ButtonDown(_controllerIndex, m_controls.WALK_RIGHT);
-        return false;
-    }
+glm::vec2 Player::GetMovementInput() const {
+    const glm::vec2 keyboard(
+        float(IsKeyDown(m_controls.WALK_RIGHT)) - float(IsKeyDown(m_controls.WALK_LEFT)),
+        float(IsKeyDown(m_controls.WALK_FORWARD)) - float(IsKeyDown(m_controls.WALK_BACKWARD)));
+    if (glm::dot(keyboard, keyboard) > 0.0f) return glm::normalize(keyboard);
+
+    const glm::vec2 stick = m_viewportIndex == 0 ? Gamepad::GetLeftStick() : glm::vec2(0.0f);
+    return {stick.x, -stick.y};
 }
 
-bool Player::PressingCrouch() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.CROUCH);
-    }
-    else {
-        //return InputMulti::ButtonDown(_controllerIndex, m_controls.CROUCH);
-        return false;
-    }
+glm::vec2 Player::GetGamepadLookInput() const {
+    return m_viewportIndex == 0 ? Gamepad::GetRightStick() : glm::vec2(0.0f);
 }
 
-bool Player::PressedWalkForward(bool allowKeyRepeat) {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.WALK_FORWARD, allowKeyRepeat);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.WALK_FORWARD, allowKeyRepeat);
-        return false;
-    }
+bool Player::PressingWalkForward() { return GetMovementInput().y > 0.0f; }
+bool Player::PressingWalkBackward() { return GetMovementInput().y < 0.0f; }
+bool Player::PressingWalkLeft() { return GetMovementInput().x < 0.0f; }
+bool Player::PressingWalkRight() { return GetMovementInput().x > 0.0f; }
+
+bool Player::PressedWalkForward(bool repeat) { return IsKeyPressed(m_controls.WALK_FORWARD, repeat); }
+bool Player::PressedWalkBackward(bool repeat) { return IsKeyPressed(m_controls.WALK_BACKWARD, repeat); }
+bool Player::PressedWalkLeft(bool repeat) { return IsKeyPressed(m_controls.WALK_LEFT, repeat); }
+bool Player::PressedWalkRight(bool repeat) { return IsKeyPressed(m_controls.WALK_RIGHT, repeat); }
+
+bool Player::PressedUp(bool repeat) {
+    return PressedWalkForward(repeat) || PadButton(*this, SDL_GAMEPAD_BUTTON_DPAD_UP).pressed;
 }
 
-bool Player::PressedWalkBackward(bool allowKeyRepeat) {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.WALK_BACKWARD, allowKeyRepeat);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.WALK_BACKWARD, allowKeyRepeat);
-        return false;
-    }
+bool Player::PressedDown(bool repeat) {
+    return PressedWalkBackward(repeat) || PadButton(*this, SDL_GAMEPAD_BUTTON_DPAD_DOWN).pressed;
 }
 
-bool Player::PressedWalkLeft(bool allowKeyRepeat) {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.WALK_LEFT, allowKeyRepeat);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.WALK_LEFT, allowKeyRepeat);
-        return false;
-    }
+bool Player::PressedLeft(bool repeat) {
+    return PressedWalkLeft(repeat) || PadButton(*this, SDL_GAMEPAD_BUTTON_DPAD_LEFT).pressed;
 }
 
-bool Player::PressedWalkRight(bool allowKeyRepeat) {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.WALK_RIGHT, allowKeyRepeat);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.WALK_RIGHT, allowKeyRepeat);
-        return false;
-    }
+bool Player::PressedRight(bool repeat) {
+    return PressedWalkRight(repeat) || PadButton(*this, SDL_GAMEPAD_BUTTON_DPAD_RIGHT).pressed;
 }
 
 void Player::ConsumeInteract() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        InputMulti::ConsumeKey(m_keyboardIndex, m_mouseIndex, m_controls.INTERACT);
-    }
-    else {
-        //return InputMulti::ConsumeButton(_controllerIndex, m_controls.INTERACT);
+    InputMulti::ConsumeKey(m_keyboardIndex, m_mouseIndex, m_controls.INTERACT);
+    if (m_viewportIndex == 0) {
+        Gamepad::ConsumeButton(interactButton);
+        Gamepad::ConsumeButton(acceptButton);
     }
 }
 
 bool Player::PressedInteract() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.INTERACT);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.INTERACT);
-        return false;
-    }
+    const bool inInventory = InventoryIsOpen() || ShopInventoryIsOpen();
+    return IsKeyPressed(m_controls.INTERACT) || PadButton(*this, inInventory ? acceptButton : interactButton).pressed;
 }
 
 bool Player::PressingInteract() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.INTERACT);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.INTERACT);
-        return false;
-    }
-}
-
-bool Player::PressedReload() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.RELOAD);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.RELOAD);
-        return false;
-    }
+    return IsKeyDown(m_controls.INTERACT) || PadButton(*this, interactButton).down;
 }
 
 bool Player::PressedFire() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.FIRE);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.FIRE);
-        return false;
-    }
+    return IsKeyPressed(m_controls.FIRE) || (m_viewportIndex == 0 && Gamepad::GetRightTrigger().pressed);
 }
 
 bool Player::PressingFire() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.FIRE);
-    }
-    else {
-        // return InputMulti::ButtonDown(_controllerIndex, m_controls.FIRE);
-        return false;
-    }
-}
-
-bool Player::PressingRun() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.RUN);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.JUMP);
-        return false;
-    }
-}
-
-bool Player::PressedRun() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.RUN);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.JUMP);
-        return false;
-    }
-}
-
-
-bool Player::PressingJump() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.JUMP);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.JUMP);
-        return false;
-    }
-}
-bool Player::PressedWeaponMiscFunction() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.MISC_WEAPON_FUNCTION);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.JUMP);
-        return false;
-    }
-}
-
-bool Player::PressedCrouch() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.CROUCH);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.CROUCH);
-        return false;
-    }
-}
-
-bool Player::PressedNextWeapon() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.NEXT_WEAPON);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, m_controls.NEXT_WEAPON);
-        return false;
-    }
-}
-
-bool Player::PressingADS() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, m_controls.ADS);
-    }
-    else {
-        // return InputMulti::ButtonDown(_controllerIndex, m_controls.ADS);
-        return false;
-    }
+    return IsKeyDown(m_controls.FIRE) || (m_viewportIndex == 0 && Gamepad::GetRightTrigger().down);
 }
 
 bool Player::PressedADS() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.ADS);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.ADS);
-        return false;
-    }
+    return IsKeyPressed(m_controls.ADS) || (m_viewportIndex == 0 && Gamepad::GetLeftTrigger().pressed);
+}
+
+bool Player::PressingADS() {
+    return IsKeyDown(m_controls.ADS) || (m_viewportIndex == 0 && Gamepad::GetLeftTrigger().down);
+}
+
+bool Player::PressedReload() {
+    return IsKeyPressed(m_controls.RELOAD) || PadButton(*this, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER).pressed;
+}
+
+bool Player::PressingRun() {
+    return IsKeyDown(m_controls.RUN) || PadButton(*this, SDL_GAMEPAD_BUTTON_LEFT_STICK).down;
+}
+
+bool Player::PressedRun() {
+    return IsKeyPressed(m_controls.RUN) || PadButton(*this, SDL_GAMEPAD_BUTTON_LEFT_STICK).pressed;
+}
+
+bool Player::PressingJump() {
+    return IsKeyDown(m_controls.JUMP) || PadButton(*this, acceptButton).down;
+}
+
+bool Player::PressingCrouch() {
+    return IsKeyDown(m_controls.CROUCH) || PadButton(*this, crouchButton).down;
+}
+
+bool Player::PressedCrouch() {
+    return IsKeyPressed(m_controls.CROUCH) || PadButton(*this, crouchButton).pressed;
+}
+
+bool Player::PressedNextWeapon() {
+    return IsKeyPressed(m_controls.NEXT_WEAPON) || PadButton(*this, weaponButton).pressed;
 }
 
 bool Player::PressedMelee() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.MELEE);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.ADS);
-        return false;
-    }
-}
-
-
-bool Player::PressedEscape() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.ESCAPE);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.ESCAPE);
-        return false;
-    }
-}
-bool Player::PressedFullscreen() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.DEBUG_FULLSCREEN);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.ESCAPE);
-        return false;
-    }
-}
-
-bool Player::PressedToggleInventory() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.TOGGLE_INVENTORY);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, _controls.FIRE);
-        return false;
-    }
-}
-
-bool Player::PressedUp(bool allowKeyRepeat) {
-    return PressedWalkForward(allowKeyRepeat);
-}
-
-bool Player::PressedDown(bool allowKeyRepeat) {
-    return PressedWalkBackward(allowKeyRepeat);
-}
-
-bool Player::PressedLeft(bool allowKeyRepeat) {
-    return PressedWalkLeft(allowKeyRepeat);
-}
-
-bool Player::PressedRight(bool allowKeyRepeat) {
-    return PressedWalkRight(allowKeyRepeat);
-}
-
-bool Player::PressedInventoryExamine() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, HELL_KEY_F);
-    }
-}
-
-bool Player::PressedInventoryDiscard() {
-	if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-		return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, HELL_KEY_G);
-	}
+    return IsKeyPressed(m_controls.MELEE) || PadButton(*this, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER).pressed;
 }
 
 bool Player::PressedFlashlight() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.FLASHLIGHT);
-    }
-    else {
-        //return InputMulti::ButtonPressed(_controllerIndex, _controls.FIRE);
-        return false;
-    }
+    return IsKeyPressed(m_controls.FLASHLIGHT) || PadButton(*this, SDL_GAMEPAD_BUTTON_RIGHT_STICK).pressed;
 }
 
-bool Player::PressedOne() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.DEBUG_ONE);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.ESCAPE);
-        return false;
-    }
+bool Player::PressedToggleInventory() {
+    const bool inInventory = InventoryIsOpen() || IsInShop();
+    return IsKeyPressed(m_controls.TOGGLE_INVENTORY) ||
+        PadButton(*this, SDL_GAMEPAD_BUTTON_START).pressed ||
+        (inInventory && PadButton(*this, crouchButton).pressed);
 }
 
-bool Player::PressedTwo() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.DEBUG_TWO);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.ESCAPE);
-        return false;
-    }
+bool Player::PressedInventoryExamine() {
+    return IsKeyPressed(HELL_KEY_F) || PadButton(*this, interactButton).pressed;
 }
 
-bool Player::PressedThree() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.DEBUG_THREE);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.ESCAPE);
-        return false;
-    }
-}
-bool Player::PressedFour() {
-    if (m_inputType == InputType::KEYBOARD_AND_MOUSE) {
-        return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, m_controls.DEBUG_FOUR);
-    }
-    else {
-        // return InputMulti::ButtonPressed(_controllerIndex, m_controls.ESCAPE);
-        return false;
-    }
+bool Player::PressedInventoryDiscard() {
+    return IsKeyPressed(HELL_KEY_G) || PadButton(*this, weaponButton).pressed;
 }
 
-void Player::SetKeyboardIndex(int32_t index) {
-    m_keyboardIndex = index;
-}
+bool Player::PressedWeaponMiscFunction() { return IsKeyDown(m_controls.MISC_WEAPON_FUNCTION); }
+bool Player::PressedEscape() { return IsKeyPressed(m_controls.ESCAPE); }
+bool Player::PressedFullscreen() { return IsKeyPressed(m_controls.DEBUG_FULLSCREEN); }
+bool Player::PressedOne() { return IsKeyPressed(m_controls.DEBUG_ONE); }
+bool Player::PressedTwo() { return IsKeyPressed(m_controls.DEBUG_TWO); }
+bool Player::PressedThree() { return IsKeyPressed(m_controls.DEBUG_THREE); }
+bool Player::PressedFour() { return IsKeyPressed(m_controls.DEBUG_FOUR); }
 
-void Player::SetMouseIndex(int32_t index) {
-    m_mouseIndex = index;
-}
+void Player::SetKeyboardIndex(int32_t index) { m_keyboardIndex = index; }
+void Player::SetMouseIndex(int32_t index) { m_mouseIndex = index; }
 
 } // namespace Unloved

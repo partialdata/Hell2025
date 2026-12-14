@@ -140,6 +140,10 @@ void Inventory::UpdateExamineScreen(float deltaTime) {
         m_examineRotationX += InputMulti::GetMouseYOffset(player->m_mouseIndex) * deltaTime * rotateSensitivity;
         m_examineRotationY -= InputMulti::GetMouseXOffset(player->m_mouseIndex) * deltaTime * rotateSensitivity;
     }
+    const glm::vec2 stick = player->GetGamepadLookInput();
+    constexpr float stickRotateSpeed = 2.5f;
+    m_examineRotationX += stick.y * deltaTime * stickRotateSpeed;
+    m_examineRotationY -= stick.x * deltaTime * stickRotateSpeed;
 
     // Zoom
     if (Input::MouseWheelUp()) {

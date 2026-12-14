@@ -73,12 +73,14 @@ void Player::UpdateBreatheBob(float deltaTime) {
 }
 
 void Player::UpdateCamera(float deltaTime) {
-    // Mouselook
+    // Mouse input is a displacement. Stick input is an angular speed.
     if (EditorSession::IsInactive() && m_controlEnabled) {
-        float xOffset = (float)InputMulti::GetMouseXOffset(m_mouseIndex);
-        float yOffset = (float)InputMulti::GetMouseYOffset(m_mouseIndex);
-        m_camera.AddPitch(-yOffset * m_mouseSensitivity);
-        m_camera.AddYaw(xOffset * m_mouseSensitivity);
+        const glm::vec2 mouse(InputMulti::GetMouseXOffset(m_mouseIndex), InputMulti::GetMouseYOffset(m_mouseIndex));
+        const glm::vec2 stick = GetGamepadLookInput();
+        constexpr glm::vec2 turnSpeed(3.2f, 2.5f);
+        const glm::vec2 lookDelta = mouse * m_mouseSensitivity + stick * glm::length(stick) * turnSpeed * deltaTime;
+        m_camera.AddPitch(-lookDelta.y);
+        m_camera.AddYaw(lookDelta.x);
     }
 
     // Height

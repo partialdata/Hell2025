@@ -221,6 +221,7 @@ public:
     // Input queries
     int32_t GetKeyboardIndex();
     int32_t GetMouseIndex();
+    glm::vec2 GetGamepadLookInput() const;
     bool PressingWalkForward();
     bool PressingWalkBackward();
     bool PressingWalkLeft();
@@ -403,6 +404,9 @@ public:
     bool m_pistolAwaitingFireReleased = false;
 
 private:
+    bool IsKeyDown(unsigned int key) const;
+    bool IsKeyPressed(unsigned int key, bool allowKeyRepeat = false) const;
+    glm::vec2 GetMovementInput() const;
     struct LadderMoveData {
         uint64_t ladderId = 0;
         uint64_t dismountCandidateId = 0;
@@ -472,7 +476,6 @@ private:
 
     // Input
     PlayerControls m_controls;
-    InputType m_inputType = KEYBOARD_AND_MOUSE;
 
     // Camera
     Camera m_camera;

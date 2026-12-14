@@ -33,13 +33,6 @@ enum struct ItemType {
 };
 
 
-enum InputType {
-    KEYBOARD_AND_MOUSE,
-    CONTROLLER
-};
-
-
-
 enum struct CollisionShapeType {
     BOX,
     CAPSULE,

@@ -19,6 +19,7 @@
 #include "Hell/AssetCompiler/AssetCompiler.h"
 #include "Hell/AssetLoader/AssetLoader.h"
 #include "Hell/Input.h"
+#include "Hell/Input/Gamepad.h"
 #include "Hell/Logging.h"
 #include "Hell/Physics/Physics.h"
 #include "Hell/Profiling/CPUProfiler.h"
@@ -81,6 +82,7 @@ namespace Hell::BackEnd {
         Synth::Init();
         Input::Init(GetWindowPointer());
         InputMulti::Init();
+        Gamepad::Init();
 
         AssetCompiler::CompileOutOfDateAssets();
         AssetLoader::Init(maxCompressedTextureResolution);
@@ -96,6 +98,7 @@ namespace Hell::BackEnd {
         GLFW::BeginFrame(g_api);
         Input::Update();
         InputMulti::Update();
+        Gamepad::Update(WindowHasFocus());
         Audio::Update();
         Synth::Update(Time::RawDeltaTime());
 
@@ -123,6 +126,7 @@ namespace Hell::BackEnd {
     }
 
     void CleanUp() {
+        Gamepad::CleanUp();
         Synth::CleanUp();
         TextureUploader::CleanUp();
         ResourceManager::CleanUp();

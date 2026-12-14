@@ -2,6 +2,7 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
 #include "Hell/Render/API/OpenGL/GL_util.h"
+#include "Hell/ResourceManagement/ResourceManager.h"
 #include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
@@ -45,6 +46,7 @@ namespace OpenGL::Renderer {
 
         OpenGLFrameBuffer* fogFbo = OpenGL::ResourceManager::GetFrameBufferPtr("Fog");
         OpenGLTexture3D* perlinNoiseTexture = OpenGL::ResourceManager::GetTexture3DPtr("PerlinNoise");
+        OpenGLShadowMap& flashlightShadows = OpenGL::ResourceManager::GetShadowMap("FlashlightShadowMaps");
 
         std::string gBufferName = (Unloved::Renderer::GetRendererMode() == RendererMode::RE_STYLE) ? "GBuffer" : "GBuffer";
         OpenGLFrameBuffer& gBuffer = OpenGL::ResourceManager::GetFrameBuffer(gBufferName);
@@ -55,9 +57,6 @@ namespace OpenGL::Renderer {
         static float time = 0.0f;
         time += Hell::Time::DeltaTime();
 
-        static int noiseSeed = 0;
-        noiseSeed++;
-
         // Ray march the fog
         OpenGL::BindShader("FogRayMarch");
         OpenGL::BindSSBO(SSBO_IDX_SAMPLERS, "Samplers");
@@ -65,7 +64,6 @@ namespace OpenGL::Renderer {
         OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
         OpenGL::BindSSBO(SSBO_IDX_SPOT_LIGHTS, "SpotLights");
         OpenGL::SetUniformFloat("u_time", time);
-        OpenGL::SetUniformInt("u_noiseSeed", noiseSeed);
 
         const Config::Fog::Settings& fog = Config::Fog::GetSettings();
         OpenGL::SetUniformInt("u_fogEnabled", fog.enabled ? 1 : 0);
@@ -111,11 +109,18 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformFloat("u_yScrollSpeed", fog.yScrollSpeed);
 
         OpenGL::BindImageTexture(4, fogFbo->GetColorAttachmentHandleByName("Color"), GL_WRITE_ONLY, GL_RGBA16F);
+        OpenGL::BindTextureUnit(TEX_IDX_SHADOW_MAP_FLASHLIGHT, flashlightShadows.GetDepthTextureHandle());
         OpenGL::BindTextureUnit(1, gBuffer.GetDepthAttachmentHandle());
         OpenGL::BindTextureUnit(2, perlinNoiseTexture->GetHandle());
+        auto& textures = Hell::ResourceManager::GetTextures();
+        const auto blueNoise = textures.find("BlueNoise");
+        const GLuint blueNoiseHandle = blueNoise != textures.end() && blueNoise->second.GetUploadState() == UploadState::UPLOADED
+            ? blueNoise->second.GetGLTexture().GetHandle() : 0;
+        OpenGL::SetUniformBool("u_hasBlueNoise", blueNoiseHandle != 0);
+        OpenGL::BindTextureUnit(3, blueNoiseHandle);
 
         OpenGL::DispatchCompute((fogFbo->GetWidth() + 15) / 16, (fogFbo->GetHeight() + 15) / 16, 1);
-        glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
 
         // Composite
         OpenGL::BindShader("FogComposite");

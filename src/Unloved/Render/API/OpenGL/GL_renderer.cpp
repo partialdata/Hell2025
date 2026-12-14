@@ -291,6 +291,12 @@ namespace OpenGL::Renderer {
 
         OpenGL::BindShader("Present");
         OpenGL::BindTextureUnit(0, presentFbo.GetColorAttachmentHandleByName("Color"));
+        auto& textures = Hell::ResourceManager::GetTextures();
+        const auto blueNoise = textures.find("BlueNoise");
+        const GLuint blueNoiseHandle = blueNoise != textures.end() && blueNoise->second.GetUploadState() == UploadState::UPLOADED
+            ? blueNoise->second.GetGLTexture().GetHandle() : 0;
+        OpenGL::SetUniformBool("u_hasBlueNoise", blueNoiseHandle != 0);
+        OpenGL::BindTextureUnit(1, blueNoiseHandle);
         DrawFullscreenTriangle();
     }
 

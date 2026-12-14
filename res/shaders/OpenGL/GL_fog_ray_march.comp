@@ -9,8 +9,10 @@
 
 layout(local_size_x = 16, local_size_y = 16) in;
 
+layout (binding = TEX_IDX_SHADOW_MAP_FLASHLIGHT) uniform sampler2DArray u_flashlightShadowMaps;
 layout (binding = 1) uniform sampler2D u_depthTexture;
 layout (binding = 2) uniform sampler3D uNoiseVol;
+layout (binding = 3) uniform sampler2D u_blueNoise;
 layout (binding = 4, rgba16f) uniform image2D OutputFogImage;
 
 readonly restrict layout(std430, binding = SSBO_IDX_SAMPLERS) buffer textureSamplersBuffer { uvec2 textureSamplers[]; };
@@ -18,8 +20,8 @@ readonly restrict layout(std430, binding = SSBO_IDX_RENDERER_DATA) buffer render
 readonly restrict layout(std430, binding = SSBO_IDX_VIEWPORT_DATA) buffer viewportDataBuffer { ViewportData viewportData[]; };
 readonly restrict layout(std430, binding = SSBO_IDX_SPOT_LIGHTS) buffer spotLightsBuffer { SpotLight spotLights[]; };
 
-uniform int u_noiseSeed;
 uniform float u_time;
+uniform bool u_hasBlueNoise;
 
 uniform int u_fogEnabled;
 uniform vec3 u_fogColor;
@@ -71,23 +73,6 @@ uniform float u_yScrollSpeed;
 
 const int MAX_FOG_STEPS = 128;
 
-// Random sampling functions
-uint seed = 0u;
-
-void hash(){
-    seed ^= 2747636419u;
-    seed *= 2654435769u;
-    seed ^= seed >> 16;
-    seed *= 2654435769u;
-    seed ^= seed >> 16;
-    seed *= 2654435769u;
-}
-
-float random(){
-    hash();
-    return float(seed)/4294967295.0;
-}
-
 // Compute a mip level that matches the current step length dt to the world-space texel size of mip 0.
 // This helps prevent undersampling when NUM_STEPS is low.
 float ComputeNoiseMipFromDt(float stepLengthWorld, int baseDim, float periodXZ, float periodY) {
@@ -120,23 +105,33 @@ float ComputeNoiseScaleMultiplier(float t) {
     return mix(u_noiseScaleNearMultiplier, u_noiseScaleFarMultiplier, k);
 }
 
-// Slab method for ray-AABB intersection
-bool RayAABBIntersection(vec3 ro, vec3 rd, vec3 aabbMin, vec3 aabbMax, out float tNear, out float tFar) {
-    vec3 invDir = 1.0 / rd;
-    vec3 t0 = (aabbMin - ro) * invDir;
-    vec3 t1 = (aabbMax - ro) * invDir;
-    vec3 tmin = min(t0, t1);
-    vec3 tmax = max(t0, t1);
+vec3 GetFogFlashlightScatter(vec3 worldPosition, uint viewportIndex, sampler2D iesTexture) {
+    vec3 scatter = vec3(0.0);
+    for (uint index = 0u; index < rendererData.spotLightCount; ++index) {
+        SpotLight light = spotLights[index];
+        if (any(lessThan(worldPosition, light.worldBoundsMin.xyz)) ||
+            any(greaterThan(worldPosition, light.worldBoundsMax.xyz))) continue;
 
-    tNear = max(tmin.x, max(tmin.y, tmin.z));
-    tFar = min(tmax.x, min(tmax.y, tmax.z));
+        uint flags = uint(light.metadata.z);
+        int shadowLayer = light.metadata.x;
+        bool skipOwnerShadow = light.metadata.y == int(viewportIndex) && (flags & SPOT_LIGHT_FLAG_SKIP_OWNER_SHADOW) != 0u;
+        bool castsShadows = (flags & SPOT_LIGHT_FLAG_CAST_SHADOWS) != 0u && !skipOwnerShadow;
+        if (castsShadows && shadowLayer < 0) continue;
 
-    return tFar >= max(tNear, 0.0);
-}
+        float attenuation = GetSpotLightAttenuation(light, rendererData, worldPosition, iesTexture);
+        if (attenuation <= 0.0) continue;
 
-float InterleavedGradientNoise(vec2 uv) {
-    vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
-    return fract(magic.z * fract(dot(uv, magic.xy)));
+        if (castsShadows) {
+            vec4 lightClipPosition = light.projectionView * vec4(worldPosition, 1.0);
+            attenuation *= GetSpotlightVisibilitySingleSample(
+                lightClipPosition, rendererData.flashlightRange, u_flashlightShadowMaps, shadowLayer);
+        }
+        scatter += rendererData.flashlightColor.rgb * attenuation;
+    }
+
+    // Approximate the fraction of flashlight radiance scattered toward the camera.
+    const float flashlightScatterScale = 0.025;
+    return scatter * flashlightScatterScale;
 }
 
 void main() {
@@ -149,13 +144,13 @@ void main() {
         return;
     }
 
-    
-    //imageStore(OutputFogImage, px, vec4(0));
-    //return;
-
     ivec2 depthSize = textureSize(u_depthTexture, 0);
     ivec2 depthPx = clamp(ivec2((vec2(px) + 0.5) * vec2(depthSize) / vec2(resolution)), ivec2(0), depthSize - ivec2(1));
     uint viewportIndex = ViewportIndexFromPixel(depthPx, depthSize, rendererData.viewportLayout, vec2(rendererData.viewportSplitX, rendererData.viewportSplitY));
+    if (!IsViewportActive(viewportIndex, rendererData.activeViewportMask)) {
+        imageStore(OutputFogImage, px, vec4(0.0));
+        return;
+    }
 
     // Ray setup
     vec3 origin = viewportData[viewportIndex].viewPos.xyz;
@@ -181,8 +176,14 @@ void main() {
     vec3 accCol = vec3(0.0);
     float accAlpha = 0.0;
 
-    // Jitter
-    float jitter = InterleavedGradientNoise(vec2(px) + fract(u_time));
+    // Offset neighboring samples in opposite directions to reduce grain without temporal jitter.
+    float jitter = 0.0;
+    if (u_hasBlueNoise) {
+        float noise = texelFetch(u_blueNoise, px % textureSize(u_blueNoise, 0), 0).r;
+        jitter = (noise - 0.5) * 0.5;
+    }
+    vec3 fogRadiance = u_fogColor * u_fogColorStrength;
+    sampler2D iesTexture = sampler2D(textureSamplers[max(rendererData.flashlightIESTextureIndex, 0)]);
 
     // Precomputes
     int fogTextureSize = textureSize(uNoiseVol, 0).x;
@@ -193,22 +194,12 @@ void main() {
     vec3 dynamicOffset = u_windVelocity * u_time;
     vec3 uvScale = vec3(1.0 / max(u_clumpSizeXZ, 1e-4), 1.0 / max(u_clumpSizeY, 1e-4), 1.0 / max(u_clumpSizeXZ, 1e-4));
 
-    // AABB Skip
-    vec3 aabbMin = vec3(34.0, 30.9, 33.0);
-    vec3 aabbMax = vec3(44.1, 37.0, 42.0);
-    float tNearAABB, tFarAABB;
-    bool hitsHouse = false; // RayAABBIntersection(origin, dir, aabbMin, aabbMax, tNearAABB, tFarAABB);
-
     // RAYMARCHING LOOP (Near Fog)
     for (int i = 0; i < MAX_FOG_STEPS; ++i) {
         if (i >= stepCount) break;
-        float t = adaptiveDt * (float(i) + jitter);
+        float sampleOffset = (i & 1) == 0 ? jitter : -jitter;
+        float t = adaptiveDt * (float(i) + 0.5 + sampleOffset);
         if (t >= marchDist) break;
-
-        if (hitsHouse && t > tNearAABB && t < tFarAABB) {
-            i += int(floor((tFarAABB - t) / max(adaptiveDt, 1e-4)));
-            continue;
-        }
 
         vec3 raySamplePos = origin + dir * t;
 
@@ -226,20 +217,13 @@ void main() {
         dens = max(dens - u_densityBias, 0.0) * u_densityScale * u_extinctionScale;
         float ext = exp(-dens * adaptiveDt);
 
-        vec3 fLighting = vec3(0.0);
-        //float fadeF = clamp((t - nearFadeFlashlight) / (farFadeFlashlight - nearFadeFlashlight), 0.0, 1.0);
-        //if (fadeF > 1e-4 && rendererData.spotLightCount > 0u) {
-        //    sampler2D flashlightIES = sampler2D(textureSamplers[max(rendererData.flashlightIESTextureIndex, 0)]);
-        //    for (uint lightIndex = 0u; lightIndex < rendererData.spotLightCount; ++lightIndex) {
-        //        float attenuation = GetSpotLightAttenuation(spotLights[lightIndex], rendererData, raySamplePos, flashlightIES);
-        //        fLighting += attenuation * 0.5 * rendererData.flashlightColor.rgb;
-        //    }
-        //    fLighting *= fadeF;
-        //}
-
         float fadeA = clamp((t - u_ambientStartDistance) / max(u_ambientEndDistance - u_ambientStartDistance, 1e-6), 0.0, 1.0);
         fadeA = pow(fadeA, max(u_ambientExponent, 1e-6));
-        vec3 stepScatter = (vec3(fadeA) + fLighting) * (1.0 - ext);
+        vec3 incidentRadiance = fogRadiance * fadeA;
+        if (rendererData.spotLightCount > 0u) {
+            incidentRadiance += GetFogFlashlightScatter(raySamplePos, viewportIndex, iesTexture);
+        }
+        vec3 stepScatter = incidentRadiance * (1.0 - ext);
         float heightBlend = clamp((raySamplePos.y - u_heightFadeStart) / max(u_heightFadeEnd - u_heightFadeStart, 1e-6), 0.0, 1.0);
         heightBlend = pow(heightBlend, max(u_heightExponent, 1e-6));
         stepScatter *= mix(u_lowHeightScatterMultiplier, 1.0, heightBlend);
@@ -249,12 +233,6 @@ void main() {
 
         if (accAlpha >= 0.99) break;
     }
-
-    //accCol = vec3(0);
-    //accAlpha = 1;
-
-    vec3 fogRadiance = u_fogColor * u_fogColorStrength;
-    accCol *= fogRadiance;
 
     if (hasSceneDepth && totalDist > u_distanceFogStart) {
         float dFog = clamp((totalDist - u_distanceFogStart) / max(u_distanceFogEnd - u_distanceFogStart, 1e-6), 0.0, 1.0);

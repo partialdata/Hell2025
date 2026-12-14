@@ -4,12 +4,14 @@
 #include "Hell/ResourceManagement/ResourceManager.h"
 
 #include "Unloved/Config/Config.h"
+#include "Unloved/Render/RendererConstants.h"
 
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/matrix.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 namespace Unloved::RendererUtil {
@@ -166,66 +168,52 @@ AABB ComputeWorldAABB(glm::vec3& localAabbMin, glm::vec3& localAabbMax, glm::mat
     return AABB(worldAabbMin, worldAabbMax);
 }
 
-std::vector<glm::vec4> GetFrustumCornersWorldSpace(const glm::mat4& projectionMatrix, const glm::mat4& viewMatrix) {
-    const auto inv = glm::inverse(projectionMatrix * viewMatrix);
+glm::mat4 GetLightSpaceMatrix(const glm::mat4& viewMatrix, glm::vec3 lightDir, const float viewportWidth, const float viewportHeight, const float fov, const float nearPlane, const float farPlane) {
+    const glm::mat4 cameraToWorld = glm::inverse(viewMatrix);
+    const glm::mat3 cameraRotation(cameraToWorld);
+    const glm::vec3 cameraPosition(cameraToWorld[3]);
+    const float halfHeightPerUnit = std::tan(fov * 0.5f);
+    const float halfWidthPerUnit = halfHeightPerUnit * viewportWidth / viewportHeight;
+    const glm::vec3 center = cameraRotation * glm::vec3(0.0f, 0.0f, -(nearPlane + farPlane) * 0.5f);
+    const glm::mat4 lightView = glm::lookAt(center + lightDir, center, glm::vec3(0.0f, 1.0f, 0.0f));
 
-    std::vector<glm::vec4> frustumCorners;
-    for (unsigned int x = 0; x < 2; ++x) {
-        for (unsigned int y = 0; y < 2; ++y) {
-            for (unsigned int z = 0; z < 2; ++z) {
-                const glm::vec4 pt = inv * glm::vec4(2.0f * x - 1.0f, 2.0f * y - 1.0f, 2.0f * z - 1.0f, 1.0f);
-                frustumCorners.push_back(pt / pt.w);
+    // Fit the split in camera-relative space so camera translation cannot change its size.
+    glm::vec3 minimum(std::numeric_limits<float>::max());
+    glm::vec3 maximum(std::numeric_limits<float>::lowest());
+    for (float depth : { nearPlane, farPlane }) {
+        const float halfWidth = halfWidthPerUnit * depth;
+        const float halfHeight = halfHeightPerUnit * depth;
+        for (float x : { -halfWidth, halfWidth }) {
+            for (float y : { -halfHeight, halfHeight }) {
+                const glm::vec3 corner = cameraRotation * glm::vec3(x, y, -depth);
+                const glm::vec3 lightSpaceCorner(lightView * glm::vec4(corner, 1.0f));
+                minimum = glm::min(minimum, lightSpaceCorner);
+                maximum = glm::max(maximum, lightSpaceCorner);
             }
         }
     }
-    return frustumCorners;
+
+    constexpr float depthPadding = 10.0f;
+    minimum.z = minimum.z < 0.0f ? minimum.z * depthPadding : minimum.z / depthPadding;
+    maximum.z = maximum.z < 0.0f ? maximum.z / depthPadding : maximum.z * depthPadding;
+
+    // Reserve half a texel on each edge so snapping cannot crop the fitted split.
+    constexpr float resolution = static_cast<float>(SHADOW_MAP_CSM_SIZE);
+    const glm::vec2 padding = glm::vec2(maximum - minimum) / (2.0f * (resolution - 1.0f));
+    const glm::mat4 projection = glm::ortho(
+        minimum.x - padding.x, maximum.x + padding.x, minimum.y - padding.y, maximum.y + padding.y,
+        -maximum.z, -minimum.z);
+    glm::mat4 projectionView = projection * glm::translate(lightView, -cameraPosition);
+
+    // Anchor the orthographic projection to whole shadow-map texels in world space.
+    constexpr float halfResolution = resolution * 0.5f;
+    const glm::vec2 originInTexels = glm::vec2(projectionView[3]) * halfResolution;
+    const glm::vec2 offset = (glm::round(originInTexels) - originInTexels) / halfResolution;
+    projectionView[3].x += offset.x;
+    projectionView[3].y += offset.y;
+    return projectionView;
 }
 
-glm::mat4 GetLightSpaceMatrix(const glm::mat4& viewMatrix, glm::vec3 lightDir, const float viewportWidth, const float viewportHeight, const float fov, const float nearPlane, const float farPlane) {
-    const auto proj = glm::perspective(fov, viewportWidth / viewportHeight, nearPlane, farPlane);
-    const auto corners = GetFrustumCornersWorldSpace(proj, viewMatrix);
-
-    glm::vec3 center = glm::vec3(0, 0, 0);
-    for (const glm::vec3& v : corners) {
-        center += glm::vec3(v);
-    }
-    center /= corners.size();
-
-    const glm::mat4 lightView = glm::lookAt(center + lightDir, center, glm::vec3(0.0f, 1.0f, 0.0f));
-
-    float minX = std::numeric_limits<float>::max();
-    float maxX = std::numeric_limits<float>::lowest();
-    float minY = std::numeric_limits<float>::max();
-    float maxY = std::numeric_limits<float>::lowest();
-    float minZ = std::numeric_limits<float>::max();
-    float maxZ = std::numeric_limits<float>::lowest();
-    for (const glm::vec4& v : corners) {
-        const glm::vec4 trf = lightView * v;
-        minX = std::min(minX, trf.x);
-        maxX = std::max(maxX, trf.x);
-        minY = std::min(minY, trf.y);
-        maxY = std::max(maxY, trf.y);
-        minZ = std::min(minZ, trf.z);
-        maxZ = std::max(maxZ, trf.z);
-    }
-
-    constexpr float zMult = 10.0f;
-    if (minZ < 0) {
-        minZ *= zMult;
-    }
-    else {
-        minZ /= zMult;
-    }
-    if (maxZ < 0) {
-        maxZ /= zMult;
-    }
-    else {
-        maxZ *= zMult;
-    }
-
-    const glm::mat4 lightProjection = glm::ortho(minX, maxX, minY, maxY, minZ, maxZ);
-    return lightProjection * lightView;
-}
 
 std::vector<glm::mat4> GetLightProjectionViews(const glm::mat4& viewMatrix, glm::vec3 lightDir, std::vector<float>& shadowCascadeLevels, const float viewportWidth, const float viewportHeight, const float fov) {
     std::vector<glm::mat4> ret;

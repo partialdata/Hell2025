@@ -15,6 +15,7 @@
 #include <future>
 #include <iostream>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -513,8 +514,16 @@ namespace Hell::AssetLoader {
             CreateSkinnedModelLoadJob(skinnedModel);
         }
 
-        // Textures (uncompressed)
+        const auto compressedTextures = File::IterateDirectory("res/textures/compressed", { "dds" });
+        std::unordered_set<std::string> compressedTextureNames;
+        for (const FileInfo& fileInfo : compressedTextures) {
+            compressedTextureNames.insert(fileInfo.name);
+        }
+
+        // Prefer the packaged DDS when the same texture also has an uncompressed copy.
         for (FileInfo& fileInfo : File::IterateDirectory("res/textures/uncompressed", { "png", "jpg", "tga" })) {
+            if (compressedTextureNames.contains(fileInfo.name)) continue;
+
             Texture& texture = ResourceManager::CreateTexture(fileInfo.name);
             texture.SetFileInfo(fileInfo);
             texture.SetImageDataType(ImageDataType::UNCOMPRESSED);
@@ -540,7 +549,7 @@ namespace Hell::AssetLoader {
         }
 
         // Textures (compressed)
-        for (FileInfo& fileInfo : File::IterateDirectory("res/textures/compressed", { "dds" })) {
+        for (const FileInfo& fileInfo : compressedTextures) {
             Texture& texture = ResourceManager::CreateTexture(fileInfo.name);
             texture.SetFileInfo(fileInfo);
             texture.SetImageDataType(ImageDataType::COMPRESSED);

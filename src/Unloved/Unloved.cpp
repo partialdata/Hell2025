@@ -1,12 +1,14 @@
 #include "Unloved.h"
 
 #include "Unloved/Render/Renderer.h"
+#include "Unloved/Render/RenderBenchmark.h"
 #include "Unloved/Render/RenderDataManager.h"
 
 #include "Hell/AssetLoader/AssetLoader.h"
 #include "Hell/Physics/Physics.h"
 #include "Hell/Profiling/CPUProfiler.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
+#include "Hell/Time/Time.h"
 #include "Hell/UI/UIBackEnd.h"
 
 #include "Unloved/Bible/Bible.h"
@@ -77,7 +79,7 @@ namespace Unloved {
             case ProgramState::LOADING_SCREEN: UpdateLoadingScreen(); break;
         }
 
-        UpdateLazyKeypresses();
+        if (!RenderBenchmark::IsActive()) UpdateLazyKeypresses();
     }
 
     void Render() {
@@ -157,14 +159,7 @@ namespace Unloved {
         World::BeginFrame();
     }
 
-    void UpdateGame() {
-        ProfilerCPUZoneFunction();
-
-        // Pre World Update
-        Systems::PreWorldUpdate();
-
-        Renderer::PreGameLogicComputePasses();
-
+    static void UpdateGameWorld() {
         EditorSession::Update();
         Unloved::ViewportManager::Update();
         EditorSession::UpdateViewportInput();
@@ -195,15 +190,36 @@ namespace Unloved {
             Hell::Physics::ActivateAllHeightFields();
         }
 
-        // Post World Update
         Session::PostWorldUpdate();
+    }
+
+    void UpdateGame() {
+        ProfilerCPUZoneFunction();
+
+        const bool benchmark = RenderBenchmark::IsActive();
+        const bool frozen = RenderBenchmark::IsSceneFrozen();
+        if (!frozen) {
+            if (benchmark) {
+                // Start the captured scene with one fixed-length gameplay step.
+                Hell::Time::Init();
+                Hell::Time::Update();
+            }
+            Systems::PreWorldUpdate();
+        }
+
+        Renderer::PreGameLogicComputePasses();
+        if (!frozen) UpdateGameWorld();
+
+        if (benchmark) RenderBenchmark::MarkDynamicShadowBounds();
         Systems::PostWorldUpdate();
 
         // Render Submit
         World::SubmitRenderItems();
 
-        Debug::Update();
-        EditorSession::Render();
+        if (!benchmark) {
+            Debug::Update();
+            EditorSession::Render();
+        }
         UIBackEnd::Update();
         RenderDataManager::Update();
     }

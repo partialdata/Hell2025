@@ -1,8 +1,10 @@
+param([switch]$Benchmark)
+
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$runDirectory = Join-Path $root 'Build/Run'
-$intermediateDirectory = Join-Path $root 'Build/Intermediate/VSCode'
+$runDirectory = Join-Path $root $(if ($Benchmark) { 'Build/Benchmark' } else { 'Build/Run' })
+$intermediateDirectory = Join-Path $root $(if ($Benchmark) { 'Build/Intermediate/Benchmark' } else { 'Build/Intermediate/VSCode' })
 $executable = Join-Path $runDirectory 'Hell2025.exe'
 
 if (Get-Process -Name Hell2025 -ErrorAction SilentlyContinue | Where-Object Path -eq $executable) {
@@ -52,7 +54,7 @@ try {
     $runLock = [IO.File]::Open((Join-Path $runDirectory '.run.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 }
 catch [IO.IOException] {
-    throw "Could not lock Build/Run. Close any other build or launch from this task and retry. $($_.Exception.Message)"
+    throw "Could not lock $runDirectory. Close any other build or launch from this task and retry. $($_.Exception.Message)"
 }
 try {
     Write-Host "Building Hell2025 Release x64 with MSVC $toolset."
@@ -62,13 +64,23 @@ try {
         throw "MSBuild did not produce $executable."
     }
 
-    Write-Host 'Syncing game assets into Build/Run/res.'
+    Write-Host "Syncing game assets into $runDirectory/res."
     & (Join-Path $PSScriptRoot 'Sync-Hell2025Assets.ps1') -SourceDirectory (Join-Path $root 'res') -RunDirectory $runDirectory
 
     Push-Location -LiteralPath $runDirectory
     try {
-        & $executable
-        $gameExitCode = $LASTEXITCODE
+        if ($Benchmark) {
+            foreach ($mode in 'on', 'off') {
+                Write-Host "Benchmarking OpenGL with the static shadow cache $mode."
+                & $executable "--benchmark-cache-$mode"
+                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+            $gameExitCode = 0
+        }
+        else {
+            & $executable
+            $gameExitCode = $LASTEXITCODE
+        }
     }
     finally {
         Pop-Location

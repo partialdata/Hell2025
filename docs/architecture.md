@@ -52,3 +52,11 @@ Use these regression checks when moving work between systems:
 - Open a house in the editor, run a ragdoll test, and return to a game session.
 - In split-screen, verify respawn and combat rewards for the correct player.
 - In the shop, verify successful and denied purchases, full inventory, duplicate weapons, and a repeat purchase after the timer expires.
+
+## OpenGL render benchmark
+
+On Windows, run `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Run-Hell2025.ps1 -Benchmark` from the repository root. It builds Release x64, stages assets in `Build/Benchmark`, and runs the default campaign map in two separate processes with static point-shadow caching on and off. Each process exits after 120 warm-up frames and 120 measured frames.
+
+The benchmark uses a fixed camera near TinyHouse, a 1280×720 window, and the standard 1920×1080 G-buffer. It starts with one gameplay update, then freezes simulation and submits the same dynamic shadow bounds each frame. The CPU update metric covers this render-only workload. OpenGL frame and point-shadow timings use the engine profiler's 60-sample rolling averages. The reported drawable size is in pixels and can vary with display scaling.
+
+`Build/Benchmark/benchmark-cache-on.csv` and `benchmark-cache-off.csv` contain one row per sample. Compare matching cache modes across code changes, and check resolution and workload counts before interpreting timings. The cache-on and cache-off runs intentionally submit different numbers of shadow draws.

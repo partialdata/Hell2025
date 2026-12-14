@@ -16,12 +16,25 @@
 #include "Hell/Profiling/CPUProfiler.h"
 
 #include "Unloved/Unloved.h"
+#include "Unloved/Render/RenderBenchmark.h"
 
+#include <chrono>
 #include <iostream>
+#include <string_view>
 
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 
-int main() {
+int main(int argc, char** argv) {
+    namespace Benchmark = Unloved::RenderBenchmark;
+    using Clock = std::chrono::steady_clock;
+
+    const std::string_view mode = argc == 2 ? argv[1] : "";
+    const bool benchmarkRequested = mode == "--benchmark-cache-on" || mode == "--benchmark-cache-off";
+    if (argc > 1 && !benchmarkRequested) {
+        std::cerr << "Usage: Hell2025.exe [--benchmark-cache-on | --benchmark-cache-off]\n";
+        return 1;
+    }
+
     std::cout << "\x1B[2J\x1B[H";
     std::cout << "We are all alone on life's journey, held captive by the limitations of human consciousness.\n";
 
@@ -35,23 +48,38 @@ int main() {
         return -1;
     }
 
+    if (benchmarkRequested && !Benchmark::Start(mode == "--benchmark-cache-on")) {
+        std::cerr << "The benchmark requires the OpenGL profiler and a game window.\n";
+        Unloved::CleanUp();
+        Hell::BackEnd::CleanUp();
+        return 1;
+    }
+
     // Program loop
-    while (Hell::BackEnd::WindowIsOpen()) {
+    bool benchmarkFinished = false;
+    while (Hell::BackEnd::WindowIsOpen() && !benchmarkFinished) {
         ProfilerCPUFrame();
 
         Hell::BackEnd::BeginFrame();
 
         Unloved::BeginFrame();
+        const bool recordFrame = benchmarkRequested && Unloved::GetProgramState() == ProgramState::GAME;
+        const auto updateStart = recordFrame ? Clock::now() : Clock::time_point{};
         Unloved::Update();
+        const double updateMs = recordFrame ? std::chrono::duration<double, std::milli>(Clock::now() - updateStart).count() : 0.0;
         Unloved::Render();
         Unloved::EndFrame();
 
         Hell::BackEnd::EndFrame();
+
+        if (recordFrame) benchmarkFinished = Benchmark::CaptureFrame(updateMs);
     }
 
+    const bool reportOk = !benchmarkRequested || (benchmarkFinished && Benchmark::WriteReport());
     // Clean Up
     Unloved::CleanUp();
     Hell::BackEnd::CleanUp();
 
-    return 0;
+    if (!reportOk) std::cerr << "The benchmark ended before a complete report could be written.\n";
+    return reportOk ? 0 : 1;
 }

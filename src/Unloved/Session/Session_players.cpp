@@ -1,4 +1,5 @@
 #include "Session.h"
+#include "Unloved/Render/RenderBenchmark.h"
 
 #include "Hell/Containers/SlotMap.h"
 #include "Hell/Logging.h"
@@ -166,6 +167,9 @@ namespace Unloved::Session {
     }
 
     Unloved::Camera* GetLocalPlayerCameraByViewportIndex(uint32_t index) {
+        if (index == 0) {
+            if (auto* camera = RenderBenchmark::GetCamera()) return camera;
+        }
         if (Unloved::Player* player = GetLocalPlayerByViewportIndex(index)) {
             return &player->GetCamera();
         }

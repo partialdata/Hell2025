@@ -2,6 +2,7 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Render/RenderDataManager.h"
+#include "Unloved/Render/RenderBenchmark.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 #include "Unloved/Systems/ShadowMaps/ShadowMapManager.h"
@@ -9,6 +10,7 @@
 #include <cstddef>
 #include <algorithm>
 #include <initializer_list>
+#include <optional>
 
 using namespace Hell;            // lil bit cursed dis
 
@@ -257,6 +259,10 @@ namespace OpenGL::Renderer {
     }
 
     void PointLightShadowPass() {
+        std::optional<OpenGLFrameTimer::ZoneScope> benchmarkZone;
+        if (RenderBenchmark::IsActive()) {
+            benchmarkZone.emplace(GetTimer(), RenderBenchmark::POINT_SHADOW_ZONE, OpenGLFrameTimer::s_DefaultColor);
+        }
         // Keep these zones flat: the on-screen profiler does not visualize parent/child relationships.
         OpenGLShader* opaqueShader = OpenGL::ResourceManager::GetShaderPtr("ShadowCubeMap");
         OpenGLShader* alphaDiscardShader = OpenGL::ResourceManager::GetShaderPtr("ShadowCubeMapAlphaDiscard");

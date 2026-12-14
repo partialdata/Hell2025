@@ -72,7 +72,7 @@ struct Light {
 
     bool IsForcedDirty() const             { return m_forcedDirty; }
 
-    Unloved::Frustum* GetFrustumByFaceIndex(uint32_t faceIndex);
+    const Frustum* GetFrustumByFaceIndex(uint32_t faceIndex) const;
 
     MeshNodes& GetMeshNodes()                                  { return m_meshNodes; }
     LightType GetType() const                                  { return m_createInfo.type; }

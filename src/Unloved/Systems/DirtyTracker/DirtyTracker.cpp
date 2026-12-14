@@ -146,7 +146,7 @@ namespace Unloved::DirtyTracker {
         uint8_t faceMask = 0;
 
         for (uint32_t faceIndex = 0; faceIndex < 6; faceIndex++) {
-            Frustum* faceFrustum = light.GetFrustumByFaceIndex(faceIndex);
+            const Frustum* faceFrustum = light.GetFrustumByFaceIndex(faceIndex);
             if (faceFrustum && faceFrustum->IntersectsAABBFast(dirtyAABB)) {
                 faceMask |= uint8_t(1u << faceIndex);
             }

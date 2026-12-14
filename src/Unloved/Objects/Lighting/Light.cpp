@@ -261,8 +261,8 @@ void Light::SetIESProfileType(IESProfileType type) {
     ConfigureMeshNodes();
 }
 
-Unloved::Frustum* Light::GetFrustumByFaceIndex(uint32_t faceIndex) {
-    if (faceIndex < 0 || faceIndex >= 6) return nullptr;
+const Frustum* Light::GetFrustumByFaceIndex(uint32_t faceIndex) const {
+    if (faceIndex >= 6) return nullptr;
 
     return &m_frustum[faceIndex];
 }

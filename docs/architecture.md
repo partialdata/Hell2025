@@ -38,6 +38,12 @@ Indoor navigation updates before enemy movement reads its routes. Physics sync h
 
 World submits active spotlights once per frame. RenderDataManager copies their parameters, bounds and frustums, assigns shadow layers, and builds the GPU light list and shadow draw commands from the same submissions. A local player's flashlight gets first claim on its viewport's layer. Other shadow-casting spotlights take the available layers in world order.
 
+## Point lights, moonlight and terrain submission
+
+[Point-light submission](../src/Unloved/Render/RenderDataManager_point_lights.cpp) packs GPU lights and captures cubemap projections and frustums for lights with assigned shadow maps. The shadow map manager owns allocation and dirty-face tracking. Draw preparation and both graphics backends consume the submitted shadow data.
+
+[World render submission](../src/Unloved/World/World_render_submit.cpp) passes the moonlight direction used by shading and cascade setup. It also submits terrain mesh IDs and world bounds for the main terrain draws and flashlight shadows. The terrain editing, grass and compute paths retain their own terrain data access.
+
 ## Regression checks
 
 Use these regression checks when moving work between systems:

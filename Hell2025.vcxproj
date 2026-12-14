@@ -648,6 +648,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Player\Player_view_weapon.cpp" />
     <ClCompile Include="src\Unloved\Player\Player_weapon_logic.cpp" />
     <ClCompile Include="src\Unloved\Render\RenderDataManager.cpp" />
+    <ClCompile Include="src\Unloved\Render\RenderDataManager_point_lights.cpp" />
     <ClCompile Include="src\Unloved\Render\Renderer.cpp" />
     <ClCompile Include="src\Unloved\Camera\Camera.cpp" />
     <ClCompile Include="src\Hell\ResourceManagement\Types\SkinnedModel.cpp" />

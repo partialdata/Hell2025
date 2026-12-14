@@ -7,13 +7,11 @@
 #include "Hell/Render/API/Vulkan/Types/vk_mesh_buffer.h"
 #include "Hell/Render/API/Vulkan/Types/vk_pipeline.h"
 #include "Unloved/Common/Constants.h"
-#include "Unloved/Objects/Lighting/Light.h"
 #include "Unloved/Render/API/Vulkan/VK_draw.h"
 #include "Unloved/Render/API/Vulkan/VK_push_constants.h"
 #include "Unloved/Render/DrawCommandSets.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Systems/ShadowMaps/ShadowMapManager.h"
-#include "Unloved/World/World.h"
 
 #include <initializer_list>
 
@@ -27,10 +25,10 @@ namespace VulkanRenderer {
         constexpr const char* POINT_SHADOW_HI_RES = "PointShadowHiRes";
         constexpr const char* POINT_SHADOW_LOW_RES = "PointShadowLowRes";
 
-        glm::mat4 GetVulkanPointShadowProjectionView(const Light& light, uint32_t faceIndex) {
+        glm::mat4 GetVulkanPointShadowProjectionView(const glm::mat4& projectionView) {
             glm::mat4 undoOpenGLClipOriginYFlip(1.0f);
             undoOpenGLClipOriginYFlip[1][1] = -1.0f;
-            return undoOpenGLClipOriginYFlip * light.GetProjectionView(faceIndex);
+            return undoOpenGLClipOriginYFlip * projectionView;
         }
 
         void CreatePointShadowMap(const char* name, uint32_t count, uint32_t size, bool createSampler) {
@@ -186,7 +184,7 @@ namespace VulkanRenderer {
             for (const ShadowMapInfo& shadowMapInfo : shadowMapInfos) {
                 if (shadowMapInfo.shadowMapIndex < 0 || shadowMapInfo.shadowMapIndex >= MAX_SHADOW_MAP_ARRAY_LEVELS || shadowMapInfo.shadowMapIndex >= static_cast<int32_t>(shadowMaps->GetCubeMapCount())) continue;
 
-                Light* light = World::GetLightByObjectId(shadowMapInfo.lightId);
+                const auto* light = RenderDataManager::GetPointLightShadowData(shadowMapInfo.lightId);
                 if (!light) continue;
 
                 const uint32_t shadowMapIndex = static_cast<uint32_t>(shadowMapInfo.shadowMapIndex);
@@ -200,8 +198,8 @@ namespace VulkanRenderer {
                 for (uint32_t faceIndex = 0; faceIndex < 6; faceIndex++) {
                     const uint32_t faceDataIndex = static_cast<uint32_t>(faceData.size());
                     PointShadowFaceData& currentFaceData = faceData.emplace_back();
-                    currentFaceData.projectionView = GetVulkanPointShadowProjectionView(*light, faceIndex);
-                    currentFaceData.lightPositionRadius = glm::vec4(light->GetPosition(), light->GetRadius());
+                    currentFaceData.projectionView = GetVulkanPointShadowProjectionView(light->projectionViews[faceIndex]);
+                    currentFaceData.lightPositionRadius = light->positionRadius;
                     currentFaceData.arrayLayer = shadowMapIndex * 6 + faceIndex;
 
                     AppendPointShadowDrawCommands(proceduralCommands, proceduralFaceDataIndices, faceDataIndex, { &drawCommands.procedural[shadowMapIndex][faceIndex] });

@@ -93,7 +93,7 @@ bool Frustum::IntersectsAABB(const AABB& aabb) {
     return true;
 }
 
-bool Frustum::IntersectsAABBFast(const AABB& aabb) {
+bool Frustum::IntersectsAABBFast(const AABB& aabb) const {
     for (int i = 0; i < 6; ++i) {
         glm::vec3 min_corner = glm::vec3(
             m_planes[i].normal.x > 0 ? aabb.GetBoundsMax().x : aabb.GetBoundsMin().x,
@@ -107,7 +107,7 @@ bool Frustum::IntersectsAABBFast(const AABB& aabb) {
     return true;
 }
 
-bool Frustum::IntersectsAABBFast(const RenderItem& renderItem) {
+bool Frustum::IntersectsAABBFast(const RenderItem& renderItem) const {
     for (int i = 0; i < 6; ++i) {
         glm::vec3 min_corner = glm::vec3(
             m_planes[i].normal.x > 0 ? renderItem.aabbMax.x : renderItem.aabbMin.x,

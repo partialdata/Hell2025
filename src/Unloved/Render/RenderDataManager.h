@@ -1,5 +1,6 @@
 #pragma once
 #include "Hell/Math/AABB.h"
+#include "Unloved/Camera/Frustum.h"
 #include "Unloved/Common/Types.h"
 #include "Unloved/Objects/Renderables/AnimatedMeshNodes.h"
 #include "Unloved/Objects/Renderables/MeshNodes.h"
@@ -8,6 +9,7 @@
 #include "Unloved/Systems/Bullets/Bullet.h"
 #include "Hell/UI/UITypes.h"
 
+#include <array>
 #include <cstddef>
 #include <map>
 #include <string>
@@ -20,6 +22,7 @@ struct DecalPaintingInfo {
 };
 
 namespace Unloved {
+    struct Light;
     struct SpotLight;
 }
 
@@ -41,6 +44,12 @@ namespace Unloved::RenderDataManager {
         bool outline;
     };
 
+    struct PointLightShadowData {
+        glm::vec4 positionRadius;
+        std::array<glm::mat4, 6> projectionViews;
+        std::array<Frustum, 6> frustums;
+    };
+
     void BeginFrame();
     void Update();
     void UpdateDrawCommandsUI();
@@ -51,7 +60,10 @@ namespace Unloved::RenderDataManager {
     inline std::vector<glm::mat4> skinningTransforms;
 
     // Submissions
+    void SubmitMoonlightDirection(const glm::vec3& direction);
+    void SubmitPointLight(const Light& light);
     void SubmitSpotLight(const SpotLight& light);
+    void SubmitTerrainChunk(uint32_t meshId, const glm::vec3& boundsMin, const glm::vec3& boundsMax);
     void SubmitSkinnedObject(const SkinnedRenderSubmission& submission);
     void SubmitMeshNodes(const MeshNodes& meshNodes, bool viewWeapon = false);
 
@@ -77,6 +89,7 @@ namespace Unloved::RenderDataManager {
     const std::vector<glm::mat4>& GetSkinningTransforms();
     const std::vector<glm::mat4>& GetPreviousSkinningTransforms();
     const std::vector<GPULight>& GetGPULights();
+    const PointLightShadowData* GetPointLightShadowData(uint64_t lightId);
     const std::vector<GPUSpotLight>& GetGPUSpotLights();
     const std::vector<DecalPaintingInfo>& GetDecalPaintingInfo();
     const std::vector<RenderItem>& GetSceneRenderItems();

@@ -23,11 +23,6 @@
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
 #include "Unloved/Systems/ShadowMaps/ShadowMapManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "Unloved/World/World.h"
-
-
-// Get me out of here
-#include "World/LegacyWorld.h"
 #include <vector>
 #include "Hell/Input.h"
 #include "Unloved/Render/RendererConstants.h"
@@ -49,7 +44,6 @@ namespace Unloved::RenderDataManager {
     FlashLightShadowMapDrawInfo g_flashLightShadowMapDrawInfo;
     RendererData g_rendererData;
     std::array<std::vector<DrawIndexedIndirectCommand>, static_cast<size_t>(UICanvas::COUNT)> g_drawCommandsUI;
-    std::vector<GPULight> g_gpuLights;
     struct SubmittedSpotLight {
         SpotLightData data;
         Frustum frustum;
@@ -62,6 +56,13 @@ namespace Unloved::RenderDataManager {
 
     std::vector<SubmittedSpotLight> g_submittedSpotLights;
     std::vector<GPUSpotLight> g_gpuSpotLights;
+
+    struct SubmittedTerrainChunk {
+        uint32_t meshId;
+        AABB bounds;
+    };
+
+    std::vector<SubmittedTerrainChunk> g_terrainChunks;
 
 	std::vector<RenderItem> g_sceneRenderItems;
     std::unordered_map<uint64_t, AABB> g_skinnedBoundsByObject;
@@ -149,7 +150,7 @@ namespace Unloved::RenderDataManager {
     const std::vector<uint32_t>& GetProceduralRayQueryRenderItemIndices()                  { return g_proceduralRayQueryRenderItemIndices; }
     const std::vector<uint32_t>& GetPersistentRayQueryRenderItemIndices()                  { return g_persistentRayQueryRenderItemIndices; }
 
-    void CreateGPULights();
+    void BeginFramePointLights();
     void CreateGPUSpotLights();
     void UpdateViewportData();
     void UpdateRendererData();
@@ -162,16 +163,16 @@ namespace Unloved::RenderDataManager {
     void CreateSkinningData(); // name me better
     void CreateSkinningDistpachGroups();
 
-    void CreateDrawCommandsFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, Unloved::Frustum* frustum, int viewportIndex, bool ignoreNonShadowCasters = false, uint64_t excludedObjectId = 0, bool useShadowMesh = false);
+    void CreateDrawCommandsFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum, int viewportIndex, bool ignoreNonShadowCasters = false, uint64_t excludedObjectId = 0, bool useShadowMesh = false);
     void CreateHeightMapRenderItems();
     void CreateHeightMapDrawCommands(std::vector<DrawIndexedIndirectCommand>& drawCommands, Unloved::Frustum& frustum);
-    void CreateDrawCommandsSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, Unloved::Frustum* frustum = nullptr);
-    void CreateDrawCommandsNonDeformingSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, Unloved::Frustum* frustum = nullptr);
+    void CreateDrawCommandsSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, const Frustum* frustum = nullptr);
+    void CreateDrawCommandsNonDeformingSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, const Frustum* frustum = nullptr);
 
-	void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, Unloved::Frustum* frustum, int viewportIndex);
+	void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum, int viewportIndex);
     void CreateSpriteSheetDrawCommands();
 
-    void CreateShadowCubeMapMultiDrawIndirectCommands(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, uint32_t faceIndex, Light* light, BlendingMode blendingModeFilter);
+    void CreateShadowCubeMapMultiDrawIndirectCommands(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, const Frustum& frustum, BlendingMode blendingModeFilter);
     void CreateMoonLightShadowMapDrawCommands();
     void ClearDrawCommandsSet();
     void SortDrawCommandRenderItems();
@@ -186,9 +187,11 @@ namespace Unloved::RenderDataManager {
     void CreatePhysicsShapeDrawCommands();
 
     void BeginFrame() {
+        BeginFramePointLights();
         g_sceneRenderItems.clear();
         g_skinnedBoundsByObject.clear();
         g_submittedSpotLights.clear();
+        g_terrainChunks.clear();
         g_drawRenderItemIndices.clear();
         g_heightMapRenderItemIndices.clear();
 
@@ -267,7 +270,6 @@ namespace Unloved::RenderDataManager {
     void Update() {
         ProfilerCPUZoneFunction();
 
-        CreateGPULights();
         CreateGPUSpotLights();
         CreateSkinningDistpachGroups();
 
@@ -445,7 +447,7 @@ namespace Unloved::RenderDataManager {
             }
 
             // CSM matrices
-            glm::vec3 lightDir = Unloved::World::GetMoonlightDirection();
+            const glm::vec3 lightDir(g_rendererData.moonLightDir);
             float viewportWidth = g_viewportData[i].width;
             float viewportHeight = g_viewportData[i].height;
             float fov = g_viewportData[i].fov;
@@ -507,9 +509,8 @@ namespace Unloved::RenderDataManager {
         g_rendererData.normalizedMouseY = Hell::Math::MapRange(Hell::Input::GetMouseY(), 0, Hell::BackEnd::GetCurrentWindowHeight(), 0.0f, 1.0f);
         g_rendererData.tileCountX = Renderer::GetTileCountX();
         g_rendererData.tileCountY = Renderer::GetTileCountY();
-        g_rendererData.lightCount = static_cast<uint32_t>(g_gpuLights.size());
+        g_rendererData.lightCount = static_cast<uint32_t>(GetGPULights().size());
         g_rendererData.spotLightCount = static_cast<uint32_t>(g_gpuSpotLights.size());
-        g_rendererData.moonLightDir = glm::vec4(World::GetMoonlightDirection(), 0.0f);
         g_rendererData.moonLightColorStrength = glm::vec4(moonlightSettings.color, moonlightSettings.strength);
         g_rendererData.enableDDGI = rendererSettings.enableDDGI;
         g_rendererData.enableDDGIReflections = rendererSettings.enableDDGIReflections;
@@ -739,6 +740,7 @@ namespace Unloved::RenderDataManager {
         // Reuse these every frame
         static std::vector<uint32_t> visibleGlassRenderItemIndices[4];
 
+        const auto& gpuLights = GetGPULights();
         auto& set = g_drawCommandsSet;
         // Pack per-draw glass lighting metadata into buffers keyed by draw index.
         g_glassLightRanges.clear();
@@ -796,8 +798,8 @@ namespace Unloved::RenderDataManager {
                 const AABB renderItemBounds(glm::vec3(renderItem.aabbMin), glm::vec3(renderItem.aabbMax));
 
                 // Cull the full light list once per glass instance
-                for (uint32_t lightIndex = 0; lightIndex < g_gpuLights.size(); lightIndex++) {
-                    const GPULight& light = g_gpuLights[lightIndex];
+                for (uint32_t lightIndex = 0; lightIndex < gpuLights.size(); lightIndex++) {
+                    const GPULight& light = gpuLights[lightIndex];
                     const glm::vec3 lightBoundsMin = glm::vec3(light.worldBoundsMin);
                     const glm::vec3 lightBoundsMax = glm::vec3(light.worldBoundsMax);
 
@@ -855,7 +857,7 @@ namespace Unloved::RenderDataManager {
 
         for (int i = 0; i < MAX_SHADOWED_SPOT_LIGHTS; i++) {
             g_flashLightShadowMapDrawInfo.flashlightShadowMapGeometry[i].clear();
-            g_flashLightShadowMapDrawInfo.heightMapChunkIndices[i].clear();
+            g_flashLightShadowMapDrawInfo.heightMapMeshIds[i].clear();
             g_flashLightShadowMapDrawInfo.projectionView[i] = glm::mat4(1.0f);
             g_flashLightShadowMapDrawInfo.ownerViewportIndex[i] = -1;
             g_flashLightShadowMapDrawInfo.active[i] = false;
@@ -937,11 +939,9 @@ namespace Unloved::RenderDataManager {
             CreateDrawCommandsFromIndices(g_flashLightShadowMapDrawInfo.flashlightShadowMapGeometry[shadowLayer], g_renderItemIndices, &spotLightFrustum, ownerViewportIndex, true, light.ownerObjectId, true);
 
             // Frustum cull the heightmap chunks
-            std::vector<HeightMapChunk>& chunks = LegacyWorld::GetHeightMapChunks();
-            for (int i = 0; i < chunks.size(); i++) {
-                HeightMapChunk& chunk = chunks[i];
-                if (spotLightFrustum.IntersectsAABBFast(AABB(chunk.aabbMin, chunk.aabbMax))) {
-                    g_flashLightShadowMapDrawInfo.heightMapChunkIndices[shadowLayer].push_back(i);
+            for (const SubmittedTerrainChunk& chunk : g_terrainChunks) {
+                if (spotLightFrustum.IntersectsAABBFast(chunk.bounds)) {
+                    g_flashLightShadowMapDrawInfo.heightMapMeshIds[shadowLayer].push_back(chunk.meshId);
                 }
             }
         }
@@ -1057,19 +1057,18 @@ namespace Unloved::RenderDataManager {
 
     void CreatePointLightShadowMapDrawCommands(PointLightShadowMapDrawCommands& drawCommands, const std::vector<ShadowMapInfo>& shadowMaps, const std::vector<uint32_t>& renderItemIndices, bool includeSkinned, bool includeProcedural) {
         for (const ShadowMapInfo& shadowMapInfo : shadowMaps) {
-            Light* light = Unloved::World::GetLightByObjectId(shadowMapInfo.lightId);
+            const PointLightShadowData* light = GetPointLightShadowData(shadowMapInfo.lightId);
             if (!light) continue;
 
             const int shadowMapIndex = shadowMapInfo.shadowMapIndex;
-            if (shadowMapIndex == -1) continue;
+            if (shadowMapIndex < 0 || shadowMapIndex >= MAX_SHADOW_MAP_ARRAY_LEVELS) continue;
 
-            for (uint32_t faceIndex = 0; faceIndex < 6; faceIndex++) {
-                Unloved::Frustum* frustum = light->GetFrustumByFaceIndex(faceIndex);
-                if (!frustum) continue;
+            for (uint32_t faceIndex = 0; faceIndex < light->frustums.size(); faceIndex++) {
+                const Frustum* frustum = &light->frustums[faceIndex];
 
-                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometry[shadowMapIndex][faceIndex], renderItemIndices, faceIndex, light, BlendingMode::DEFAULT);
-                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometryAlphaDiscard[shadowMapIndex][faceIndex], renderItemIndices, faceIndex, light, BlendingMode::ALPHA_DISCARD);
-                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometryHair[shadowMapIndex][faceIndex], renderItemIndices, faceIndex, light, BlendingMode::HAIR);
+                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometry[shadowMapIndex][faceIndex], renderItemIndices, *frustum, BlendingMode::DEFAULT);
+                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometryAlphaDiscard[shadowMapIndex][faceIndex], renderItemIndices, *frustum, BlendingMode::ALPHA_DISCARD);
+                CreateShadowCubeMapMultiDrawIndirectCommands(drawCommands.assetGeometryHair[shadowMapIndex][faceIndex], renderItemIndices, *frustum, BlendingMode::HAIR);
 
                 if (includeSkinned) {
                     CreateDrawCommandsSkinnedFromIndices(drawCommands.assetGeometrySkinned[shadowMapIndex][faceIndex], g_skinnedRenderItemIndicesDefault, -1, frustum);
@@ -1106,7 +1105,7 @@ namespace Unloved::RenderDataManager {
         CreatePointLightShadowMapDrawCommands(set.compositeLowResShadowMapDrawCommands, ShadowMapManager::GetCompositeDirtyLowResShadowMaps(), compositeRenderItemIndices, true, includeProcedural);
     }
 
-    void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, Unloved::Frustum* frustum, int viewportIndex) {
+    void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum, int viewportIndex) {
         uint32_t drawIndexOffset = static_cast<uint32_t>(g_drawRenderItemIndices.size());
         g_drawRenderItemIndices.reserve(g_drawRenderItemIndices.size() + renderItemIndices.size());
 
@@ -1139,7 +1138,7 @@ namespace Unloved::RenderDataManager {
         }
     }
 
-    void CreateDrawCommandsFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, Unloved::Frustum* frustum, int viewportIndex, bool ignoreNonShadowCasters, uint64_t excludedObjectId, bool useShadowMesh) {
+    void CreateDrawCommandsFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum, int viewportIndex, bool ignoreNonShadowCasters, uint64_t excludedObjectId, bool useShadowMesh) {
         uint32_t drawIndexOffset = static_cast<uint32_t>(g_drawRenderItemIndices.size());
         g_drawRenderItemIndices.reserve(g_drawRenderItemIndices.size() + renderItemIndices.size());
 
@@ -1186,7 +1185,6 @@ namespace Unloved::RenderDataManager {
     }
 
     void CreateHeightMapRenderItems() {
-        std::vector<HeightMapChunk>& chunks = LegacyWorld::GetHeightMapChunks();
         Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("HeightMapGeometry");
 
         Transform transform;
@@ -1202,9 +1200,9 @@ namespace Unloved::RenderDataManager {
             materialIndex = Hell::ResourceManager::GetMaterialIndexByName("CheckerBoard");
         }
 
-        g_heightMapRenderItemIndices.reserve(chunks.size());
+        g_heightMapRenderItemIndices.reserve(g_terrainChunks.size());
 
-        for (HeightMapChunk& chunk : chunks) {
+        for (const SubmittedTerrainChunk& chunk : g_terrainChunks) {
             Mesh* mesh = meshBuffer.GetMeshById(chunk.meshId);
             if (!IsValidMesh(mesh)) continue;
 
@@ -1212,8 +1210,8 @@ namespace Unloved::RenderDataManager {
             renderItem.modelMatrix = modelMatrix;
             renderItem.prevModelMatrix = modelMatrix;
             renderItem.inverseModelMatrix = inverseModelMatrix;
-            renderItem.aabbMin = glm::vec4(chunk.aabbMin, 0.0f);
-            renderItem.aabbMax = glm::vec4(chunk.aabbMax, 0.0f);
+            renderItem.aabbMin = glm::vec4(chunk.bounds.GetBoundsMin(), 0.0f);
+            renderItem.aabbMax = glm::vec4(chunk.bounds.GetBoundsMax(), 0.0f);
             renderItem.vertexCount = mesh->vertexCount;
             renderItem.indexCount = mesh->indexCount;
             renderItem.baseVertex = mesh->baseVertex;
@@ -1245,7 +1243,7 @@ namespace Unloved::RenderDataManager {
         }
     }
 
-    void CreateDrawCommandsSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, Unloved::Frustum* frustum) {
+    void CreateDrawCommandsSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, const Frustum* frustum) {
         commands.clear();
         commands.reserve(renderItemIndices.size());
         g_drawRenderItemIndices.reserve(g_drawRenderItemIndices.size() + renderItemIndices.size());
@@ -1271,18 +1269,12 @@ namespace Unloved::RenderDataManager {
         }
     }
 
-    void CreateDrawCommandsNonDeformingSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, Unloved::Frustum* frustum) {
+    void CreateDrawCommandsNonDeformingSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, const Frustum* frustum) {
         CreateDrawCommandsSkinnedFromIndices(commands, renderItemIndices, viewportIndex, frustum);
     }
 
-    void CreateShadowCubeMapMultiDrawIndirectCommands(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, uint32_t faceIndex, Light* light, BlendingMode blendingModeFilter) {
+    void CreateShadowCubeMapMultiDrawIndirectCommands(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum& frustum, BlendingMode blendingModeFilter) {
         drawCommands.clear();
-
-        if (!light) return;
-
-        // Get face frustum, bail if invalid
-        Unloved::Frustum* frustum = light->GetFrustumByFaceIndex(faceIndex);
-        if (!frustum) return;
 
         uint32_t drawIndexOffset = static_cast<uint32_t>(g_drawRenderItemIndices.size());
         g_drawRenderItemIndices.reserve(g_drawRenderItemIndices.size() + renderItemIndices.size());
@@ -1298,7 +1290,7 @@ namespace Unloved::RenderDataManager {
                 continue;
             }
 
-            if (frustum->IntersectsAABBFast(renderItem)) {
+            if (frustum.IntersectsAABBFast(renderItem)) {
                 g_drawRenderItemIndices.push_back(renderItemIndex);
             }
         }
@@ -1460,76 +1452,6 @@ namespace Unloved::RenderDataManager {
         }
     }
 
-    // Submissions
-    void CreateGPULights() {
-        g_gpuLights.clear();
-
-        for (Light& light : World::GetLights()) {
-            if (EditorSession::Visibility::ShouldHide(light.GetObjectId())) continue;
-            GPULight& gpuLight = g_gpuLights.emplace_back();
-            gpuLight.colorR = light.GetColor().r;
-            gpuLight.colorG = light.GetColor().g;
-            gpuLight.colorB = light.GetColor().b;
-            gpuLight.posX = light.GetPosition().x;
-            gpuLight.posY = light.GetPosition().y;
-            gpuLight.posZ = light.GetPosition().z;
-            gpuLight.radius = light.GetRadius();
-            gpuLight.strength = light.GetStrength();
-            gpuLight.isDirtyForRaytracing = light.IsDirtyForRaytracing();
-            gpuLight.hiResShadowMapIndex = ShadowMapManager::GetHiResShadowMapIndex(light.GetObjectId());
-            gpuLight.lowResShadowMapIndex = ShadowMapManager::GetLowResShadowMapIndex(light.GetObjectId());
-            gpuLight.worldBoundsMin = glm::vec4(light.GetWorldBoundsMin(), 0.0f);
-            gpuLight.worldBoundsMax = glm::vec4(light.GetWorldBoundsMax(), 0.0f);
-
-            IESProfile* iesProfile = nullptr;
-            switch (light.GetIESProfileType()) {
-                case IESProfileType::LAMP_0: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp0"); break;
-                case IESProfileType::LAMP_1: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp1"); break;
-                case IESProfileType::LAMP_2: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp2"); break;
-                case IESProfileType::LAMP_3: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp3"); break;
-                case IESProfileType::LAMP_4: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp4"); break;
-                case IESProfileType::LAMP_5: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp5"); break;
-                case IESProfileType::LAMP_6: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp6"); break;
-                case IESProfileType::LAMP_7: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp7"); break;
-                case IESProfileType::LAMP_8: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp8"); break;
-                case IESProfileType::LAMP_9: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp9"); break;
-                case IESProfileType::LAMP_10: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp10"); break;
-                case IESProfileType::LAMP_11: iesProfile = Hell::ResourceManager::GetIESProfilePtr("Lamp11"); break;
-                default: break;
-            }
-
-            if (iesProfile) {
-                gpuLight.iesExposure = light.GetIESExposure();
-                gpuLight.iesTextureIndex = iesProfile->GetTextureIndex();
-                gpuLight.iesVScale = iesProfile->GetVScale();
-                gpuLight.iesVBias = iesProfile->GetVBias();
-                gpuLight.iesHScale = iesProfile->GetHScale();
-                gpuLight.iesHBias = iesProfile->GetHBias();
-                gpuLight.iesMaxIntensity = iesProfile->GetMaxIntensity();
-
-                // TODO: move to light init and this WHOLE FUNCTION to Light::CreateGPULight()
-                glm::vec3 forward = light.GetForward();
-                if (glm::dot(forward, forward) < 0.0001f) {
-                    forward = glm::vec3(0.0f, -1.0f, 0.0f); // Default to straight down
-                }
-                else {
-                    forward = glm::normalize(forward);
-                }
-
-                float twist = glm::radians(light.GetTwist());
-                glm::vec3 tempUp = (std::abs(forward.y) > 0.999f) ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
-                glm::vec3 right = glm::normalize(glm::cross(tempUp, forward));
-                glm::vec3 up = glm::cross(forward, right);
-                glm::vec3 finalRight = right * std::cos(twist) + up * std::sin(twist);
-                glm::vec3 finalUp = glm::cross(forward, finalRight);
-
-                gpuLight.forward = forward;
-                gpuLight.right = finalRight;
-                gpuLight.up = finalUp;
-            }
-        }
-    }
-
     void CreateGPUSpotLights() {
         g_gpuSpotLights.clear();
         g_gpuSpotLights.reserve(g_submittedSpotLights.size());
@@ -1578,6 +1500,14 @@ namespace Unloved::RenderDataManager {
     }
 
     // RENDER ITEM SUBMISSIONS
+
+    void SubmitMoonlightDirection(const glm::vec3& direction) {
+        g_rendererData.moonLightDir = glm::vec4(direction, 0.0f);
+    }
+
+    void SubmitTerrainChunk(uint32_t meshId, const glm::vec3& boundsMin, const glm::vec3& boundsMax) {
+        g_terrainChunks.push_back({meshId, AABB(boundsMin, boundsMax)});
+    }
 
     void SubmitSpotLight(const SpotLight& light) {
         if (!light.IsActive()) return;
@@ -1886,7 +1816,6 @@ namespace Unloved::RenderDataManager {
     const std::vector<GlassLightRange>& GetGlassSpotLightRanges()                     { return g_glassSpotLightRanges; }
     const std::vector<uint32_t>& GetGlassSpotLightIndices()                           { return g_glassSpotLightIndices; }
     const std::vector<SpriteSheetRenderItem>& GetSpriteSheetInstanceData()            { return g_spriteSheetInstanceData; }
-    const std::vector<GPULight>& GetGPULights()                                       { return g_gpuLights; }
     const std::vector<GPUSpotLight>& GetGPUSpotLights()                               { return g_gpuSpotLights; }
     const std::vector<glm::mat4>& GetSkinningTransforms()                             { return g_skinningTransforms; }
     const std::vector<glm::mat4>& GetPreviousSkinningTransforms()                     { return g_previousSkinningTransforms; }

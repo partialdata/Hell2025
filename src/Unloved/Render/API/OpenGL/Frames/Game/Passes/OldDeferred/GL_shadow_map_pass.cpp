@@ -4,10 +4,7 @@
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
-#include "Unloved/Objects/Lighting/Light.h"
 #include "Unloved/Systems/ShadowMaps/ShadowMapManager.h"
-#include "Unloved/World/World.h"
-#include "World/LegacyWorld.h"
 
 #include <cstddef>
 #include <algorithm>
@@ -195,8 +192,8 @@ namespace OpenGL::Renderer {
             MultiDrawIndirect(flashLightShadowMapDrawInfo.flashlightShadowMapGeometry[i]);
 
             // Heightfield chunks
-            std::vector<HeightMapChunk>& chunks = LegacyWorld::GetHeightMapChunks();
-            if (!chunks.empty()) {
+            const auto& heightMapMeshIds = flashLightShadowMapDrawInfo.heightMapMeshIds[i];
+            if (!heightMapMeshIds.empty()) {
                 MeshBuffer& heightMapMeshBuffer = Hell::ResourceManager::GetMeshBuffer("HeightMapGeometry");
                 OpenGLMeshBuffer& glHeightMapMeshBuffer = OpenGL::ResourceManager::GetMeshBuffer("HeightMapGeometry");
                 OpenGLFrameBuffer& worldFbo = OpenGL::ResourceManager::GetFrameBuffer("World");
@@ -212,9 +209,8 @@ namespace OpenGL::Renderer {
                 glBindVertexArray(glHeightMapMeshBuffer.GetVAO());
                 glPatchParameteri(GL_PATCH_VERTICES, 3);
 
-                for (uint32_t chunkIndex : flashLightShadowMapDrawInfo.heightMapChunkIndices[i]) {
-                    HeightMapChunk& chunk = chunks[chunkIndex];
-                    Mesh* mesh = heightMapMeshBuffer.GetMeshById(chunk.meshId);
+                for (uint32_t meshId : heightMapMeshIds) {
+                    Mesh* mesh = heightMapMeshBuffer.GetMeshById(meshId);
                     if (!mesh) continue;
 
                     int indexCount = mesh->indexCount;
@@ -388,7 +384,7 @@ namespace OpenGL::Renderer {
         for (const ShadowMapInfo& shadowMapInfo : shadowMapInfoSet) {
             if (shadowMapInfo.shadowMapIndex < 0 || shadowMapInfo.shadowMapIndex >= MAX_SHADOW_MAP_ARRAY_LEVELS || shadowMapInfo.shadowMapIndex >= static_cast<int32_t>(shadowMaps->GetLayerCount())) continue;
 
-            Light* light = Unloved::World::GetLightByObjectId(shadowMapInfo.lightId);
+            const auto* light = Unloved::RenderDataManager::GetPointLightShadowData(shadowMapInfo.lightId);
             if (!light) continue;
 
             const uint32_t shadowMapIndex = static_cast<uint32_t>(shadowMapInfo.shadowMapIndex);
@@ -396,8 +392,8 @@ namespace OpenGL::Renderer {
                 if ((shadowMapInfo.faceMask & uint8_t(1u << faceIndex)) == 0) continue;
                 const uint32_t faceDataIndex = static_cast<uint32_t>(faceData.size());
                 OpenGLPointShadowFaceData& currentFaceData = faceData.emplace_back();
-                currentFaceData.projectionView = light->GetProjectionView(faceIndex);
-                currentFaceData.lightPositionRadius = glm::vec4(light->GetPosition(), light->GetRadius());
+                currentFaceData.projectionView = light->projectionViews[faceIndex];
+                currentFaceData.lightPositionRadius = light->positionRadius;
                 currentFaceData.arrayLayer.x = shadowMapIndex * POINT_SHADOW_FACE_COUNT + faceIndex;
 
                 AppendPointShadowDrawCommands(proceduralCommands, proceduralFaceDataIndices, faceDataIndex, { &drawCommands.procedural[shadowMapIndex][faceIndex] });

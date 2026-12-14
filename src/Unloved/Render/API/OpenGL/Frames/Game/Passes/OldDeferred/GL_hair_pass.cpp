@@ -8,7 +8,6 @@
 #include "Hell/Audio.h"
 namespace Audio = Hell::Audio;
 #include "Unloved/Render/Renderer.h"
-#include "Unloved/World/World.h"
 #include "Unloved/Debug/Debug.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 #include "Hell/Input.h"
@@ -159,7 +158,7 @@ namespace OpenGL::Renderer {
             OpenGL::BindSSBO(SSBO_IDX_SPOT_LIGHTS, "SpotLights");
             OpenGL::BindSSBO(SSBO_IDX_LIGHTING_TILE_LIGHTS, "TileLights");
             OpenGL::BindSSBO(SSBO_IDX_LIGHTING_TILE_SPOT_LIGHTS, "TileSpotLights");
-            OpenGL::SetUniformVec3("u_moonlightDir", Unloved::World::GetMoonlightDirection());
+            OpenGL::SetUniformVec3("u_moonlightDir", glm::vec3(Unloved::RenderDataManager::GetRendererData().moonLightDir));
             glBindTextureUnit(TEX_IDX_SHADOW_MAP_FLASHLIGHT, flashlightShadowMaps->GetDepthTextureHandle());
             glBindTextureUnit(TEX_IDX_SHADOW_MAP_HI_RES, hiResShadowMaps->GetDepthTexture());
             glBindTextureUnit(TEX_IDX_SHADOW_MAP_LOW_RES, lowResShadowMaps->GetDepthTexture());

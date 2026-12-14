@@ -48,6 +48,7 @@
 
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
+#include "World/LegacyWorld.h"
 
 namespace Unloved::World {
 
@@ -118,8 +119,14 @@ void SubmitRenderItems() {
 
     SubmitRagdollPhysicsShapes();
 
+    RenderDataManager::SubmitMoonlightDirection(GetMoonlightDirection());
+
     for (const SpotLight& light : GetSpotLights()) {
         RenderDataManager::SubmitSpotLight(light);
+    }
+
+    for (const HeightMapChunk& chunk : LegacyWorld::GetHeightMapChunks()) {
+        RenderDataManager::SubmitTerrainChunk(chunk.meshId, chunk.aabbMin, chunk.aabbMax);
     }
 
     for (int i = 0; i < Unloved::Session::GetLocalPlayerCount(); i++) {
@@ -152,7 +159,10 @@ void SubmitRenderItems() {
     for (Fence& object : Unloved::World::GetFences())                          RenderDataManager::SubmitRenderItems(object.GetRenderItems());
     for (Jetty& object : Unloved::World::GetJetties())                         RenderDataManager::SubmitRenderItems(object.GetRenderItems());
     for (Ladder& object : Unloved::World::GetLadders())                        RenderDataManager::SubmitRenderItems(object.GetRenderItems());
-    for (Light& object : Unloved::World::GetLights())                          RenderDataManager::SubmitRenderItems(object.GetRenderItems());
+    for (const Light& light : GetLights()) {
+        RenderDataManager::SubmitPointLight(light);
+        RenderDataManager::SubmitRenderItems(light.GetRenderItems());
+    }
     for (Staircase& object : Unloved::World::GetStaircases())                  RenderDataManager::SubmitRenderItems(object.GetRenderItems());
     for (TrimSet& object : Unloved::World::GetTrimSets())                      RenderDataManager::SubmitRenderItems(object.GetRenderItems());
     for (PowerPoleSet& object : Unloved::World::GetPowerPoleSets())            RenderDataManager::SubmitRenderItems(object.GetRenderItems());

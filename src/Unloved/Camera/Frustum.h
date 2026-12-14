@@ -19,8 +19,8 @@ struct Frustum {
 
     void Update(const glm::mat4& projectionView);
     bool IntersectsAABB(const AABB& aabb);
-    bool IntersectsAABBFast(const AABB& aabb);
-    bool IntersectsAABBFast(const RenderItem& renderItem);
+    bool IntersectsAABBFast(const AABB& aabb) const;
+    bool IntersectsAABBFast(const RenderItem& renderItem) const;
     bool IntersectsPoint(const glm::vec3 point);
 
     const glm::vec3& GetBoundsMin() const       { return m_boundsMin; }

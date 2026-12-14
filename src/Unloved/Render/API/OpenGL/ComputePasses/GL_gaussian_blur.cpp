@@ -63,7 +63,8 @@ namespace OpenGL::Renderer {
            glBindImageTexture(0, gaussianFrameBuffer->GetColorAttachmentHandleByName(srcGaussianAtttachmentName.c_str()), 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA16F);
            glBindImageTexture(1, gaussianFrameBuffer->GetColorAttachmentHandleByName(dstGaussianAtttachmentName.c_str()), 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
            OpenGL::DispatchCompute((width + 15) / 16, (height + 15) / 16, 1);
-           glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+           // The next blit reads the vertical pass output as a framebuffer attachment.
+           glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_FRAMEBUFFER_BARRIER_BIT);
 
            BlitRect srcDownscaleRect;
            srcDownscaleRect.x0 = 0;

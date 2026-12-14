@@ -78,9 +78,9 @@ void Player::UpdateCamera(float deltaTime) {
         const glm::vec2 mouse(InputMulti::GetMouseXOffset(m_mouseIndex), InputMulti::GetMouseYOffset(m_mouseIndex));
         const glm::vec2 stick = GetGamepadLookInput();
         constexpr glm::vec2 turnSpeed(3.2f, 2.5f);
-        const glm::vec2 lookDelta = mouse * m_mouseSensitivity + stick * glm::length(stick) * turnSpeed * deltaTime;
-        m_camera.AddPitch(-lookDelta.y);
-        m_camera.AddYaw(lookDelta.x);
+        const glm::vec2 stickDelta = stick * glm::length(stick) * turnSpeed * deltaTime;
+        m_camera.AddPitch(-mouse.y * m_mouseSensitivity - stickDelta.y);
+        m_camera.AddYaw(mouse.x * m_mouseSensitivity - stickDelta.x);
     }
 
     // Height

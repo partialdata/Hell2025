@@ -65,6 +65,8 @@ git checkout adc37f7
 
 ### Usage
 
+In VS Code on Windows, press **Ctrl+Shift+B** to run **Run Hell2025**. The task builds Release x64 with an installed MSVC toolset and launches with a separate asset copy under `Build/Run`.
+
 Run in Release. PhysX runs like shit in Debug.
 
 <br>

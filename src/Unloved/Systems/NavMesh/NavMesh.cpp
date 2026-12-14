@@ -95,11 +95,13 @@ namespace Unloved::NavMeshManager {
         }
         void MarkDynamicDirty() { m_dynamicPathsDirty = true; }
         void DrawTris();
+        uint64_t GetRevision() const { return m_revision; }
         std::vector<glm::vec3> FindPath(const glm::vec3& start, const glm::vec3& dest);
         std::vector<glm::vec3> PullPath(const std::vector<glm::vec3>& path);
 
     private:
         uint64_t m_id = 0;
+        uint64_t m_revision = 0;
         bool m_staticPathsDirty = true;
         bool m_dynamicPathsDirty = true;
         float m_agentRadius = 0.0f;
@@ -183,7 +185,10 @@ namespace Unloved::NavMeshManager {
         if (m_staticPathsDirty) UpdateStaticPaths();
         if (m_dynamicPathsDirty) UpdateDynamicPaths();
 
-        if (m_staticPathsDirty || m_dynamicPathsDirty) UpdateNavMesh();
+        if (m_staticPathsDirty || m_dynamicPathsDirty) {
+            UpdateNavMesh();
+            ++m_revision;
+        }
 
         m_staticPathsDirty = false;
         m_dynamicPathsDirty = false;
@@ -1068,6 +1073,11 @@ namespace Unloved::NavMeshManager {
         const uint64_t id = Unloved::GetNextObjectId(ObjectType::NAV_MESH);
         g_navMeshes.emplace_with_id(id, id, agentRadius);
         return id;
+    }
+
+    uint64_t GetRevision() {
+        const NavMesh* navMesh = GetNavMeshById(g_testNaveMeshID);
+        return navMesh ? navMesh->GetRevision() : 0;
     }
 
     std::vector<glm::vec3> FindPath(const glm::vec3& start, const glm::vec3& dest) {

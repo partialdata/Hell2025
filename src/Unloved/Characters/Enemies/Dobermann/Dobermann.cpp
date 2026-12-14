@@ -121,6 +121,7 @@ namespace Unloved {
 
     void Dobermann::SetPosition(const glm::vec3& position) {
         m_createInfo.position = position;
+        m_pathRefreshRemaining = 0.0f;
 
         Unloved::SkinnedGameObject* skinnedGameObject = GetSkinnedGameObject();
         skinnedGameObject->SetPosition(position);
@@ -149,6 +150,7 @@ namespace Unloved {
     void Dobermann::ResetToInitialState() {
         m_target = glm::vec3(0.0f);
         m_path.clear();
+        m_pathRefreshRemaining = 0.0f;
         m_state = DobermannState::LAY;
         m_forward = m_initalForward;
         m_health = m_initalHealth;
@@ -212,6 +214,7 @@ namespace Unloved {
             if (Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(0)) {
 
                 m_target = player->GetInteractHitPosition();
+                m_pathRefreshRemaining = 0.0f;
 
                 if (m_state == DobermannState::LAY) {
                     m_state = DobermannState::GET_UP_FROM_LAY;
@@ -229,39 +232,47 @@ namespace Unloved {
             PlayAndLoopAnimation(Bible::AnimationSlot::DOBERMANN_LAY, 1.0f);
         }
 
-        // WALK
-        if (m_state == DobermannState::WALK_TO_TARGET) {
-            float speed = 1.0f;
+        if (m_state != DobermannState::WALK_TO_TARGET) return;
 
-            m_path = Unloved::NavMeshManager::FindPath(GetPosition(), m_target);
+        constexpr float pathRefreshInterval = 0.25f;
+        constexpr float waypointTolerance = 0.1f;
+        constexpr float arrivalTolerance = 0.2f;
+        constexpr float speed = 1.0f;
+        constexpr float turnSpeed = 5.5f;
+        const glm::vec3 horizontal(1.0f, 0.0f, 1.0f);
+        const glm::vec3 position = GetPosition();
+        const glm::vec3 positionXZ = position * horizontal;
+        const uint64_t navMeshRevision = NavMeshManager::GetRevision();
 
+        m_pathRefreshRemaining -= deltaTime;
+        const bool nearCorner = m_path.size() > 2 &&
+            glm::distance(positionXZ, m_path[1] * horizontal) < waypointTolerance;
+        if (m_pathRefreshRemaining <= 0.0f || navMeshRevision != m_pathNavMeshRevision || nearCorner) {
+            m_path = NavMeshManager::FindPath(position, m_target);
+            m_pathNavMeshRevision = navMeshRevision;
+            m_pathRefreshRemaining = pathRefreshInterval;
+        }
 
-            if (m_path.size() >= 2) {
+        if (m_path.size() < 2) return;
 
-                // Compute and calculate a new forward vector based on the next path point
-                const glm::vec3 normalizedPosition = GetPosition() * glm::vec3(1.0f, 0.0f, 1.0f);
-                const glm::vec3 normalizedNextPathPosition = m_path[1] * glm::vec3(1.0f, 0.0f, 1.0f);
-                const glm::vec3 normalizedTarget = m_target * glm::vec3(1.0f, 0.0f, 1.0f);
-                glm::vec3 targetForward = glm::normalize(normalizedNextPathPosition - normalizedPosition);
-                float turnSpeed = 5.5f;
-                float alpha = glm::clamp(turnSpeed * deltaTime, 0.0f, 1.0f);
-                m_forward = glm::normalize(m_forward * (1.0f - alpha) + targetForward * alpha);
+        if (glm::distance(positionXZ, m_target * horizontal) < arrivalTolerance) {
+            m_state = DobermannState::SIT_FROM_LAY;
+            PlayAnimation(Bible::AnimationSlot::DOBERMANN_STRETCH_TO_LAY, 1.0f);
+            return;
+        }
 
-                glm::vec3 displacement = m_forward * speed * deltaTime;
+        const glm::vec3 toWaypoint = m_path[1] * horizontal - positionXZ;
+        if (glm::dot(toWaypoint, toWaypoint) == 0.0f) return;
 
-                Hell::Physics::MoveCharacterController(m_characterControllerId, displacement);
+        const glm::vec3 targetForward = glm::normalize(toWaypoint);
+        const float alpha = glm::clamp(turnSpeed * deltaTime, 0.0f, 1.0f);
+        m_forward = glm::normalize(glm::mix(m_forward, targetForward, alpha));
 
-                if (CharacterController* characterController = GetCharacterController()) {
-                    skinnedGameObject->SetPosition(characterController->GetFootPosition());
-                }
+        const glm::vec3 displacement = m_forward * speed * deltaTime;
+        Hell::Physics::MoveCharacterController(m_characterControllerId, displacement);
 
-                // Did you reach the target
-                float distanceToTarget = glm::distance(normalizedPosition, normalizedTarget);
-                if (distanceToTarget < 0.2f) {
-                    m_state = DobermannState::SIT_FROM_LAY;
-                    PlayAnimation(Bible::AnimationSlot::DOBERMANN_STRETCH_TO_LAY, 1.0f);
-                }
-            }
+        if (CharacterController* characterController = GetCharacterController()) {
+            skinnedGameObject->SetPosition(characterController->GetFootPosition());
         }
     }
 

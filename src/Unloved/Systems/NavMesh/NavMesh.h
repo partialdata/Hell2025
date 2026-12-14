@@ -52,5 +52,6 @@ namespace Unloved::NavMeshManager {
     void MarkDynamicDirty();
     void DrawPath(std::vector<glm::vec3>& path, const glm::vec4& color);
 
+    uint64_t GetRevision();
     std::vector<glm::vec3> FindPath(const glm::vec3& start, const glm::vec3& dest);
 }

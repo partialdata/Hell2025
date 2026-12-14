@@ -70,6 +70,8 @@ namespace Unloved {
         float m_initalHealth = 1.0f;
         glm::vec3 m_target = glm::vec3(0.0f);
         std::vector<glm::vec3> m_path;
+        uint64_t m_pathNavMeshRevision = 0;
+        float m_pathRefreshRemaining = 0.0f;
         glm::vec3 m_initalForward = glm::vec3(0.0f, 0.0f, 1.0f);
         glm::vec3 m_forward = glm::vec3(0.0f);
 

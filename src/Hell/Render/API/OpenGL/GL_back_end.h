@@ -15,7 +15,7 @@
 
 namespace OpenGL::BackEnd {
     // Core
-    void Init();
+    bool Init();
 	void BeginFrame();
 
     // Textures

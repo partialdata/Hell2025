@@ -28,27 +28,33 @@ namespace OpenGL::BackEnd {
     void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei /*length*/, const char* message, const void* /*userParam*/);
     void UpdateBindlessTextures();
 
-    void Init() {
-
+    bool Init() {
         Hell::BackEnd::GLFW::MakeContextCurrent();
-
-        // Init glad
-        if (!gladLoadGL((GLADloadfunc)glfwGetProcAddress)) {
-            std::cout << "Failed to initialize GLAD\n";
-            return;
+        if (!glfwGetCurrentContext()) {
+            Logging::Fatal() << "Could not make the OpenGL context current.\n";
+            return false;
         }
-        // Print some shit
-        GLint major, minor;
-        glGetIntegerv(GL_MAJOR_VERSION, &major);
-        glGetIntegerv(GL_MINOR_VERSION, &minor);
+
+        const int version = gladLoadGL(glfwGetProcAddress);
+        if (!version) {
+            Logging::Fatal() << "Failed to load OpenGL functions with GLAD.\n";
+            return false;
+        }
+        const int major = GLAD_VERSION_MAJOR(version);
+        const int minor = GLAD_VERSION_MINOR(version);
+        if (!GLAD_GL_VERSION_4_6) {
+            Logging::Fatal() << "OpenGL 4.6 is required. The driver reported OpenGL " << major << "." << minor << ".\n";
+            return false;
+        }
 
         const GLubyte* renderer = glGetString(GL_RENDERER);
 
         std::cout << "\nGPU: " << renderer << "\n";
         std::cout << "GL version: " << major << "." << minor << "\n\n";
 
-        int flags;
+        if (!OpenGL::Support::CheckSupport()) return false;
 
+        GLint flags = 0;
         glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
 
         if (flags & GL_CONTEXT_FLAG_DEBUG_BIT) {
@@ -64,11 +70,11 @@ namespace OpenGL::BackEnd {
         // Clear screen to black
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // Match Vulkan matrix shit
+        // Use the same clip-space conventions as the Vulkan backend.
         glClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE);
         glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 
-        OpenGL::Support::CheckSupport();
+        return true;
     }
 
     void BeginFrame() {

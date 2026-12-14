@@ -1,4 +1,5 @@
 #include "GLFW.h"
+#include "Hell/Logging.h"
 #include <glad/gl.h>
 #define NOMINMAX
 #include <Windows.h>
@@ -34,8 +35,10 @@ namespace Hell::BackEnd::GLFW {
     //void window_focus_callback(GLFWwindow* window, int focused);
 
     bool Init(API api, WindowedMode windowedMode) {
-        glfwInit();
-        glfwSetErrorCallback([](int error, const char* description) { std::cout << "GLFW Error (" << std::to_string(error) << "): " << description << "\n"; });
+        glfwSetErrorCallback([](int error, const char* description) {
+            Logging::Error() << "GLFW error (" << error << "): " << description << "\n";
+        });
+        if (glfwInit() != GLFW_TRUE) return false;
 
         if (api == API::OPENGL) {
             glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
@@ -53,7 +56,12 @@ namespace Hell::BackEnd::GLFW {
 
         // Resolution and window size
         g_monitor = glfwGetPrimaryMonitor();
-        g_mode = glfwGetVideoMode(g_monitor);
+        g_mode = g_monitor ? glfwGetVideoMode(g_monitor) : nullptr;
+        if (!g_mode) {
+            Logging::Fatal() << "GLFW could not determine the primary display's video mode.\n";
+            Destroy();
+            return false;
+        }
         glfwWindowHint(GLFW_RED_BITS, g_mode->redBits);
         glfwWindowHint(GLFW_GREEN_BITS, g_mode->greenBits);
         glfwWindowHint(GLFW_BLUE_BITS, g_mode->blueBits);
@@ -70,19 +78,23 @@ namespace Hell::BackEnd::GLFW {
             g_currentWindowWidth = g_windowedWidth;
             g_currentWindowHeight = g_windowedHeight;
             g_window = glfwCreateWindow(g_windowedWidth, g_windowedHeight, "Unloved", NULL, NULL);
-            glfwSetWindowPos(g_window, 0, 0);
         }
         else if (windowedMode == WindowedMode::FULLSCREEN) {
             g_currentWindowWidth = g_fullscreenWidth;
             g_currentWindowHeight = g_fullscreenHeight;
             g_window = glfwCreateWindow(g_fullscreenWidth, g_fullscreenHeight, "Unloved", g_monitor, NULL);
         }
-        g_windowedMode = windowedMode;
         if (g_window == NULL) {
-            std::cout << "GLFWIntegration() Failed to create window\n";
-            glfwTerminate();
+            if (api == API::OPENGL) {
+                Logging::Fatal() << "GLFW could not create a window with an OpenGL 4.6 core context.\n";
+            }
+            else {
+                Logging::Fatal() << "GLFW could not create the game window.\n";
+            }
+            Destroy();
             return false;
         }
+        if (g_windowedMode == WindowedMode::WINDOWED) glfwSetWindowPos(g_window, 0, 0);
         glfwSetFramebufferSizeCallback(g_window, framebuffer_size_callback);
         //glfwSetWindowFocusCallback(g_window, window_focus_callback);
 
@@ -132,16 +144,11 @@ namespace Hell::BackEnd::GLFW {
     }
 
     void Destroy() {
-        if (GetWindowedMode() == WindowedMode::FULLSCREEN) {
-            ToggleFullscreen();
-        }
-        glfwDestroyCursor(g_cursorsPtrs[GLFW_ARROW_CURSOR]);
-        glfwDestroyCursor(g_cursorsPtrs[GLFW_IBEAM_CURSOR]);
-        glfwDestroyCursor(g_cursorsPtrs[GLFW_CROSSHAIR_CURSOR]);
-        glfwDestroyCursor(g_cursorsPtrs[GLFW_HAND_CURSOR]);
-        glfwDestroyCursor(g_cursorsPtrs[GLFW_HRESIZE_CURSOR]);
-        glfwDestroyCursor(g_cursorsPtrs[GLFW_VRESIZE_CURSOR]);
         glfwTerminate();
+        g_cursorsPtrs.clear();
+        g_window = nullptr;
+        g_monitor = nullptr;
+        g_mode = nullptr;
     }
 
     void SetWindowedMode(const WindowedMode& windowedMode) {

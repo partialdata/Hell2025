@@ -64,7 +64,10 @@ namespace Hell::BackEnd {
         }
 
         if (GetAPI() == API::OPENGL) {
-            OpenGL::BackEnd::Init();
+            if (!OpenGL::BackEnd::Init()) {
+                GLFW::Destroy();
+                return false;
+            }
         }
         else if (GetAPI() == API::VULKAN) {
             if (!Vulkan::BackEnd::Init()) {

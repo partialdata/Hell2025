@@ -1,6 +1,7 @@
 #pragma once
 #include "ViewportManager.h"
 
+#include "Unloved/Common/Constants.h"
 #include "Unloved/Config/Config.h"
 #include "Unloved/EditorSession/UI/EditorLayout.h"
 #include "Unloved/EditorSession/EditorSession.h"
@@ -17,7 +18,7 @@ namespace Unloved::ViewportManager {
     void Init() {
         g_viewports.clear();
         
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < MAX_VIEWPORT_COUNT; i++) {
             g_viewports.emplace_back(Viewport(i));
             g_viewports[i].SetPerspective(1.0f, Config::GetNearPlane(), Config::GetFarPlane());
         }

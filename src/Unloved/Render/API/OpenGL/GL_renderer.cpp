@@ -8,6 +8,7 @@
 #include "Hell/Render/API/OpenGL/Types/GL_shader.h"
 #include "Hell/Render/API/OpenGL/Types/GL_ssbo.h"
 #include "Hell/Backend/BackEnd.h"
+#include "Unloved/Common/Constants.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Config/Config.h"
 #include "Unloved/Systems/Ocean/Ocean.h"
@@ -163,17 +164,14 @@ namespace OpenGL::Renderer {
         OpenGLShadowCubeMapArray& staticLowResShadowMapArray = OpenGL::ResourceManager::CreateShadowCubeMapArray("StaticLowRes");
         staticLowResShadowMapArray.Init(ShadowMapManager::GetShadowMapLowResMaxCount(), ShadowMapManager::GetShadowMapLowResResolution());
 
-        // Moon light shadow maps
-        float depthMapResolution = SHADOW_MAP_CSM_SIZE;
-        int cascadeCount = int(g_shadowCascadeLevels.size()) + 1;
-        int playerCount = 2;
-        int layerCount = playerCount * cascadeCount;
+        // Reserve a cascade set for every viewport so layout changes can reuse the array.
+        constexpr unsigned int layerCount = MAX_VIEWPORT_COUNT * SHADOW_CASCADE_COUNT;
         uint64_t moonlightCSMId = OpenGL::ResourceManager::CreateShadowMapArray("MoonlightCSM");
         OpenGLShadowMapArray& moonlightCSM = OpenGL::ResourceManager::GetShadowMapArrayById(moonlightCSMId);
         if (moonlightCSM.GetHandle() != 0) {
             moonlightCSM.CleanUp();
         }
-        moonlightCSM.Init(layerCount, depthMapResolution, GL_DEPTH_COMPONENT32F);
+        moonlightCSM.Init(layerCount, SHADOW_MAP_CSM_SIZE, GL_DEPTH_COMPONENT32F);
 
         InitFog();
         InitGrass();

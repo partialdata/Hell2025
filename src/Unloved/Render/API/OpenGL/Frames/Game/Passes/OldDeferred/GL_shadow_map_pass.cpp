@@ -1,7 +1,6 @@
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
 #include "Hell/Render/API/OpenGL/GL_util.h"
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
-#include "Unloved/Session/Session.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/RenderBenchmark.h"
 #include "Unloved/Viewport/ViewportManager.h"
@@ -496,8 +495,6 @@ namespace OpenGL::Renderer {
         OpenGLMeshBuffer& glMeshBufferAssets = OpenGL::ResourceManager::GetMeshBuffer("AssetGeometry");
         OpenGLMeshBuffer& glMeshBufferProcedural = OpenGL::ResourceManager::GetMeshBuffer("Procedural");
 
-        int viewportCount = std::min(4, Unloved::Session::GetLocalPlayerCount());
-
         OpenGLRasterizerState state;
         state.depthMask = true;
         state.depthTestEnabled = true;
@@ -505,18 +502,16 @@ namespace OpenGL::Renderer {
         state.cullfaceEnable = false;
         OpenGL::RasterizerStateManager::ForceRasterizerState(state);
 
-        for (int j = 0; j < viewportCount; j++) {
-            Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(j);
-            if (!player || !player->ViewportIsVisible()) continue;
+        const auto& viewports = Unloved::ViewportManager::GetViewports();
+        for (size_t viewportIndex = 0; viewportIndex < viewports.size(); ++viewportIndex) {
+            if (!viewports[viewportIndex].IsVisible()) continue;
 
-            const ViewportData& viewportData = Unloved::RenderDataManager::GetViewportData()[j];
+            const ViewportData& viewportData = Unloved::RenderDataManager::GetViewportData()[viewportIndex];
 
             OpenGL::BindShader("ShadowMap");
             OpenGL::BindSSBO(SSBO_IDX_SCENE_RENDER_ITEMS, "SceneRenderItems");
             OpenGL::BindSSBO(SSBO_IDX_DRAW_RENDER_ITEM_INDICES, "DrawRenderItemIndices");
             OpenGL::SetUniformBool("u_useDrawRenderItemIndices", false);
-
-            size_t numLayers = SHADOW_CASCADE_COUNT;
 
             shadowMapArray->Bind();
             shadowMapArray->SetViewport();
@@ -524,15 +519,13 @@ namespace OpenGL::Renderer {
             //glEnable(GL_CULL_FACE);
             //glCullFace(GL_FRONT);  // peter panning
 
-            for (size_t i = 0; i < numLayers; ++i) {
-
-                //int textureLayer = i + (viewportCount * j * numLayers);
-                int textureLayer = int(i) + (j * int(numLayers)); // numLayers == SHADOW_CASCADE_COUNT
+            for (unsigned int cascade = 0; cascade < SHADOW_CASCADE_COUNT; ++cascade) {
+                const auto textureLayer = static_cast<unsigned int>(viewportIndex) * SHADOW_CASCADE_COUNT + cascade;
 
                 shadowMapArray->SetTextureLayer(textureLayer);
                 shadowMapArray->ClearDepth();
 
-                const glm::mat4& lightProjectionView = viewportData.csmLightProjectionView[i];
+                const glm::mat4& lightProjectionView = viewportData.csmLightProjectionView[cascade];
 
                 OpenGL::SetUniformMat4("u_projectionView", lightProjectionView);
 
@@ -540,7 +533,7 @@ namespace OpenGL::Renderer {
                 glBindVertexArray(glMeshBufferAssets.GetVAO());
 
                 OpenGL::SetUniformBool("u_useDrawRenderItemIndices", true);
-                MultiDrawIndirect(drawInfoSet.moonLightCascades[j][i]);
+                MultiDrawIndirect(drawInfoSet.moonLightCascades[viewportIndex][cascade]);
 
                 OpenGL::SetUniformBool("u_useDrawRenderItemIndices", false);
                 OpenGL::SetUniformMat4("u_modelMatrix", glm::mat4(1.0f));

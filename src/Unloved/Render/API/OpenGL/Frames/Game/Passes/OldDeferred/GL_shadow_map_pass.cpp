@@ -107,26 +107,32 @@ namespace OpenGL::Renderer {
             return count;
         }
 
-        void AppendPointShadowDrawCommands(std::vector<DrawIndexedIndirectCommand>& destinationCommands, std::vector<uint32_t>& destinationFaceDataIndices, uint32_t faceDataIndex, std::initializer_list<const std::vector<DrawIndexedIndirectCommand>*> sources) {
-            for (const std::vector<DrawIndexedIndirectCommand>* source : sources) {
-                if (!source || source->empty()) continue;
-                for (const DrawIndexedIndirectCommand& command : *source) {
-                    destinationCommands.push_back(command);
-                    destinationFaceDataIndices.push_back(faceDataIndex);
+        using PointShadowDrawListMember = decltype(&PointLightShadowMapDrawCommands::procedural);
+
+        OpenGLPointShadowDrawBatch AppendPointShadowDrawBatch(
+            std::vector<DrawIndexedIndirectCommand>& destinationCommands,
+            std::vector<uint32_t>& destinationFaceDataIndices,
+            const std::vector<OpenGLPointShadowFaceData>& faceData,
+            const PointLightShadowMapDrawCommands& drawCommands,
+            std::initializer_list<PointShadowDrawListMember> sources) {
+            const size_t firstDraw = destinationCommands.size();
+            for (uint32_t faceDataIndex = 0; faceDataIndex < faceData.size(); ++faceDataIndex) {
+                const uint32_t layer = faceData[faceDataIndex].arrayLayer.x;
+                const uint32_t shadowMapIndex = layer / POINT_SHADOW_FACE_COUNT;
+                const uint32_t faceIndex = layer % POINT_SHADOW_FACE_COUNT;
+                for (PointShadowDrawListMember source : sources) {
+                    const auto& commands = (drawCommands.*source)[shadowMapIndex][faceIndex];
+                    if (commands.empty()) continue;
+                    destinationCommands.insert(destinationCommands.end(), commands.begin(), commands.end());
+                    destinationFaceDataIndices.insert(destinationFaceDataIndices.end(), commands.size(), faceDataIndex);
                 }
             }
-        }
 
-        OpenGLPointShadowDrawBatch AppendPointShadowDrawBatch(std::vector<DrawIndexedIndirectCommand>& destinationCommands, std::vector<uint32_t>& destinationFaceDataIndices, const std::vector<DrawIndexedIndirectCommand>& sourceCommands, const std::vector<uint32_t>& sourceFaceDataIndices) {
-            OpenGLPointShadowDrawBatch batch;
-            if (sourceCommands.size() != sourceFaceDataIndices.size()) return batch;
-
-            batch.byteOffset = destinationCommands.size() * sizeof(DrawIndexedIndirectCommand);
-            batch.drawDataOffset = static_cast<uint32_t>(destinationFaceDataIndices.size());
-            batch.count = static_cast<GLsizei>(sourceCommands.size());
-            destinationCommands.insert(destinationCommands.end(), sourceCommands.begin(), sourceCommands.end());
-            destinationFaceDataIndices.insert(destinationFaceDataIndices.end(), sourceFaceDataIndices.begin(), sourceFaceDataIndices.end());
-            return batch;
+            return {
+                firstDraw * sizeof(DrawIndexedIndirectCommand),
+                static_cast<uint32_t>(firstDraw),
+                static_cast<GLsizei>(destinationCommands.size() - firstDraw),
+            };
         }
 
         void DrawPointShadowBatch(const OpenGLPointShadowDrawBatch& batch, const char* timingLabel) {
@@ -356,31 +362,14 @@ namespace OpenGL::Renderer {
         OpenGLRasterizerState alphaShadowState = solidShadowState;
         alphaShadowState.cullfaceEnable = false;
 
-        std::vector<OpenGLPointShadowFaceData> faceData;
-        std::vector<DrawIndexedIndirectCommand> proceduralCommands;
-        std::vector<DrawIndexedIndirectCommand> opaqueAssetCommands;
-        std::vector<DrawIndexedIndirectCommand> opaqueSkinnedCommands;
-        std::vector<DrawIndexedIndirectCommand> alphaTestedAssetCommands;
-        std::vector<DrawIndexedIndirectCommand> alphaTestedSkinnedCommands;
-        std::vector<uint32_t> proceduralFaceDataIndices;
-        std::vector<uint32_t> opaqueAssetFaceDataIndices;
-        std::vector<uint32_t> opaqueSkinnedFaceDataIndices;
-        std::vector<uint32_t> alphaTestedAssetFaceDataIndices;
-        std::vector<uint32_t> alphaTestedSkinnedFaceDataIndices;
-        faceData.reserve(shadowMapInfoSet.size() * POINT_SHADOW_FACE_COUNT);
-
         const size_t drawCommandCount = GetPointShadowDrawCommandCount(drawCommands, shadowMapInfoSet, shadowMaps->GetLayerCount());
-        proceduralCommands.reserve(drawCommandCount / 5);
-        opaqueAssetCommands.reserve(drawCommandCount / 5);
-        opaqueSkinnedCommands.reserve(drawCommandCount / 5);
-        alphaTestedAssetCommands.reserve(drawCommandCount / 5);
-        alphaTestedSkinnedCommands.reserve(drawCommandCount / 5);
-        proceduralFaceDataIndices.reserve(drawCommandCount / 5);
-        opaqueAssetFaceDataIndices.reserve(drawCommandCount / 5);
-        opaqueSkinnedFaceDataIndices.reserve(drawCommandCount / 5);
-        alphaTestedAssetFaceDataIndices.reserve(drawCommandCount / 5);
-        alphaTestedSkinnedFaceDataIndices.reserve(drawCommandCount / 5);
+        if (drawCommandCount == 0) {
+            GetTimer().EndZone(timingLabels.prepare);
+            return;
+        }
 
+        std::vector<OpenGLPointShadowFaceData> faceData;
+        faceData.reserve(shadowMapInfoSet.size() * POINT_SHADOW_FACE_COUNT);
         for (const ShadowMapInfo& shadowMapInfo : shadowMapInfoSet) {
             if (shadowMapInfo.shadowMapIndex < 0 || shadowMapInfo.shadowMapIndex >= MAX_SHADOW_MAP_ARRAY_LEVELS || shadowMapInfo.shadowMapIndex >= static_cast<int32_t>(shadowMaps->GetLayerCount())) continue;
 
@@ -390,21 +379,14 @@ namespace OpenGL::Renderer {
             const uint32_t shadowMapIndex = static_cast<uint32_t>(shadowMapInfo.shadowMapIndex);
             for (uint32_t faceIndex = 0; faceIndex < POINT_SHADOW_FACE_COUNT; faceIndex++) {
                 if (!shadowMapInfo.IncludesFace(faceIndex)) continue;
-                const uint32_t faceDataIndex = static_cast<uint32_t>(faceData.size());
                 OpenGLPointShadowFaceData& currentFaceData = faceData.emplace_back();
                 currentFaceData.projectionView = light->projectionViews[faceIndex];
                 currentFaceData.lightPositionRadius = light->positionRadius;
                 currentFaceData.arrayLayer.x = shadowMapIndex * POINT_SHADOW_FACE_COUNT + faceIndex;
-
-                AppendPointShadowDrawCommands(proceduralCommands, proceduralFaceDataIndices, faceDataIndex, { &drawCommands.procedural[shadowMapIndex][faceIndex] });
-                AppendPointShadowDrawCommands(opaqueAssetCommands, opaqueAssetFaceDataIndices, faceDataIndex, { &drawCommands.assetGeometry[shadowMapIndex][faceIndex], &drawCommands.assetGeometrySkinnedNonDeforming[shadowMapIndex][faceIndex] });
-                AppendPointShadowDrawCommands(opaqueSkinnedCommands, opaqueSkinnedFaceDataIndices, faceDataIndex, { &drawCommands.assetGeometrySkinned[shadowMapIndex][faceIndex] });
-                AppendPointShadowDrawCommands(alphaTestedAssetCommands, alphaTestedAssetFaceDataIndices, faceDataIndex, { &drawCommands.assetGeometryAlphaDiscard[shadowMapIndex][faceIndex], &drawCommands.assetGeometryHair[shadowMapIndex][faceIndex], &drawCommands.assetGeometrySkinnedNonDeformingAlphaDiscard[shadowMapIndex][faceIndex], &drawCommands.assetGeometrySkinnedNonDeformingHair[shadowMapIndex][faceIndex] });
-                AppendPointShadowDrawCommands(alphaTestedSkinnedCommands, alphaTestedSkinnedFaceDataIndices, faceDataIndex, { &drawCommands.assetGeometrySkinnedAlphaDiscard[shadowMapIndex][faceIndex], &drawCommands.assetGeometrySkinnedHair[shadowMapIndex][faceIndex] });
             }
         }
 
-        if (faceData.empty() || drawCommandCount == 0) {
+        if (faceData.empty()) {
             GetTimer().EndZone(timingLabels.prepare);
             return;
         }
@@ -413,11 +395,23 @@ namespace OpenGL::Renderer {
         std::vector<uint32_t> combinedFaceDataIndices;
         combinedCommands.reserve(drawCommandCount);
         combinedFaceDataIndices.reserve(drawCommandCount);
-        const OpenGLPointShadowDrawBatch proceduralBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, proceduralCommands, proceduralFaceDataIndices);
-        const OpenGLPointShadowDrawBatch opaqueAssetBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, opaqueAssetCommands, opaqueAssetFaceDataIndices);
-        const OpenGLPointShadowDrawBatch opaqueSkinnedBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, opaqueSkinnedCommands, opaqueSkinnedFaceDataIndices);
-        const OpenGLPointShadowDrawBatch alphaTestedAssetBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, alphaTestedAssetCommands, alphaTestedAssetFaceDataIndices);
-        const OpenGLPointShadowDrawBatch alphaTestedSkinnedBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, alphaTestedSkinnedCommands, alphaTestedSkinnedFaceDataIndices);
+        using DrawLists = PointLightShadowMapDrawCommands;
+        const auto proceduralBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, faceData, drawCommands, {
+            &DrawLists::procedural,
+        });
+        const auto opaqueAssetBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, faceData, drawCommands, {
+            &DrawLists::assetGeometry, &DrawLists::assetGeometrySkinnedNonDeforming,
+        });
+        const auto opaqueSkinnedBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, faceData, drawCommands, {
+            &DrawLists::assetGeometrySkinned,
+        });
+        const auto alphaTestedAssetBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, faceData, drawCommands, {
+            &DrawLists::assetGeometryAlphaDiscard, &DrawLists::assetGeometryHair,
+            &DrawLists::assetGeometrySkinnedNonDeformingAlphaDiscard, &DrawLists::assetGeometrySkinnedNonDeformingHair,
+        });
+        const auto alphaTestedSkinnedBatch = AppendPointShadowDrawBatch(combinedCommands, combinedFaceDataIndices, faceData, drawCommands, {
+            &DrawLists::assetGeometrySkinnedAlphaDiscard, &DrawLists::assetGeometrySkinnedHair,
+        });
 
         if (combinedCommands.empty()) {
             GetTimer().EndZone(timingLabels.prepare);

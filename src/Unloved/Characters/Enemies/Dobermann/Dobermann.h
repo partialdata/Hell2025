@@ -31,7 +31,7 @@ namespace Unloved {
         void SetPosition(const glm::vec3& position);
         void SetRotation(const glm::vec3& rotation);
 
-	    void TakeDamage(uint32_t damage);
+	    void TakeDamage(uint32_t damage, uint64_t attackerId);
 
         void DebugDraw();
 

@@ -8,6 +8,7 @@
 #include "Unloved/Bible/Bible.h"
 #include "Unloved/Debug/DebugDraw.h"
 #include "Unloved/Systems/Animator/Animator.h"
+#include "Unloved/Systems/Combat/CombatRewards.h"
 #include "Unloved/Systems/NavMesh/NavMesh.h"
 #include "Unloved/Render/Renderer.h"
 #include "World/LegacyWorld.h"
@@ -106,16 +107,18 @@ namespace Unloved {
         m_characterControllerId = 0;
     }
 
-    void Dobermann::TakeDamage(uint32_t damage) {
-        const bool wasAlive = IsAlive();
+    void Dobermann::TakeDamage(uint32_t damage, uint64_t attackerId) {
+        if (IsDead() || damage == 0) return;
+
         m_health -= damage;
 
-        if (wasAlive && IsDead()) {
+        if (IsDead()) {
             if (SkinnedGameObject* skinnedGameObject = GetSkinnedGameObject()) {
                 skinnedGameObject->SetAnimationModeToRagdoll();
             }
 
             Hell::Audio::PlayAudio("Dobermann_Death.wav", 1.0f);
+            CombatRewards::AwardDefeat(attackerId, m_objectId, CombatRewards::DefeatType::Enemy);
         }
     }
 

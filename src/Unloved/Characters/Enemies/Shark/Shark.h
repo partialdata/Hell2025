@@ -108,6 +108,7 @@ namespace Unloved {
         uint64_t m_animatorInstanceId = 0;
         uint64_t m_skinnedGameObjectId = 0;
         uint64_t m_huntedPlayerId = 0;
+        uint64_t m_lethalAttackerId = 0;
         uint32_t m_animationLayerIndex = 0;
 
         int m_health = kSharkHealthMax;

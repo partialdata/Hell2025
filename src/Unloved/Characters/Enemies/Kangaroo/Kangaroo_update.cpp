@@ -61,7 +61,7 @@ namespace Unloved {
 
         // Death check
         if (m_health <= 0) {
-            Kill();
+            Kill(0);
         }
         m_health = glm::clamp(m_health, 0, 9999999);
     }

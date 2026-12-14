@@ -97,6 +97,7 @@ namespace Unloved::Bible {
 
     int GetPlayerKillCashReward();
     int GetPlayerHeadShotCashReward();
+    int GetEnemyKillCashReward();
 
     int GetItemCost(const std::string& name);
     Item GetItemByName(const std::string& name);

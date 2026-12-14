@@ -15,6 +15,7 @@
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Ocean/Ocean.h"
 #include "Unloved/Systems/Animator/Animator.h"
+#include "Unloved/Systems/Combat/CombatRewards.h"
 #include "Unloved/Systems/Shop/ShopCheckout.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Unloved/World/World.h"
@@ -435,11 +436,12 @@ const float Player::GetFov() {
     return m_cameraZoom;
 }
 
-void Player::GiveDamage(int damage, uint64_t enemyId) {
+void Player::GiveDamage(int damage, uint64_t attackerId) {
+    if (!IsAlive() || damage <= 0) return;
+
     m_health -= damage;
     if (m_health <= 0) {
-        m_health = 0;
-        Kill(false);
+        Kill(attackerId);
     }
     else {
         TriggerDamageVignette();
@@ -453,6 +455,11 @@ float Player::DotToClosestToMermaid() {
 
 void Player::GiveCash(int amount) {
     m_cash += amount;
+}
+
+void Player::RecordKill(int cashReward) {
+    ++m_killCount;
+    GiveCash(cashReward);
 }
 
 uint64_t Player::GetFacingMermaidObjectId() const {
@@ -487,11 +494,12 @@ bool Player::IsFacingClosestMermaid() {
     return GetFacingMermaidObjectId() != 0;
 }
 
-void Player::Kill(bool wasHeadShot) {
+void Player::Kill(uint64_t attackerId, bool wasHeadShot) {
     if (m_alive) {
         m_flashlightOn = false;
         m_deathCount++;
         m_alive = false;
+        m_health = 0;
         m_inventory.CloseInventory();
         m_shopInventory.CloseInventory();
 
@@ -503,20 +511,8 @@ void Player::Kill(bool wasHeadShot) {
         DropItems();
         m_cash /= 2;
 
-        // HACK
-        for (int i = 0; i < Unloved::Session::GetLocalPlayerCount(); i++) {
-            if (i != m_viewportIndex) {
-                if (Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i)) {
-                    player->m_killCount++;
-                    if (wasHeadShot) {
-                        player->GiveCash(Bible::GetPlayerHeadShotCashReward());
-                    }
-                    else {
-                        player->GiveCash(Bible::GetPlayerKillCashReward());
-                    }
-                }
-            }
-        }
+        const auto type = wasHeadShot ? CombatRewards::DefeatType::PlayerHeadshot : CombatRewards::DefeatType::Player;
+        CombatRewards::AwardDefeat(attackerId, m_playerId, type);
     }
 }
 

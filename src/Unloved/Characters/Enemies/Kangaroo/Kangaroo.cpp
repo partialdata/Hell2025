@@ -6,6 +6,7 @@
 
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Animator/Animator.h"
+#include "Unloved/Systems/Combat/CombatRewards.h"
 #include "Unloved/Systems/Pathfinding/AStarMap.h"
 
 // get me out of here
@@ -167,7 +168,7 @@ namespace Unloved {
         return skinnedGameObject ? skinnedGameObject->GetRagdoll() : nullptr;
     }
 
-    void Kangaroo::Kill() {
+    void Kangaroo::Kill(uint64_t attackerId) {
         if (m_alive) {
             Audio::PlayAudio("Kangaroo_Death.wav", 1.0f);
 
@@ -181,22 +182,23 @@ namespace Unloved {
             m_animationState = KanagarooAnimationState::RAGDOLL;
             m_movementState = KanagarooMovementState::KANGAROO_DEAD;
             std::cout << "Killed kangaroo\n";
+            CombatRewards::AwardDefeat(attackerId, m_objectId, CombatRewards::DefeatType::Enemy);
         }
     }
 
-    void Kangaroo::GiveDamage(int damage) {
+    void Kangaroo::GiveDamage(int damage, uint64_t attackerId) {
+        if (IsDead() || damage <= 0) return;
+
         m_health -= damage;
         if (m_health <= 0) {
-            Kill();
+            Kill(attackerId);
             return;
         }
 
-        Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(0);
-        glm::vec3 playerPosition = player->GetCameraPosition();
-        GoToTarget(playerPosition);
+        if (Player* player = Session::GetLocalPlayerByViewportIndex(0)) {
+            GoToTarget(player->GetCameraPosition());
+        }
         PlayFleshAudio();
-        return;
-        m_agroState = KanagarooAgroState::ANGRY;
     }
 
     void Kangaroo::CleanUp() {

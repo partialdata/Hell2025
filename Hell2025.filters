@@ -48,6 +48,9 @@
     <ClCompile Include="src\Main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Unloved\Systems\Combat\CombatRewards.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Unloved\Systems\Shop\ShopCheckout.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -156,6 +159,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Unloved\Unloved.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Unloved\Systems\Combat\CombatRewards.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Unloved\Systems\Shop\ShopCheckout.h">

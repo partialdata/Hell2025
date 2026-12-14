@@ -39,8 +39,8 @@ namespace Unloved {
         void Init(uint64_t id, KangarooCreateInfo createInfo, SpawnOffset spawnOffset = SpawnOffset());
         void UpdateMovement(float deltaTime);
         void Update(float deltaTime);
-        void Kill();
-        void GiveDamage(int damage);
+        void Kill(uint64_t attackerId);
+        void GiveDamage(int damage, uint64_t attackerId);
         void CleanUp();
         void Respawn();
         void SetPosition(const glm::vec3& position);

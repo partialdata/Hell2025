@@ -63,8 +63,8 @@ public:
     void Update(float deltaTime);
     void PostWorldUpdate();
     void Respawn();
-    void Kill(bool wasHeadShot);
-    void GiveDamage(int damage, uint64_t enemyId);
+    void Kill(uint64_t attackerId, bool wasHeadShot = false);
+    void GiveDamage(int damage, uint64_t attackerId);
     void EnableControl();
     void DisableControl();
 
@@ -109,6 +109,7 @@ public:
     void EnterShop(uint64_t mermaidObjectId);
     void LeaveShop();
     void GiveCash(int amount);
+    void RecordKill(int cashReward);
 
     // Weapon inventory and selection
     void GiveDefaultLoadout();
@@ -282,6 +283,7 @@ public:
     Unloved::Inventory& GetInventory() { return m_inventory; }
     glm::mat4 GetItemExamineModelMatrix() { return m_inventory.GetItemExamineModelMatrix(); }
     int GetCash() { return m_cash; }
+    int GetKillCount() const { return m_killCount; }
 
     // Weapon queries
     bool HasWeapon(const std::string& weaponName);

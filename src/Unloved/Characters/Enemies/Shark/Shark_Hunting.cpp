@@ -104,7 +104,7 @@ namespace Unloved {
 
                 if (!playerSafe) {
                     m_hasBitPlayer = true;
-                    player->Kill(false);
+                    player->Kill(m_objectId);
 
                     if (Ragdoll* ragdoll = player->GetRagdoll()) {
                         glm::vec3 biteForce = glm::normalize(GetForwardVector() + glm::vec3(0.0f, 0.15f, 0.35f)) * 2.5f;

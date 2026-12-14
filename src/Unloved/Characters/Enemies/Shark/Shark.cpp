@@ -4,6 +4,7 @@
 #include "Hell/Logging.h"
 
 #include "Unloved/Systems/Animator/Animator.h"
+#include "Unloved/Systems/Combat/CombatRewards.h"
 #include "Unloved/World/World.h"
 
 #include <cmath>
@@ -117,7 +118,10 @@ namespace Unloved {
     }
 
     void Shark::GiveDamage(uint64_t playerId, int damageAmount) {
+        if (IsDead() || m_health <= 0 || damageAmount <= 0) return;
+
         m_health -= damageAmount;
+        if (m_health <= 0) m_lethalAttackerId = playerId;
         std::cout << "Shark health: " << m_health << "\n";
         HuntPlayer(playerId);
     }
@@ -144,6 +148,7 @@ namespace Unloved {
         m_movementState = SharkMovementState::FOLLOWING_PATH;
         m_health = kSharkHealthMax;
         m_alive = true;
+        m_lethalAttackerId = 0;
         m_hasBitPlayer = false;
         if (Ragdoll* ragdoll = GetRagdoll()) {
             ragdoll->SetToInitialPose();
@@ -156,10 +161,14 @@ namespace Unloved {
     }
 
     void Shark::Kill() {
+        if (IsDead()) return;
+
         m_health = 0;
         m_alive = false;
         Hell::Audio::PlayAudio("Shark_Death.wav", 1.0f);
         PlayAnimation(Bible::AnimationSlot::SHARK_DEATH, 1.0f);
+        CombatRewards::AwardDefeat(m_lethalAttackerId, m_objectId, CombatRewards::DefeatType::Enemy);
+        m_lethalAttackerId = 0;
     }
 
     void Shark::SetMovementState(SharkMovementState movementState) {

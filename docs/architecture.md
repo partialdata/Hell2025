@@ -24,9 +24,11 @@ Indoor navigation updates before enemy movement reads its routes. Physics sync h
 - [World.cpp](../src/Unloved/World/World.cpp) validates the map, waits for the renderer, then calls the legacy reset. [LegacyWorld.cpp](../src/Legacy/World/LegacyWorld.cpp) clears terrain and map state, resets procedural buffers, clears world objects and flushes pending PhysX removals. The world advances its generation before loading the new scene. House, map and ragdoll test views also use this reset path.
 - Shutdown waits for the renderer, then cleans up systems, the world, the coarse BVH and the renderer. Backend cleanup runs afterward.
 
-## First boundary
+## Gameplay boundaries
 
 [Shop checkout](../src/Unloved/Systems/Shop/ShopCheckout.cpp) owns stock validation, fulfillment and charging. The [player adapter](../src/Unloved/Player/Player.cpp) resolves the open shopkeeper, passes the buyer state, and handles the result through messages, audio, weapon equip and shop UI transitions. Inventory owns item storage, and the mermaid owns the timed effect. Checkout has no dependency on a player, a scene lookup or a render call.
+
+[Combat rewards](../src/Unloved/Systems/Combat/CombatRewards.cpp) resolves the attacker and applies the game mode's cash and kill credit rules. Players and enemies report the attacker ID when they transition to dead. Their health, death animation and ragdoll state stay with the character. The Dobermann, kangaroo and shark pay $100 when defeated by a player in campaign mode.
 
 Use these regression checks when moving work between systems:
 

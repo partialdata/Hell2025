@@ -73,7 +73,7 @@ namespace Unloved {
             animationFrameNumber > 10 &&
             animationFrameNumber < 20 &&
             distanceToPlayer < 4.0f) {
-            player->Kill(false);
+            player->Kill(m_objectId);
         }
     }
 }

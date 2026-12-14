@@ -225,7 +225,7 @@ namespace Unloved::BulletSystem {
 
                 if (hitObjectType == ObjectType::DOBERMANN)          ProcessDobermannHit(objectId, physicsId, bullet, hitPosition);
                 if (hitObjectType == ObjectType::KANGAROO)           ProcessKangarooHit(objectId, physicsId, bullet, hitPosition);
-                if (hitObjectType == ObjectType::PLAYER)             ProcessPlayerHit(objectId, physicsId, bullet, hitPosition); // TODO: redundant, see ProcessSkinnedObjectHit
+                if (hitObjectType == ObjectType::PLAYER)             ProcessPlayerHit(objectId, physicsId, bullet, hitPosition);
                 if (hitObjectType == ObjectType::RAGDOLL_STANDALONE) ProcessStandaloneRagdollHit(objectId, physicsId, bullet, hitPosition);
                 if (hitObjectType == ObjectType::SHARK)              ProcessSharkHit(objectId, physicsId, bullet, hitPosition);
 
@@ -412,7 +412,7 @@ namespace Unloved::BulletSystem {
         if (!dobermann) return;
 
         // Apply damage
-        dobermann->TakeDamage(bullet.GetDamage());
+        dobermann->TakeDamage(bullet.GetDamage(), bullet.GetOwnerObjectId());
 
         // Apply forces if dead
         if (dobermann->IsDead()) {
@@ -430,7 +430,7 @@ namespace Unloved::BulletSystem {
         if (!kangaroo) return;
 
         // Apply damage
-        kangaroo->GiveDamage(bullet.GetDamage());
+        kangaroo->GiveDamage(bullet.GetDamage(), bullet.GetOwnerObjectId());
 
         // Apply forces if dead
         if (kangaroo->IsDead()) {
@@ -446,43 +446,15 @@ namespace Unloved::BulletSystem {
 
 
     void ProcessSkinnedObjectHit(uint64_t objectId, uint64_t physicsId, const Bullet& bullet, const glm::vec3& hitPosition) {
+        const SkinnedGameObject* object = World::GetSkinnedGameObjectByObjectId(objectId);
+        if (!object) return;
 
-        for (int i = 0; i < 4; i++) {
-            Player* player = Session::GetLocalPlayerByViewportIndex(i);
-            if (!player) continue;
+        const uint64_t ownerId = object->GetOwnerObjectId();
+        Player* player = Session::GetPlayerById(ownerId);
+        if (!player || player->GetAnimatedHumanoid().GetBodySkinnedGameObjectId() != objectId) return;
 
-            Ragdoll* ragdoll = player->GetRagdoll();
-            if (!ragdoll) continue;
-
-
-            AnimatedHumanoid& animatedHumanoid = player->GetAnimatedHumanoid();
-
-            if (objectId == animatedHumanoid.GetBodySkinnedGameObjectId()) {
-
-
-                // Head shot
-                if (ragdoll->GetBoneNameByPhysicsId(physicsId) == "head") {
-                    player->Kill(true);
-                }
-                // body shot
-                else {
-                    player->GiveDamage(bullet.GetDamage(), bullet.GetOwnerObjectId());
-                }
-
-                // Apply forces if dead
-                if (player->IsDead()) {
-                    ApplyRagdollImpact(physicsId, bullet, hitPosition, false);
-                }
-
-                GameAudio::TryPlayFleshImpactAudio();
-                BloodSystemOLD::AddBloodVAT(hitPosition, -bullet.GetDirection());
-
-            }
-        }
-
-
+        ProcessPlayerHit(ownerId, physicsId, bullet, hitPosition);
     }
-
 
     void ProcessPlayerHit(uint64_t objectId, uint64_t physicsId, const Bullet& bullet, const glm::vec3& hitPosition) {
         Unloved::Player* player = Unloved::Session::GetPlayerById(objectId);
@@ -492,8 +464,9 @@ namespace Unloved::BulletSystem {
         if (!ragdoll) return;
 
         // Head shot
-        if (ragdoll->GetBoneNameByPhysicsId(physicsId) == "CC_Base_Head") {
-            player->Kill(true);
+        const std::string& boneName = ragdoll->GetBoneNameByPhysicsId(physicsId);
+        if (boneName == "CC_Base_Head" || boneName == "head") {
+            player->Kill(bullet.GetOwnerObjectId(), true);
         }
         // body shot
         else {

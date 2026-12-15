@@ -1208,6 +1208,36 @@
     {
       "Color": [
         1.0,
+        0.82,
+        0.64
+      ],
+      "EditorName": "Porch Light",
+      "Forward": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "IESExposure": 1.0,
+      "IESProfileType": "NONE",
+      "Position": [
+        -0.125,
+        2.35,
+        0.95
+      ],
+      "Radius": 7.5,
+      "Rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "SaveToFile": true,
+      "Strength": 1.25,
+      "Twist": 0.0,
+      "Type": "WALL_LAMP"
+    },
+    {
+      "Color": [
+        1.0,
         0.7799999713897705,
         0.5289999842643738
       ],

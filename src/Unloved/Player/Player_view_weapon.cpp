@@ -16,9 +16,11 @@ namespace Unloved {
 
 void Player::UpdateViewWeapon(float deltaTime) {
     SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject();
-    if (!viewWeapon) return;
+    const WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
+    if (!viewWeapon || !weaponInfo) return;
 
     SkinnedModel* skinnedModel = viewWeapon->GetSkinnedModel();
+    if (!skinnedModel) return;
 
     glm::mat4 dmMaster = glm::mat4(1);
     glm::mat4 cameraMatrix = glm::mat4(1);
@@ -46,7 +48,7 @@ void Player::UpdateViewWeapon(float deltaTime) {
     float movementX = xOffset * SWAY_AMOUNT;
     float movementY = -yOffset * SWAY_AMOUNT;
 
-    if (GetCurrentWeaponInfo()->weapon == Bible::Weapon::AKS74U) {
+    if (weaponInfo->weapon == Bible::Weapon::AKS74U) {
         xMax = 10.0f;
     }
 
@@ -76,14 +78,14 @@ void Player::UpdateViewWeapon(float deltaTime) {
 
     // NEW_RIG_FILE
     // HACK because the old weapons are fucked for scale
-    if (GetCurrentWeaponInfo()->weapon == Bible::Weapon::KNIFE ||
-        GetCurrentWeaponInfo()->weapon == Bible::Weapon::TOKAREV ||
-        GetCurrentWeaponInfo()->weapon == Bible::Weapon::GLOCK ||
-        GetCurrentWeaponInfo()->weapon == Bible::Weapon::GOLDEN_GLOCK ||
-        GetCurrentWeaponInfo()->weapon == Bible::Weapon::SPAS ||
-        GetCurrentWeaponInfo()->weapon == Bible::Weapon::P90 ||
-        GetCurrentWeaponInfo()->weapon == Bible::Weapon::REMINGTON_870 ||
-        GetCurrentWeaponInfo()->weapon == Bible::Weapon::AKS74U
+    if (weaponInfo->weapon == Bible::Weapon::KNIFE ||
+        weaponInfo->weapon == Bible::Weapon::TOKAREV ||
+        weaponInfo->weapon == Bible::Weapon::GLOCK ||
+        weaponInfo->weapon == Bible::Weapon::GOLDEN_GLOCK ||
+        weaponInfo->weapon == Bible::Weapon::SPAS ||
+        weaponInfo->weapon == Bible::Weapon::P90 ||
+        weaponInfo->weapon == Bible::Weapon::REMINGTON_870 ||
+        weaponInfo->weapon == Bible::Weapon::AKS74U
         ) {
         weaponScale *= 100.0;
     }
@@ -155,11 +157,8 @@ void Player::UpdateViewWeaponVisibility() {
 	SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject();
 	if (!viewWeapon) return;
 
-	bool shouldRenderViewWeapon = true;
-
-	if (InventoryIsOpen() && GetInvetoryState() == InventoryState::EXAMINE_ITEM) shouldRenderViewWeapon = false;
-	if (InventoryIsOpen() && GetInvetoryState() == InventoryState::EXAMINE_ITEM) shouldRenderViewWeapon = false;
-	if (IsInShop())                                                              shouldRenderViewWeapon = false;
+	const bool shouldRenderViewWeapon = m_weaponEquipment.GetSelectedWeapon() != Bible::Weapon::UNDEFINED &&
+	                                    GetInvetoryState() != InventoryState::EXAMINE_ITEM && !IsInShop();
 
 	if (shouldRenderViewWeapon) {
 		viewWeapon->EnableRendering();
@@ -171,6 +170,8 @@ void Player::UpdateViewWeaponVisibility() {
 
 
 void Player::SubmitP90MagsRenderItems() {
+    if (m_weaponEquipment.GetSelectedWeapon() != Bible::Weapon::P90) return;
+
 	SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject();
 	if (!viewWeapon) return;
 

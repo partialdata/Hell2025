@@ -2,20 +2,12 @@
 
 #include "Unloved/Render/RenderDataManager.h"
 
-#include <iostream> // TODO: cleanup logging
-
 namespace Unloved {
 
 void Player::UpdateSpriteSheets(float deltaTime) {
     // Muzzle flash
-    if (ViewportIsVisible() && GetCurrentWeaponType() != WeaponType::MELEE) {
-        SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject();
-        WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
-        if (!weaponInfo) {
-            std::cout << "Player::UpdateSpriteSheets(float deltaTime) failed: weaponInfo was nullptr!\n";
-            return;
-        }
-
+    const WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
+    if (ViewportIsVisible() && weaponInfo && weaponInfo->type != WeaponType::MELEE) {
         m_muzzleFlash.SetPosition(m_muzzleFlashSpawnPosition);
         m_muzzleFlash.Update(deltaTime);
 

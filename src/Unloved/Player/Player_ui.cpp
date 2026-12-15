@@ -133,7 +133,8 @@ void Player::UpdateUI(float deltaTime) {
         UIBackEnd::BlitTexture(crosshairTexture, glm::ivec2(centerX, centerY), Alignment::CENTERED, WHITE, glm::ivec2(128, 128));
 
         // Ammo
-        if (GetCurrentWeaponType() != WeaponType::MELEE) {
+        const WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
+        if (weaponInfo && weaponInfo->type != WeaponType::MELEE) {
             float scale = 1.3f;
             float smallScale = scale * 0.8f;
 
@@ -155,8 +156,7 @@ void Player::UpdateUI(float deltaTime) {
 
             // SPAS AUTO
             WeaponState* weaponState = GetCurrentWeaponState();
-            WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
-            if (weaponInfo->hasAutoSwitch) {
+            if (weaponState && weaponInfo->hasAutoSwitch) {
                 Texture* texture = Hell::ResourceManager::GetTextureByName("Weapon_Auto");
                 if (GetCurrentWeaponType() == WeaponType::SHOTGUN && texture) {
                     int modifierPadding = 29;

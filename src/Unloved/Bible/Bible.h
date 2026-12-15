@@ -57,7 +57,7 @@ namespace Unloved::Bible {
     void ConfigureTestModel3(uint64_t id, MeshNodes* meshNodes);
     void ConfigureTestModel4(uint64_t id, MeshNodes* meshNodes);
 
-    void ConfigureSkinnedModel(SkinnedGameObject& object, SkinnedModelPreset preset);
+    bool ConfigureSkinnedModel(SkinnedGameObject& object, SkinnedModelPreset preset);
     const std::vector<std::string>& GetSkinnedModelPresetNames();
 
     // Generic Objects

@@ -647,6 +647,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Player\Player_ui.cpp" />
     <ClCompile Include="src\Unloved\Player\Player_view_weapon.cpp" />
     <ClCompile Include="src\Unloved\Player\Player_weapon_logic.cpp" />
+    <ClCompile Include="src\Unloved\Player\Player_equipment.cpp" />
     <ClCompile Include="src\Unloved\Render\RenderDataManager.cpp" />
     <ClCompile Include="src\Unloved\Render\RenderBenchmark.cpp" />
     <ClCompile Include="src\Unloved\Render\RenderDataManager_point_lights.cpp" />
@@ -1093,6 +1094,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Objects\Lighting\SpotLight.h" />
     <ClInclude Include="src\Unloved\Objects\Renderables\SpriteSheetObject.h" />
     <ClInclude Include="src\Unloved\Weapons\WeaponCommon.h" />
+    <ClInclude Include="src\Unloved\Weapons\WeaponEquipment.h" />
     <ClInclude Include="src\Hell\Input\Gamepad.h" />
     <ClInclude Include="src\Hell\Input\InputMulti.h" />
     <ClInclude Include="src\Unloved\Player\Player.h" />

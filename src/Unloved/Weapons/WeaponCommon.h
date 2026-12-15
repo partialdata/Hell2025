@@ -129,6 +129,7 @@ struct AmmoInfo {
 };
 
 struct WeaponState {
+    Bible::Weapon weapon = Bible::Weapon::UNDEFINED;
     bool has = false;
     bool requiresSlideOffset = false;
     bool shotgunAwaitingFirstShellReload = false;

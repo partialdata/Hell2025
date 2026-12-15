@@ -66,9 +66,10 @@ struct Inventory {
     void GiveWeapon(const std::string& name);
 
     AmmoState* GetAmmoState(Bible::Ammo ammo);
+    WeaponState* GetWeaponState(Bible::Weapon weapon);
     WeaponState* GetWeaponStateByName(const std::string& name);
 
-    std::vector<WeaponState>& GetWeaponStates()     { return m_weaponStates; }
+    const std::vector<WeaponState>& GetWeaponStates() const { return m_weaponStates; }
 
     const std::string& GetDebugText()               { return m_debugText; }
     const int GetGridCountX()                       { return m_gridCountX; }

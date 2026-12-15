@@ -108,6 +108,7 @@ void Inventory::ClearInventory() {
     for (const std::string& name : Bible::GetWeaponNameList()) {
         WeaponState& state = m_weaponStates.emplace_back();
         state.name = name;
+        if (const WeaponInfo* info = Bible::GetWeaponInfoByName(name)) state.weapon = info->weapon;
         state.has = false;
         state.ammoInMag = 0;
     }
@@ -393,6 +394,13 @@ void Inventory::GiveWeapon(const std::string& name) {
     }
 
     Logging::Warning() << "Inventory::GiveWeapon(..) failed: '" << name << "' not found in g_weaponStates";
+}
+
+WeaponState* Inventory::GetWeaponState(Bible::Weapon weapon) {
+    for (WeaponState& state : m_weaponStates) {
+        if (state.weapon == weapon) return &state;
+    }
+    return nullptr;
 }
 
 WeaponState* Inventory::GetWeaponStateByName(const std::string& name) {

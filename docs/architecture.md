@@ -30,6 +30,17 @@ Indoor navigation updates before enemy movement reads its routes. Physics sync h
 
 [Combat rewards](../src/Unloved/Systems/Combat/CombatRewards.cpp) resolves the attacker and applies the game mode's cash and kill credit rules. Players and enemies report the attacker ID when they transition to dead. Their health, death animation and ragdoll state stay with the character. The Dobermann, kangaroo and shark pay $100 when defeated by a player in campaign mode.
 
+## Architecture cleanup order
+
+1. **Weapon equipment.** Keep the equipped weapon ID in [WeaponEquipment](../src/Unloved/Weapons/WeaponEquipment.h). Inventory owns weapons and ammo. The [player equip path](../src/Unloved/Player/Player_equipment.cpp) checks ownership, configures the view model, and tells the world model which weapon to show. Cycle, purchase, discard, and respawn all use that path.
+2. **Inventory and shop UI.** Keep grid placement, item ownership, and ammo in inventory. Move menu selection, examine state, and drawing into the UI. Keep using the existing checkout rules.
+3. **Render frame preparation.** Submit camera and viewport data from the game and editor. Build draw commands from those inputs using the same boundary already used for lights and skinned poses.
+4. **Scene lifecycle and terrain.** Move scene reset into World and heightmap ownership into terrain. Preserve the renderer wait, cleanup, physics removal, and generation order while migrating the legacy calls.
+5. **Player input.** Resolve keyboard, mouse, and gamepad into per-player actions. Preserve mouse delta and stick rate semantics, and keep device handling in the input layer.
+6. **Combat and hit feedback.** Keep traces in the bullet system, health and death on characters, and credit in combat rewards. Pass a hit result to both damage and feedback so effects can evolve independently.
+
+Use composition for stateful pieces, plain structs for data exchanged across boundaries, and functions for calculations and rules. Keep frame order explicit so ownership changes are easy to verify.
+
 ## Animated render submission
 
 [World render submission](../src/Unloved/World/World_render_submit.cpp) resolves visibility and selection, submits the current and previous poses, then advances pose history on each skinned object. [RenderDataManager](../src/Unloved/Render/RenderDataManager.cpp) builds skinning jobs from those poses and uses submitted bounds for point-light shadow culling. It clears the bounds at the start of each frame.
@@ -55,7 +66,7 @@ Use these regression checks when moving work between systems:
 
 ## Deferred fixes
 
-- Give the AKS-74U a third-person weapon preset and compatible rifle animations for the player body. Verify that the shadow silhouette and the weapon visible to other players match the equipped model, including when switching back to a pistol. Follow up on other weapons without third-person presets.
+- Add dedicated third-person action animations for weapons that use the shared wrist attachment. Verify that aim, firing, and reload poses match the equipped weapon's world mesh and shadow.
 
 ## OpenGL render benchmark
 

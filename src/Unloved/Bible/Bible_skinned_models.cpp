@@ -12,10 +12,10 @@ namespace Unloved::Bible {
             return prefix + (index < 10 ? "0" : "") + std::to_string(index);
         }
 
-        void ConfigureCharacterGlock(SkinnedGameObject& object, bool golden) {
+        bool ConfigureCharacterGlock(SkinnedGameObject& object, bool golden) {
             const std::string glockMaterial = golden ? "GlockGold" : "Glock";
 
-            object.SetSkinnedModel("CharacterGlock");
+            if (!object.SetSkinnedModel("CharacterGlock")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("GlockBarrel", glockMaterial);
@@ -30,18 +30,24 @@ namespace Unloved::Bible {
             meshNodes.SetBlendingModeByMeshName("LeupoldRedDot", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("LeupoldRedDotGlass", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("Supressor", BlendingMode::DO_NOT_RENDER);
+
+            return true;
         }
 
-        void ConfigureDobermann(SkinnedGameObject& object) {
-            object.SetSkinnedModel("Dobermann");
+        bool ConfigureDobermann(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("Dobermann")) return false;
+
+            return true;
         }
 
-        void ConfigureKangaroo(SkinnedGameObject& object) {
-            object.SetSkinnedModel("Kangaroo");
+        bool ConfigureKangaroo(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("Kangaroo")) return false;
+
+            return true;
         }
 
-        void ConfigureRatKing(SkinnedGameObject& object) {
-            object.SetSkinnedModel("RatKing");
+        bool ConfigureRatKing(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("RatKing")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("CC_Base_Body", "RatKingHead");
@@ -80,21 +86,27 @@ namespace Unloved::Bible {
             meshNodes.SetMeshMaterialByMeshName("Side_swept_L2", "RatKingScalp", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetMeshMaterialByMeshName("Boxers", "BoxersBlack");
             meshNodes.SetMeshMaterialByMeshName("Slim_Jeans", "Jeans");
+
+            return true;
         }
 
-        void ConfigureSnake(SkinnedGameObject& object) {
-            object.SetSkinnedModel("Snake");
+        bool ConfigureSnake(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("Snake")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetAllMeshMaterials("Snake");
+
+            return true;
         }
 
-        void ConfigureShark(SkinnedGameObject& object) {
-            object.SetSkinnedModel("Shark");
+        bool ConfigureShark(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("Shark")) return false;
+
+            return true;
         }
 
-        void ConfigureTrapKing(SkinnedGameObject& object) {
-            object.SetSkinnedModel("TrapKing");
+        bool ConfigureTrapKing(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("TrapKing")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("Body", "TrapKingBodyHead");
@@ -124,14 +136,18 @@ namespace Unloved::Bible {
             meshNodes.SetBlendingModeByMeshName("TearLine2", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetMeshMaterialByMeshName("Pants", "TrapKingPants");
             meshNodes.SetMeshMaterialByMeshName("Boxers", "TrapKingBoxes");
+
+            return true;
         }
 
-        void ConfigureUnisexGuy(SkinnedGameObject& object) {
-            object.SetSkinnedModel("UniSexGuyScaled");
+        bool ConfigureUnisexGuy(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("UniSexGuyScaled")) return false;
+
+            return true;
         }
 
-        void ConfigureViewWeaponAKS74U(SkinnedGameObject& object) {
-            object.SetSkinnedModel("AKS74U");
+        bool ConfigureViewWeaponAKS74U(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("AKS74U")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("ArmsMale", "ArmsMale");
@@ -157,12 +173,14 @@ namespace Unloved::Bible {
             meshNodes.SetBlendingModeByMeshName("AKS74U_ScopeMain", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("AKS74U_ScopeMain2", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("AKS74U_ScopeSupport", BlendingMode::DO_NOT_RENDER);
+
+            return true;
         }
 
-        void ConfigureViewWeaponGlock(SkinnedGameObject& object, bool golden) {
+        bool ConfigureViewWeaponGlock(SkinnedGameObject& object, bool golden) {
             const char* glockMaterial = golden ? "GlockGold" : "Glock";
 
-            object.SetSkinnedModel("Glock");
+            if (!object.SetSkinnedModel("Glock")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("GlockBarrel", glockMaterial);
@@ -181,20 +199,24 @@ namespace Unloved::Bible {
             meshNodes.SetBlendingModeByMeshName("LeupoldRedDot", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("LeupoldRedDotGlass", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("Supressor", BlendingMode::DO_NOT_RENDER);
+
+            return true;
         }
 
-        void ConfigureViewWeaponKnife(SkinnedGameObject& object) {
-            object.SetSkinnedModel("Knife");
+        bool ConfigureViewWeaponKnife(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("Knife")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("Knife", "Knife");
             meshNodes.SetMeshMaterialByMeshName("ArmsMale", "ArmsMale");
             meshNodes.SetMeshMaterialByMeshName("ArmsFemale", "FemaleArms");
             meshNodes.SetBlendingModeByMeshName("ArmsFemale", BlendingMode::DO_NOT_RENDER);
+
+            return true;
         }
 
-        void ConfigureViewWeaponP90(SkinnedGameObject& object) {
-            object.SetSkinnedModel("P90");
+        bool ConfigureViewWeaponP90(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("P90")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("ArmsMale", "ArmsMale");
@@ -222,10 +244,12 @@ namespace Unloved::Bible {
                 meshNodes.SetBlendingModeByMeshName(bulletName, BlendingMode::DO_NOT_RENDER);
                 meshNodes.SetBlendingModeByMeshName(GetIndexedMeshName("BulletB_", i), BlendingMode::DO_NOT_RENDER);
             }
+
+            return true;
         }
 
-        void ConfigureViewWeaponRemington870(SkinnedGameObject& object) {
-            object.SetSkinnedModel("Remington870");
+        bool ConfigureViewWeaponRemington870(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("Remington870")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("ArmsMale", "ArmsMale");
@@ -239,10 +263,12 @@ namespace Unloved::Bible {
             meshNodes.SetMeshMaterialByMeshName("Shotgun_Pumpslide", "Shotgun");
             meshNodes.SetMeshMaterialByMeshName("Shotgun_Trigger", "Shotgun");
             meshNodes.SetBlendingModeByMeshName("ArmsFemale", BlendingMode::DO_NOT_RENDER);
+
+            return true;
         }
 
-        void ConfigureViewWeaponSPAS(SkinnedGameObject& object) {
-            object.SetSkinnedModel("SPAS");
+        bool ConfigureViewWeaponSPAS(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("SPAS")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("ArmsMale", "ArmsMale");
@@ -262,10 +288,12 @@ namespace Unloved::Bible {
             meshNodes.SetMeshMaterialByMeshName("SPAS12_Strock_Release", "SPAS2_Moving");
             meshNodes.SetMeshMaterialByMeshName("SPAS12_Trigger", "SPAS2_Moving");
             meshNodes.SetBlendingModeByMeshName("ArmsFemale", BlendingMode::DO_NOT_RENDER);
+
+            return true;
         }
 
-        void ConfigureViewWeaponTokarev(SkinnedGameObject& object) {
-            object.SetSkinnedModel("Tokarev");
+        bool ConfigureViewWeaponTokarev(SkinnedGameObject& object) {
+            if (!object.SetSkinnedModel("Tokarev")) return false;
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
             meshNodes.SetMeshMaterialByMeshName("ArmsMale", "ArmsMale");
@@ -282,10 +310,12 @@ namespace Unloved::Bible {
             meshNodes.SetMeshMaterialByMeshName("TokarevGripWood", "TokarevGrip");
             meshNodes.SetBlendingModeByMeshName("ArmsFemale", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("TokarevGripWood", BlendingMode::DO_NOT_RENDER);
+
+            return true;
         }
     }
 
-    void ConfigureSkinnedModel(SkinnedGameObject& object, SkinnedModelPreset preset) {
+    bool ConfigureSkinnedModel(SkinnedGameObject& object, SkinnedModelPreset preset) {
         switch (preset) {
             case SkinnedModelPreset::CHARACTER_GLOCK:           return ConfigureCharacterGlock(object, false);
             case SkinnedModelPreset::CHARACTER_GOLDEN_GLOCK:    return ConfigureCharacterGlock(object, true);
@@ -304,7 +334,7 @@ namespace Unloved::Bible {
             case SkinnedModelPreset::VIEW_WEAPON_REMINGTON_870: return ConfigureViewWeaponRemington870(object);
             case SkinnedModelPreset::VIEW_WEAPON_SPAS:          return ConfigureViewWeaponSPAS(object);
             case SkinnedModelPreset::VIEW_WEAPON_TOKAREV:       return ConfigureViewWeaponTokarev(object);
-            default: Logging::Error() << "Bible::ConfigureSkinnedModel(..) received unsupported preset '" << Hell::Enum::ToString(preset) << "'\n"; return;
+            default: Logging::Error() << "Bible::ConfigureSkinnedModel(..) received unsupported preset '" << Hell::Enum::ToString(preset) << "'\n"; return false;
         }
     }
 

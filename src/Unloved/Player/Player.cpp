@@ -97,6 +97,7 @@ void Player::CleanUp() {
     m_viewWeaponAnimatorInstanceId = 0;
     m_viewWeaponAnimationLayerIndex = 0;
     m_viewWeaponSkinnedGameObjectId = 0;
+    m_weaponEquipment.SetSelectedWeapon(Bible::Weapon::UNDEFINED);
     m_flashlightSpotLightId = 0;
     m_pianoId = 0;
     m_shopMermaidObjectId = 0;
@@ -133,6 +134,7 @@ void Player::LeaveShop() {
     m_isInShop = false;
     m_inventory.CloseInventory();
     m_shopInventory.CloseInventory();
+    UpdateViewWeaponVisibility();
 }
 
 static float WrapPi(float a) {
@@ -197,6 +199,17 @@ void Player::DiscardItem(const std::string& itemName) {
 	createInfo.respawn = false;
 
 	Unloved::World::AddPickUp(createInfo);
+
+    if (itemInfo->GetType() == ItemType::WEAPON) {
+        if (WeaponState* state = m_inventory.GetWeaponStateByName(itemName)) {
+            state->has = false;
+            if (!SwitchWeapon("Knife", WeaponAction::DRAW_BEGIN) &&
+                m_weaponEquipment.GetSelectedWeapon() == state->weapon) {
+                ClearWeaponSelection();
+                NextWeapon();
+            }
+        }
+    }
 }
 
 float Player::GetPeepShowTimeRemaining() const {
@@ -251,6 +264,7 @@ bool Player::PurchaseItem(const std::string& itemName) {
 }
 
 void Player::Respawn() {
+    ClearWeaponSelection();
     m_inventory.Init();
     m_shopInventory.Init();
     m_health = 100;
@@ -261,7 +275,6 @@ void Player::Respawn() {
     m_flashlightOn = false;
     m_awaitingSpawn = false;
 
-    m_animatedHumanoid.EnableWeaponRendering();
     m_animatedHumanoid.SetBodyAnimationModeToAnimated();
 
     // Get random spawn point
@@ -294,6 +307,7 @@ void Player::Respawn() {
 
     GiveDefaultLoadout();
     SwitchWeapon("Glock", WeaponAction::DRAW_BEGIN);
+    m_animatedHumanoid.EnableWeaponRendering();
 
     m_camera.Update();
     m_flashlightDirection = m_camera.GetForward();

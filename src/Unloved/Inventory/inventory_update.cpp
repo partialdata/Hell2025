@@ -88,18 +88,6 @@ void Inventory::UpdateItemViewScreen(float deltaTime) {
 					player->LeaveShop();
 					Audio::PlayAudio("DiscardItem.wav", 1.50f);
 
-					// If the item is a weapon, switch to knife, and remove it from your weapon states.
-                    if (itemInfo->GetType() == ItemType::WEAPON) {
-                        player->SwitchWeapon("Knife", WeaponAction::DRAW_BEGIN);
-
-                        // TODO: wrap in a reliable function
-                        for (WeaponState& weaponState : m_weaponStates) {
-                            if (weaponState.name == itemInfo->GetName()) {
-                                weaponState.has = false;
-                                break;
-                            }
-                        }
-                    }
 				}
 				else {
 					Logging::Debug() << "Player " << player->GetViewportIndex() << " tried to use '" << GetSelectedItemName() << "' but cannot\n";

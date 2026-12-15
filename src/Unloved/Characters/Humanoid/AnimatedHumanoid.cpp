@@ -238,7 +238,7 @@ bool AnimatedHumanoid::SetRiggedWeapon(const WeaponInfo& weaponInfo) {
     if (!firstWeapon && !oldWeaponSkinnedModel) return false;
 
     const std::string oldWeaponSkinnedModelName = oldWeaponSkinnedModel ? oldWeaponSkinnedModel->GetName() : UNDEFINED_STRING;
-    Bible::ConfigureSkinnedModel(*weaponSkinnedGameObject, weaponInfo.characterSkinnedModelPreset);
+    if (!Bible::ConfigureSkinnedModel(*weaponSkinnedGameObject, weaponInfo.characterSkinnedModelPreset)) return false;
 
     SkinnedModel* weaponSkinnedModel = weaponSkinnedGameObject->GetSkinnedModel();
     if (!weaponSkinnedModel) return false;
@@ -280,7 +280,7 @@ bool AnimatedHumanoid::SetHandAttachedWeapon(const WeaponInfo& weaponInfo) {
     }
 
     m_handAttachedWeapon = Bible::Weapon::UNDEFINED;
-    Bible::ConfigureSkinnedModel(*weapon, weaponInfo.viewSkinnedModelPreset);
+    if (!Bible::ConfigureSkinnedModel(*weapon, weaponInfo.viewSkinnedModelPreset)) return false;
     weapon->SetBlendingModeByMeshName("ArmsMale", BlendingMode::DO_NOT_RENDER);
     if (weaponInfo.weapon == Bible::Weapon::P90) {
         weapon->SetBlendingModeByMeshName("P90_Magazine", BlendingMode::DEFAULT);

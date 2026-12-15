@@ -42,8 +42,7 @@ void Player::UpdateWeaponLogic(float deltaTime) {
     WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
     WeaponState* weaponState = GetCurrentWeaponState();
 
-    if (!viewWeapon) return;
-    if (!weaponInfo) return;
+    if (!viewWeapon || !weaponInfo || !weaponState) return;
 
     switch (GetCurrentWeaponType()) {
         case WeaponType::MELEE:     UpdateMeleeLogic(deltaTime);        break;
@@ -181,91 +180,6 @@ void Player::GiveDefaultLoadout() {
 
 }
 
-void Player::NextWeapon() {
-    std::vector<WeaponState>& weaponStates = m_inventory.GetWeaponStates();
-
-    m_currentWeaponIndex++;
-    if (m_currentWeaponIndex == weaponStates.size()) {
-        m_currentWeaponIndex = 0;
-    }
-    while (!weaponStates[m_currentWeaponIndex].has) {
-        m_currentWeaponIndex++;
-        if (m_currentWeaponIndex == weaponStates.size()) {
-            m_currentWeaponIndex = 0;
-        }
-    }
-    SwitchWeapon(weaponStates[m_currentWeaponIndex].name, DRAW_BEGIN);
-
-    // Handle me better
-    if (weaponStates[m_currentWeaponIndex].name == "Glock") {
-        std::vector<MeshNodeCreateInfo> meshNodeCreateInfoSet;
-        m_redDot.Init(m_playerId, "RedDot", meshNodeCreateInfoSet);
-        m_redDot.DisableMarkingStaticSceneBvhAsDirty();
-        m_redDot.DisableCSMShadows();
-        m_redDot.DisablePointLightShadows();
-
-        m_supressor.Init(m_playerId, "Suppressor", meshNodeCreateInfoSet);
-        m_supressor.DisableMarkingStaticSceneBvhAsDirty();
-        m_supressor.DisableCSMShadows();
-        m_supressor.DisablePointLightShadows();
-    }
-    else {
-        m_redDot.CleanUp();
-        m_supressor.CleanUp();
-    }
-
-
-    Bible::ConfigureP90MagazineMeshNodes(m_playerId, &m_p90MagMeshNodes);
-}
-
-const std::string& Player::GetViewWeaponModelName() {
-    SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject();
-    if (viewWeapon && viewWeapon->GetSkinnedModel()) return viewWeapon->GetSkinnedModel()->GetName();
-
-    static std::string invalid = UNDEFINED_STRING;
-    return invalid;
-}
-
-void Player::SwitchWeapon(const std::string& name, WeaponAction weaponAction) {
-    std::vector<WeaponState>& weaponStates = m_inventory.GetWeaponStates();
-
-    AnimatorInstance* animatorInstance = Animator::GetAnimatorInstanceByObjectId(m_viewWeaponAnimatorInstanceId);
-    WeaponInfo* weaponInfo = Bible::GetWeaponInfoByName(name);
-    SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject();
-
-    if (!animatorInstance) return;
-    if (!weaponInfo) return;
-    if (!viewWeapon) return;
-
-    const std::string oldWeaponModelName = GetViewWeaponModelName();
-    Bible::ConfigureSkinnedModel(*viewWeapon, weaponInfo->viewSkinnedModelPreset);
-
-    SkinnedModel* newWeaponModel = viewWeapon->GetSkinnedModel();
-    if (!newWeaponModel) return;
-
-    const std::string& newWeaponModelName = newWeaponModel->GetName();
-
-    for (int i = 0; i < weaponStates.size(); i++) {
-        if (weaponStates[i].name == name) {
-            m_currentWeaponIndex = i;
-        }
-    }
-
-    // Register the first view weapon without destroying its animation layer
-    if (oldWeaponModelName == UNDEFINED_STRING) {
-        animatorInstance->RegisterSkinnedModels({ newWeaponModelName });
-    }
-    // Preserve the animation layer when switching view weapon models
-    else if (oldWeaponModelName != newWeaponModelName) {
-        animatorInstance->ReplaceSkinnedModel(oldWeaponModelName, newWeaponModelName);
-    }
-
-    viewWeapon->SetName(name);
-    viewWeapon->EnableRendering();
-    m_animatedHumanoid.SetWeapon(weaponInfo->weapon);
-    m_weaponAction = weaponAction;
-}
-
 WeaponType Player::GetCurrentWeaponType() {
     WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
     if (weaponInfo) {
@@ -282,20 +196,6 @@ WeaponAction Player::GetCurrentWeaponAction() {
 
 WeaponAction& Player::GetWeaponAction() {
     return m_weaponAction;
-}
-
-WeaponInfo* Player::GetCurrentWeaponInfo() {
-    std::vector<WeaponState>& weaponStates = m_inventory.GetWeaponStates();
-    return Bible::GetWeaponInfoByName(weaponStates[m_currentWeaponIndex].name);;
-}
-
-const std::string& Player::GetSelectedWeaponName() {
-    static const std::string invalid = UNDEFINED_STRING;
-
-    std::vector<WeaponState>& weaponStates = m_inventory.GetWeaponStates();
-    if (m_currentWeaponIndex < 0 || m_currentWeaponIndex >= weaponStates.size()) return invalid;
-
-    return weaponStates[m_currentWeaponIndex].name;
 }
 
 void Player::GiveWeapon(const std::string& name) {
@@ -342,10 +242,6 @@ const AmmoInfo* Player::GetCurrentAmmoInfo() {
     if (!weaponInfo) return nullptr;
 
     return Bible::GetAmmoInfo(weaponInfo->ammo);
-}
-
-WeaponState* Player::GetCurrentWeaponState() {
-    return GetWeaponStateByName(GetSelectedWeaponName());
 }
 
 int Player::GetCurrentWeaponMagAmmo() {
@@ -501,7 +397,7 @@ void Player::DropItems() {
 }
 
 void Player::DropWeapons() {
-    for (WeaponState& weaponState : m_inventory.GetWeaponStates()) {
+    for (const WeaponState& weaponState : m_inventory.GetWeaponStates()) {
         // Skip the knife
         if (weaponState.name == "Knife")
             continue;

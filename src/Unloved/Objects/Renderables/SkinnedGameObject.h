@@ -31,7 +31,7 @@ struct SkinnedGameObject {
     void SetName(std::string name);
     void SetAnimatorInstanceId(uint64_t animatorInstanceId)                           { m_animatorInstanceId = animatorInstanceId; }
     void SetOwnerObjectId(uint64_t objectId)                                           { m_ownerObjectId = objectId; }
-    void SetSkinnedModel(const std::string& skinnedModelName);
+    bool SetSkinnedModel(const std::string& skinnedModelName);
     void SetScale(float scale);
     void SetPosition(glm::vec3 position);
     void SetRotationX(float rotation);
@@ -114,7 +114,6 @@ struct SkinnedGameObject {
     const AABB& GetSkinnedAABB() const                                                { return m_skinnedAABB; }
 
 private:
-    void SetSkinnedModelResource(const std::string& name);
     void UpdateBoneTransformsFromRagdoll();
     void SyncRagdollToAnimation();
     void ComputeBoneSegments();

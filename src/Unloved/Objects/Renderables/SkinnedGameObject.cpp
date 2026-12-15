@@ -498,26 +498,23 @@ glm::vec3 SkinnedGameObject::GetNodeWorldPosition(const std::string& nodeName) {
 }
 
 
-void SkinnedGameObject::SetSkinnedModelResource(const std::string& name) {
+bool SkinnedGameObject::SetSkinnedModel(const std::string& name) {
     SkinnedModel* ptr = Hell::ResourceManager::GetSkinnedModelByName(name);
-    if (ptr) {
-        m_skinnedModel = ptr;
-        m_bindPoseSkinningMatrices.clear();
-        m_ragdollWorldNodeTransforms.clear();
-        m_ragdollBoneSkinningMatrices.clear();
-        m_previousRenderBoneSkinningMatrices.clear();
-        m_previousRenderMorphTargetWeights.clear();
-        m_previousRenderModelMatrix = GetModelMatrix();
-        m_hasRenderPoseHistory = false;
-    }
-    else {
+    if (!ptr) {
         std::cout << "Could not SetSkinnedModel(name) with name: \"" << name << "\", it does not exist\n";
+        return false;
     }
-}
 
-void SkinnedGameObject::SetSkinnedModel(const std::string& name) {
-    SetSkinnedModelResource(name);
+    m_skinnedModel = ptr;
+    m_bindPoseSkinningMatrices.clear();
+    m_ragdollWorldNodeTransforms.clear();
+    m_ragdollBoneSkinningMatrices.clear();
+    m_previousRenderBoneSkinningMatrices.clear();
+    m_previousRenderMorphTargetWeights.clear();
+    m_previousRenderModelMatrix = GetModelMatrix();
+    m_hasRenderPoseHistory = false;
     m_animatedMeshNodes.SetSkinnedModel(m_objectId, name);
+    return true;
 }
 
 void SkinnedGameObject::SetScale(float scale) {

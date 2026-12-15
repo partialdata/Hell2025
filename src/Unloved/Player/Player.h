@@ -19,6 +19,7 @@
 #include "Unloved/Systems/Animator/Animator.h"
 #include "Unloved/Systems/TypeWriter/TypeWriter.h"
 #include "Unloved/Weapons/WeaponCommon.h"
+#include "Unloved/Weapons/WeaponEquipment.h"
 
 namespace Unloved {
 
@@ -116,7 +117,7 @@ public:
     void GiveWeapon(const std::string& name);
     void GiveSight(const std::string& weaponName);
     void GiveSilencer(const std::string& weaponName);
-    void SwitchWeapon(const std::string& name, WeaponAction weaponAction);
+    bool SwitchWeapon(const std::string& name, WeaponAction weaponAction);
     void NextWeapon();
     void DropWeapons();
     void DropItems();
@@ -456,7 +457,8 @@ private:
     bool StartLadderTransition(bool mounting, const LadderCandidate& candidate);
     bool TryExitLadderViaDismountNode(Ladder& ladder, bool strict);
 
-    const std::string& GetViewWeaponModelName();
+    bool EquipWeapon(const WeaponState& state, WeaponAction weaponAction);
+    void ClearWeaponSelection();
 
     // Identity and ownership
     std::string m_name = "PLAYER_NAME";
@@ -543,7 +545,7 @@ private:
     ShellEjectionState m_shellEjectionState;
     WeaponAction m_weaponAction = DRAW_BEGIN;
     int m_revolverReloadIterations = 0;
-    int m_currentWeaponIndex = 0;
+    WeaponEquipment m_weaponEquipment;
     bool m_firedThisFrame = false;
     bool _needsAmmoReloaded = false;
     bool m_revolverNeedsCocking = false;

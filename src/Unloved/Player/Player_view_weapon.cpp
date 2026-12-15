@@ -158,7 +158,7 @@ void Player::UpdateViewWeaponVisibility() {
 	if (!viewWeapon) return;
 
 	const bool shouldRenderViewWeapon = m_weaponEquipment.GetSelectedWeapon() != Bible::Weapon::UNDEFINED &&
-	                                    GetInvetoryState() != InventoryState::EXAMINE_ITEM && !IsInShop();
+	                                    GetInventoryState() != InventoryState::EXAMINE_ITEM && !IsInShop();
 
 	if (shouldRenderViewWeapon) {
 		viewWeapon->EnableRendering();

@@ -163,5 +163,6 @@ bool Player::PressedFour() { return IsKeyPressed(m_controls.DEBUG_FOUR); }
 
 void Player::SetKeyboardIndex(int32_t index) { m_keyboardIndex = index; }
 void Player::SetMouseIndex(int32_t index) { m_mouseIndex = index; }
+int32_t Player::GetMouseIndex() { return m_mouseIndex; }
 
 } // namespace Unloved

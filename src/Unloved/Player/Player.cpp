@@ -36,8 +36,6 @@ void Player::Init(uint64_t playerId, const glm::vec3& position, const glm::vec3&
     m_camera.SetEulerRotation(rotation);
     m_viewportIndex = viewportIndex;
 
-    m_inventory.SetLocalPlayerIndex(m_viewportIndex);
-    m_shopInventory.SetLocalPlayerIndex(m_viewportIndex);
 
     m_viewWeaponSkinnedGameObjectId = World::CreateSkinnedGameObject();
     m_viewWeaponAnimatorInstanceId = Animator::CreateAnimatorInstance();
@@ -89,8 +87,8 @@ void Player::CleanUp() {
     m_supressor.CleanUp();
     m_redDot.CleanUp();
     m_p90MagMeshNodes.CleanUp();
-    m_inventory.CleanUp();
-    m_shopInventory.CleanUp();
+    m_inventoryMenu.Close();
+    m_shopMenu.Close();
 
     m_playerId = 0;
     m_characterControllerId = 0;
@@ -115,8 +113,8 @@ void Player::EnterShop(uint64_t mermaidObjectId) {
 
     m_shopMermaidObjectId = mermaidObjectId;
     m_isInShop = true;
-    m_shopInventory.OpenAsShop();
-    m_inventory.CloseInventory();
+    m_shopMenu.Open(InventoryState::SHOP);
+    m_inventoryMenu.Close();
 
     const std::string& text = Bible::MermaidShopGreeting();
     m_typeWriter.DisplayText(text);
@@ -132,8 +130,8 @@ void Player::EnterShop(uint64_t mermaidObjectId) {
 void Player::LeaveShop() {
     m_shopMermaidObjectId = 0;
     m_isInShop = false;
-    m_inventory.CloseInventory();
-    m_shopInventory.CloseInventory();
+    m_inventoryMenu.Close();
+    m_shopMenu.Close();
     UpdateViewWeaponVisibility();
 }
 
@@ -265,6 +263,8 @@ bool Player::PurchaseItem(const std::string& itemName) {
 
 void Player::Respawn() {
     ClearWeaponSelection();
+    m_inventoryMenu.Close();
+    m_shopMenu.Close();
     m_inventory.Init();
     m_shopInventory.Init();
     m_health = 100;
@@ -514,8 +514,8 @@ void Player::Kill(uint64_t attackerId, bool wasHeadShot) {
         m_deathCount++;
         m_alive = false;
         m_health = 0;
-        m_inventory.CloseInventory();
-        m_shopInventory.CloseInventory();
+        m_inventoryMenu.Close();
+        m_shopMenu.Close();
 
         m_animatedHumanoid.DisableWeaponRendering();
         m_animatedHumanoid.SetBodyAnimationModeToRagdoll();
@@ -533,7 +533,7 @@ void Player::Kill(uint64_t attackerId, bool wasHeadShot) {
 glm::vec3 Player::GetViewportColorTint() {
     glm::vec3 colorTint = glm::vec3(1, 1, 1);
 
-    if (InventoryIsOpen() && m_inventory.GetInventoryState() == InventoryState::EXAMINE_ITEM) {
+    if (InventoryIsOpen() && GetInventoryState() == InventoryState::EXAMINE_ITEM) {
         colorTint = glm::vec3(0.325);
     }
 
@@ -587,19 +587,19 @@ Ragdoll* Player::GetRagdoll() {
 }
 
 bool Player::InventoryIsOpen() {
-    return m_inventory.IsOpen();
+    return m_inventoryMenu.IsOpen();
 }
 
 bool Player::InventoryIsClosed() {
-    return m_inventory.IsClosed();
+    return m_inventoryMenu.IsClosed();
 }
 
 bool Player::ShopInventoryIsOpen() {
-    return m_shopInventory.IsOpen();
+    return m_shopMenu.IsOpen();
 }
 
 bool Player::ShopInventoryIsClosed() {
-    return m_shopInventory.IsClosed();
+    return m_shopMenu.IsClosed();
 }
 
 void Player::TriggerHealVignette() {

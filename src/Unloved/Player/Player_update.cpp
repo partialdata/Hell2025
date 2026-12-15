@@ -30,25 +30,25 @@ void Player::Update(float deltaTime) {
         viewWeapon->SetExclusiveViewportIndex(m_viewportIndex);
     }
     // Toggle inventory
-    if (PressedToggleInventory() && m_shopInventory.IsClosed()) {
+    if (PressedToggleInventory() && m_shopMenu.IsClosed()) {
 
         // Was the inventory closed? Then open it
-        if (m_inventory.IsClosed()) {
-            m_inventory.OpenInventory();
+        if (m_inventoryMenu.IsClosed()) {
+            m_inventoryMenu.Open(InventoryState::MAIN_SCREEN);
         }
         else {
             // Viewing items in the main screen? well close it
-            if (GetInvetoryState() == InventoryState::MAIN_SCREEN) {
-                m_inventory.CloseInventory();
+            if (GetInventoryState() == InventoryState::MAIN_SCREEN) {
+                m_inventoryMenu.Close();
             }
             // Examining an item? Well return to main screen
-            if (GetInvetoryState() == InventoryState::EXAMINE_ITEM) {
-                m_inventory.GoToMainScreen();
+            if (GetInventoryState() == InventoryState::EXAMINE_ITEM) {
+                m_inventoryMenu.Open(InventoryState::MAIN_SCREEN);
             }
         }
 
         // Hack to also exit shop if the inventory is being used to display your items when in shop to SELL
-        m_shopInventory.CloseInventory();
+        m_shopMenu.Close();
         m_isInShop = false;
         m_shopMermaidObjectId = 0;
 
@@ -72,17 +72,17 @@ void Player::Update(float deltaTime) {
     //if (ViewportIsVisible()) {
     //    std::cout << "Pos:" << GetFootPosition() << " cam: " << GetCameraRotation() << "\n";
     //
-    //    //std::cout << "Shop: " << m_shopInventory.IsOpen() << " Inv: " << m_inventory.IsOpen() << "\n";
+    //    //std::cout << "Shop: " << m_shopMenu.IsOpen() << " Inv: " << m_inventoryMenu.IsOpen() << "\n";
     //}
 
     // This may break code elsewhere in the player logic like anywhere
-    if (m_inventory.IsOpen()) {
+    if (m_inventoryMenu.IsOpen()) {
         DisableControl();
-        m_inventory.Update(deltaTime);
+        m_inventoryMenu.Update(m_inventory, *this, deltaTime);
     }
-    if (m_shopInventory.IsOpen()) {
+    if (m_shopMenu.IsOpen()) {
         DisableControl();
-        m_shopInventory.Update(deltaTime);
+        m_shopMenu.Update(m_shopInventory, *this, deltaTime);
     }
 
     // Inside or outside?
@@ -202,7 +202,6 @@ void Player::Update(float deltaTime) {
 
         if (Input::KeyPressed(HELL_KEY_8)) {
             //std::cout << "\nPlayer " << m_viewportIndex << " inventory:\n";
-            //m_inventory.PrintGridOccupiedStateToConsole();
 
             //std::cout << "glm::(" << GetCameraPosition().x << ", " << GetCameraPosition().z << "\n";
 

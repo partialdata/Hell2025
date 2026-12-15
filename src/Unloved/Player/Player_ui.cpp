@@ -74,11 +74,11 @@ void Player::UpdateUI(float deltaTime) {
     int infoTextX = xLeft + (width * 0.1f);
     int infoTextY = ammoY;
 
-    if (m_inventory.IsOpen()) {
-        m_inventory.SubmitRenderItems();
+    if (m_inventoryMenu.IsOpen()) {
+        m_inventoryMenu.SubmitRenderItems(m_inventory, *this);
     }
-    if (m_shopInventory.IsOpen()) {
-        m_shopInventory.SubmitRenderItems();
+    if (m_shopMenu.IsOpen()) {
+        m_shopMenu.SubmitRenderItems(m_shopInventory, *this);
     }
     if (const float seconds = GetPeepShowTimeRemaining(); seconds > 0.0f) {
         const std::string countdown = "Peep Show  " + std::to_string(static_cast<int>(std::ceil(seconds))) + "s";
@@ -399,7 +399,7 @@ void Player::UpdateUI(float deltaTime) {
 
             // Inventory
             if (false) {
-                text += "Unloved::Inventory State: " + Hell::Enum::ToString(m_inventory.GetInventoryState()) + "\n";
+                text += "Unloved::Inventory State: " + Hell::Enum::ToString(GetInventoryState()) + "\n";
                 for (auto item : m_inventory.GetItems()) {
                     text += "- " + item.m_name;
                     text += " [" + std::to_string(item.m_gridLocation.x) +"][" + std::to_string(item.m_gridLocation.y) + "]";

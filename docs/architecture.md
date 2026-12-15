@@ -33,7 +33,7 @@ Indoor navigation updates before enemy movement reads its routes. Physics sync h
 ## Architecture cleanup order
 
 1. **Weapon equipment.** Keep the equipped weapon ID in [WeaponEquipment](../src/Unloved/Weapons/WeaponEquipment.h). Inventory owns weapons and ammo. The [player equip path](../src/Unloved/Player/Player_equipment.cpp) checks ownership, configures the view model, and tells the world model which weapon to show. Cycle, purchase, discard, and respawn all use that path.
-2. **Inventory and shop UI.** Keep grid placement, item ownership, and ammo in inventory. Move menu selection, examine state, and drawing into the UI. Keep using the existing checkout rules.
+2. **Inventory and shop UI.** [Inventory](../src/Unloved/Inventory/Inventory.h) owns grid placement, item ownership, and ammo. [InventoryMenu](../src/Unloved/Inventory/InventoryMenu.h) owns the selected cell, examine preview, and menu drawing. The player pairs each menu with its inventory and delegates purchases to the existing shop checkout.
 3. **Render frame preparation.** Submit camera and viewport data from the game and editor. Build draw commands from those inputs using the same boundary already used for lights and skinned poses.
 4. **Scene lifecycle and terrain.** Move scene reset into World and heightmap ownership into terrain. Preserve the renderer wait, cleanup, physics removal, and generation order while migrating the legacy calls.
 5. **Player input.** Resolve keyboard, mouse, and gamepad into per-player actions. Preserve mouse delta and stick rate semantics, and keep device handling in the input layer.

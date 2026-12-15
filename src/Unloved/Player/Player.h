@@ -14,6 +14,7 @@
 #include "Unloved/Camera/Frustum.h"
 #include "Unloved/Characters/Humanoid/AnimatedHumanoid.h"
 #include "Unloved/Inventory/Inventory.h"
+#include "Unloved/Inventory/InventoryMenu.h"
 #include "Unloved/Objects/Renderables/SkinnedGameObject.h"
 #include "Unloved/Objects/Renderables/SpriteSheetObject.h"
 #include "Unloved/Systems/Animator/Animator.h"
@@ -280,9 +281,9 @@ public:
     bool ShopInventoryIsOpen();
     bool ShopInventoryIsClosed();
     bool IsInShop() { return m_isInShop; }
-    const InventoryState& GetInvetoryState() { return m_inventory.GetInventoryState(); }
+    InventoryState GetInventoryState() const { return m_inventoryMenu.GetState(); }
     Unloved::Inventory& GetInventory() { return m_inventory; }
-    glm::mat4 GetItemExamineModelMatrix() { return m_inventory.GetItemExamineModelMatrix(); }
+    const std::vector<RenderItem>& GetInventoryExamineRenderItems() const { return m_inventoryMenu.GetExamineRenderItems(); }
     int GetCash() { return m_cash; }
     int GetKillCount() const { return m_killCount; }
 
@@ -361,6 +362,8 @@ public:
 
     Inventory m_inventory;
     Inventory m_shopInventory;
+    InventoryMenu m_inventoryMenu;
+    InventoryMenu m_shopMenu;
     TypeWriter m_typeWriter;
     WaterState m_waterState;
     MeleeAttackState m_meleeAttackState;

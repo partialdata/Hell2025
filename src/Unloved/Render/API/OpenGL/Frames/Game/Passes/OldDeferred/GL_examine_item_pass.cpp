@@ -39,9 +39,9 @@ namespace OpenGL::Renderer {
             Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
             Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
             if (!viewport || !viewport->IsVisible() || !player) continue;
-            if (player->GetInvetoryState() != InventoryState::EXAMINE_ITEM) continue;
+            if (player->GetInventoryState() != InventoryState::EXAMINE_ITEM) continue;
 
-            const std::vector<RenderItem>& renderItems = player->GetInventory().GetRenderItems();
+            const std::vector<RenderItem>& renderItems = player->GetInventoryExamineRenderItems();
             if (renderItems.empty()) continue;
 
             // Set up the shared framebuffer once, when the first viewport has an item to draw.

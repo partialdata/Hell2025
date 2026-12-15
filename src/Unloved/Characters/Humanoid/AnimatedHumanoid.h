@@ -2,6 +2,7 @@
 
 #include "Unloved/Bible/Bible_enums.h"
 
+#include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
 
 #include <cstdint>
@@ -17,6 +18,7 @@ namespace Unloved {
 
 struct AnimatorInstance;
 struct SkinnedGameObject;
+struct WeaponInfo;
 
 struct AnimatedHumanoid {
     AnimatedHumanoid() = default;
@@ -38,6 +40,7 @@ struct AnimatedHumanoid {
     void SetMovementBlend(float movementBlend);
     void SetJumpBlend(float jumpBlend);
     void SetWeapon(Bible::Weapon weapon);
+    void UpdateWeaponAttachment();
     void SetWeaponAnimation(Bible::AnimationSlot animationSlot);
     void SetDebugDraw(bool debugDraw);
     void SetDebugDrawEjectionPort(bool debugDrawEjectionPort);
@@ -78,15 +81,24 @@ private:
     };
 
     bool ConfigureAnimator(const Bible::HumanoidInfo& humanoidInfo, Bible::AnimationProfile animationProfile, const std::string& weaponSkinnedModelName);
+    bool SetRiggedWeapon(const WeaponInfo& weaponInfo);
+    bool CreateHandAttachedWeapon(const WeaponInfo& weaponInfo);
+    SkinnedGameObject* GetHandAttachedWeapon();
+    void UpdateWeaponVisibility();
     void UpdateLocomotionAnimationWeights();
     void UpdateJumpAnimationWeights();
     void UpdateWeaponAnimation();
 
     Bible::SkinnedModelPreset m_bodySkinnedModelPreset = Bible::SkinnedModelPreset::UNDEFINED;
-    Bible::Weapon m_weapon = Bible::Weapon::UNDEFINED;
+    Bible::Weapon m_riggedWeapon = Bible::Weapon::UNDEFINED;
+    Bible::Weapon m_equippedWeapon = Bible::Weapon::UNDEFINED;
     Bible::AnimationProfile m_animationProfile = Bible::AnimationProfile::UNDEFINED;
     uint64_t m_bodySkinnedGameObjectId = 0;
     uint64_t m_weaponSkinnedGameObjectId = 0;
+    uint64_t m_handAttachedWeaponId = 0;
+    glm::mat4 m_handFromWeaponModel{1.0f};
+    int32_t m_ignoredViewportIndex = -1;
+    bool m_weaponRenderingEnabled = true;
     uint64_t m_animatorInstanceId = 0;
     LocomotionAnimationIndices m_lowerBodyLocomotionAnimationIndices;
     LocomotionAnimationIndices m_chestLocomotionAnimationIndices;

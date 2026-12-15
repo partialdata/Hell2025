@@ -137,8 +137,7 @@ void Player::UpdateViewWeapon(float deltaTime) {
         m_weaponSwayY = 0.0f;
     }
 
-    viewWeapon->SetCameraMatrix(transform.to_mat4() * glm::inverse(cameraLocalBindTransform) * glm::inverse(dmMaster));
-    viewWeapon->EnableModelMatrixOverride();
+    viewWeapon->SetModelMatrixOverride(transform.to_mat4() * glm::inverse(cameraLocalBindTransform) * glm::inverse(dmMaster));
 }
 
 void Player::CalculateMuzzleFlashSpawnPosition() {

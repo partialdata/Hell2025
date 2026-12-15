@@ -50,8 +50,7 @@ struct SkinnedGameObject {
     void SetExcludeFromVulkanTLAS(bool exclude);
     void SetViewWeapon(bool viewWeapon)                                               { m_isViewWeapon = viewWeapon; }
 
-    void EnableModelMatrixOverride();
-    void SetCameraMatrix(const glm::mat4& matrix);
+    void SetModelMatrixOverride(const glm::mat4& matrix);
     void DrawBones(int exclusiveViewportIndex = -1);
     void DrawBoneTangentVectors(float size = 0.1f, int exclusiveViewportIndex = -1);
     void SetExclusiveViewportIndex(int index);

@@ -262,14 +262,7 @@ void Player::SwitchWeapon(const std::string& name, WeaponAction weaponAction) {
 
     viewWeapon->SetName(name);
     viewWeapon->EnableRendering();
-    if (weaponInfo->characterSkinnedModelPreset == Bible::SkinnedModelPreset::UNDEFINED) {
-        // Keep the last valid rig driving locomotion while this weapon has no third-person model.
-        m_animatedHumanoid.DisableWeaponRendering();
-    }
-    else {
-        m_animatedHumanoid.SetWeapon(weaponInfo->weapon);
-        if (IsAlive()) m_animatedHumanoid.EnableWeaponRendering();
-    }
+    m_animatedHumanoid.SetWeapon(weaponInfo->weapon);
     m_weaponAction = weaponAction;
 }
 

@@ -6,6 +6,7 @@ namespace Unloved::Bible {
         WeaponInfo& aks74u = CreateWeaponInfo("AKS74U");
         aks74u.weapon = Weapon::AKS74U;
         aks74u.viewSkinnedModelPreset = SkinnedModelPreset::VIEW_WEAPON_AKS74U;
+        aks74u.characterSkinnedModelPreset = SkinnedModelPreset::CHARACTER_AKS74U;
         aks74u.viewWeaponAnimationProfile = AnimationProfile::VIEW_WEAPON_AKS74U;
         aks74u.type = WeaponType::AUTOMATIC;
         aks74u.damage = 25;

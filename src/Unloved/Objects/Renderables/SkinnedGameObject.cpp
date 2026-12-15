@@ -384,6 +384,15 @@ void SkinnedGameObject::EnableRendering() {
 }
 
 void SkinnedGameObject::DisableRendering() {
+    if (m_hasSkinnedAABBLastFrame) {
+        DirtyBounds dirtyBounds;
+        dirtyBounds.objectId = m_objectId;
+        dirtyBounds.boundsMin = m_skinnedAABBLastFrame.GetBoundsMin();
+        dirtyBounds.boundsMax = m_skinnedAABBLastFrame.GetBoundsMax();
+        dirtyBounds.castShadows = true;
+        DirtyTracker::AddDirtyBounds(dirtyBounds);
+        m_hasSkinnedAABBLastFrame = false;
+    }
     m_animatedMeshNodes.DisableRendering();
 }
 
@@ -539,13 +548,9 @@ void SkinnedGameObject::PrintMeshNames() {
 }
 
 
-void SkinnedGameObject::EnableModelMatrixOverride() {
-    m_useModelMatrixOverride = true;
-}
-
-
-void SkinnedGameObject::SetCameraMatrix(const glm::mat4& matrix) {
+void SkinnedGameObject::SetModelMatrixOverride(const glm::mat4& matrix) {
     m_modelMatrixOverride = matrix;
+    m_useModelMatrixOverride = true;
 }
 
 

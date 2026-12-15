@@ -10,11 +10,8 @@
 #include "Unloved/Systems/Animator/Animator.h"
 #include "Unloved/World/World.h"
 
-#include <glm/gtc/matrix_transform.hpp>
-
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <vector>
 
 namespace Unloved {
@@ -97,8 +94,10 @@ void AnimatedHumanoid::DebugDraw() {
     }
 
     if (m_debugDrawEjectionPort) {
-        SkinnedGameObject* weapon = m_equippedWeapon == Bible::Weapon::AKS74U ? GetHandAttachedWeapon() : GetWeaponSkinnedGameObject();
-        if (weapon && weapon->RenderingEnabled()) DebugDraw::DrawPoint(weapon->GetNodeWorldPosition("EjectionPort"), RED);
+        SkinnedGameObject* weapon = m_equippedWeapon == m_riggedWeapon ? GetWeaponSkinnedGameObject() : GetHandAttachedWeapon();
+        if (weapon && weapon->RenderingEnabled() && weapon->GetNodeIndex("EjectionPort") >= 0) {
+            DebugDraw::DrawPoint(weapon->GetNodeWorldPosition("EjectionPort"), RED);
+        }
     }
 }
 
@@ -116,7 +115,7 @@ void AnimatedHumanoid::CleanUp() {
     m_bodySkinnedGameObjectId = 0;
     m_weaponSkinnedGameObjectId = 0;
     m_handAttachedWeaponId = 0;
-    m_handFromWeaponModel = glm::mat4(1.0f);
+    m_handAttachedWeapon = Bible::Weapon::UNDEFINED;
     m_ignoredViewportIndex = -1;
     m_weaponRenderingEnabled = true;
     m_animatorInstanceId = 0;
@@ -188,10 +187,10 @@ void AnimatedHumanoid::SetWeapon(Bible::Weapon weapon) {
 
     const WeaponInfo* weaponInfo = weapon == Bible::Weapon::UNDEFINED ? nullptr : Bible::GetWeaponInfo(weapon);
     const Bible::Weapon previousRig = m_riggedWeapon;
-    if (weaponInfo && weaponInfo->characterSkinnedModelPreset != Bible::SkinnedModelPreset::UNDEFINED) {
-        const bool equipped = weapon == Bible::Weapon::AKS74U
-            ? CreateHandAttachedWeapon(*weaponInfo)
-            : SetRiggedWeapon(*weaponInfo);
+    if (weaponInfo) {
+        const bool equipped = weaponInfo->characterSkinnedModelPreset != Bible::SkinnedModelPreset::UNDEFINED
+            ? SetRiggedWeapon(*weaponInfo)
+            : weaponInfo->handAttachedWeaponNode && SetHandAttachedWeapon(*weaponInfo);
         if (equipped) m_equippedWeapon = weapon;
     }
 
@@ -264,71 +263,96 @@ bool AnimatedHumanoid::SetRiggedWeapon(const WeaponInfo& weaponInfo) {
     return true;
 }
 
-bool AnimatedHumanoid::CreateHandAttachedWeapon(const WeaponInfo& weaponInfo) {
-    if (GetHandAttachedWeapon()) return true;
+bool AnimatedHumanoid::SetHandAttachedWeapon(const WeaponInfo& weaponInfo) {
+    SkinnedGameObject* weapon = GetHandAttachedWeapon();
+    if (weapon && m_handAttachedWeapon == weaponInfo.weapon) return true;
 
     SkinnedGameObject* body = GetBodySkinnedGameObject();
     if (!body || body->GetNodeIndex(RIGHT_HAND_NODE) < 0) return false;
-    const uint64_t ownerId = body->GetOwnerObjectId();
+    if (!weapon) {
+        const uint64_t ownerId = body->GetOwnerObjectId();
+        m_handAttachedWeaponId = World::CreateSkinnedGameObject();
+        weapon = GetHandAttachedWeapon();
+        if (!weapon) return false;
+        weapon->DisableRendering();
+        weapon->SetOwnerObjectId(ownerId);
+        weapon->SetIgnoredViewportIndex(m_ignoredViewportIndex);
+    }
 
-    m_handAttachedWeaponId = World::CreateSkinnedGameObject();
-    SkinnedGameObject* weapon = GetHandAttachedWeapon();
-    if (!weapon) return false;
-
-    weapon->DisableRendering();
-    weapon->SetOwnerObjectId(ownerId);
-    weapon->SetIgnoredViewportIndex(m_ignoredViewportIndex);
-    weapon->SetAnimationModeToBindPose();
-    Bible::ConfigureSkinnedModel(*weapon, weaponInfo.characterSkinnedModelPreset);
-
-    // Use the authored idle grip to put the bind-pose rifle in hand space.
-    const std::string& idleClip = Bible::GetAnimation(weaponInfo.viewWeaponAnimationProfile, Bible::AnimationSlot::IDLE);
-    const Animation* animation = Hell::ResourceManager::GetAnimationPtr(idleClip);
-    if (const SkinnedModel* model = weapon->GetSkinnedModel(); model && animation) {
-        AnimatorInstance referencePose;
-        referencePose.RegisterSkinnedModels({model->GetName()});
-        const int32_t handIndex = referencePose.GetSkeleton().GetNodeIndex(RIGHT_HAND_NODE);
-        const int32_t weaponIndex = referencePose.GetSkeleton().GetNodeIndex("weapon");
-        if (handIndex >= 0 && weaponIndex >= 0 && weapon->GetNodeIndex("weapon") >= 0) {
-            const uint32_t layer = referencePose.CreateAnimationLayer();
-            referencePose.PlayAnimation(layer, idleClip, 1.0f);
-            referencePose.Update(0.0f);
-            const auto& pose = referencePose.GetGlobalPose();
-            m_handFromWeaponModel = glm::inverse(pose[handIndex]) * pose[weaponIndex] *
-                                    glm::inverse(weapon->GetNodeModelSpaceMatrix("weapon"));
-            return true;
+    m_handAttachedWeapon = Bible::Weapon::UNDEFINED;
+    Bible::ConfigureSkinnedModel(*weapon, weaponInfo.viewSkinnedModelPreset);
+    weapon->SetBlendingModeByMeshName("ArmsMale", BlendingMode::DO_NOT_RENDER);
+    if (weaponInfo.weapon == Bible::Weapon::P90) {
+        weapon->SetBlendingModeByMeshName("P90_Magazine", BlendingMode::DEFAULT);
+    }
+    if (weaponInfo.weapon == Bible::Weapon::TOKAREV) {
+        weapon->SetBlendingModeByMeshName("TokarevMag_02", BlendingMode::DO_NOT_RENDER);
+    }
+    if (weaponInfo.weapon == Bible::Weapon::AKS74U) {
+        // Both magazines share one skinned mesh. Collapse the reload spare at
+        // the installed magazine so it contributes no visible or shadow triangles.
+        if (const int32_t spareBone = weapon->GetBoneIndex("Magazine2"); spareBone >= 0) {
+            auto matrices = weapon->GetBoneSkinningMatrices();
+            matrices[spareBone] = glm::mat4(0.0f);
+            matrices[spareBone][3] = weapon->GetNodeModelSpaceMatrix("Magazine")[3];
+            weapon->SetBindPoseSkinningMatrices(std::move(matrices));
+        }
+    }
+    if (weaponInfo.type == WeaponType::SHOTGUN) {
+        weapon->SetBlendingModeByMeshName("Shells", BlendingMode::DO_NOT_RENDER);
+        if (weaponInfo.weapon == Bible::Weapon::SPAS) {
+            weapon->SetBlendingModeByMeshName("Shells.002", BlendingMode::DO_NOT_RENDER);
         }
     }
 
-    Logging::Error() << "AnimatedHumanoid could not align the AKS74U to the right hand\n";
-    World::RemoveObjectById(m_handAttachedWeaponId);
-    m_handAttachedWeaponId = 0;
-    return false;
+    const std::string& idleClip = Bible::GetAnimation(weaponInfo.viewWeaponAnimationProfile, Bible::AnimationSlot::IDLE);
+    SkinnedModel* model = weapon->GetSkinnedModel();
+    if (!model || !Hell::ResourceManager::GetAnimationPtr(idleClip)) return false;
+
+    AnimatorInstance referencePose;
+    referencePose.RegisterSkinnedModels({model->GetName()});
+    const Skeleton& skeleton = referencePose.GetSkeleton();
+    const int32_t handIndex = skeleton.GetNodeIndex(RIGHT_HAND_NODE);
+    const int32_t cameraIndex = skeleton.GetNodeIndex("camera");
+    const int32_t weaponIndex = skeleton.GetNodeIndex(weaponInfo.handAttachedWeaponNode);
+    if (handIndex < 0 || cameraIndex < 0 || weaponIndex < 0) {
+        Logging::Error() << "AnimatedHumanoid could not find attachment nodes for '" << model->GetName() << "'\n";
+        return false;
+    }
+
+    const uint32_t layer = referencePose.CreateAnimationLayer();
+    referencePose.PlayAnimation(layer, idleClip, 1.0f);
+    referencePose.Update(0.0f);
+    const auto& pose = referencePose.GetGlobalPose();
+    const glm::mat4 idleFromModel = pose[weaponIndex] *
+                                    glm::inverse(weapon->GetNodeModelSpaceMatrix(weaponInfo.handAttachedWeaponNode));
+    const glm::vec4 wristInModel = glm::inverse(idleFromModel) * pose[handIndex][3];
+
+    // The camera looks down -Z while the world character faces +Z. Keep the
+    // authored idle orientation in that frame and use the animated wrist for position.
+    const glm::mat4 bodyFromCamera(-1.0f, 0.0f, 0.0f, 0.0f,
+                                  0.0f, 1.0f, 0.0f, 0.0f,
+                                  0.0f, 0.0f, -1.0f, 0.0f,
+                                  0.0f, 0.0f, 0.0f, 1.0f);
+    m_weaponModelAtWrist = bodyFromCamera * glm::inverse(pose[cameraIndex]) * idleFromModel;
+    for (int axis = 0; axis < 3; ++axis) {
+        m_weaponModelAtWrist[axis] = glm::vec4(glm::normalize(glm::vec3(m_weaponModelAtWrist[axis])), 0.0f);
+    }
+    m_weaponModelAtWrist[3] = glm::vec4(-glm::mat3(m_weaponModelAtWrist) * glm::vec3(wristInModel), 1.0f);
+    m_handAttachedWeapon = weaponInfo.weapon;
+    return true;
 }
 
 void AnimatedHumanoid::UpdateWeaponAttachment() {
-    if (m_equippedWeapon != Bible::Weapon::AKS74U || !m_weaponRenderingEnabled) return;
+    if (m_equippedWeapon == Bible::Weapon::UNDEFINED || m_equippedWeapon != m_handAttachedWeapon || !m_weaponRenderingEnabled) return;
 
     SkinnedGameObject* body = GetBodySkinnedGameObject();
     SkinnedGameObject* weapon = GetHandAttachedWeapon();
     if (!body || !weapon) return;
 
-    const glm::mat4 worldFromHand = body->GetNodeWorldMatrix(RIGHT_HAND_NODE);
-    glm::mat4 worldFromWeapon = worldFromHand * m_handFromWeaponModel;
-
-    // The shared pistol pose can roll the rifle over. Correct its roll around
-    // the barrel at the wrist while preserving the pose's aim and grip point.
-    const float rightHeight = glm::normalize(glm::vec3(worldFromWeapon[0])).y;
-    const float upHeight = glm::normalize(glm::vec3(worldFromWeapon[1])).y;
-    if (rightHeight * rightHeight + upHeight * upHeight > 1e-4f) {
-        const float roll = std::atan2(-rightHeight, upHeight);
-        const glm::vec3 barrelAxis = glm::normalize(glm::vec3(worldFromWeapon[2]));
-        const glm::mat4 rotation = glm::rotate(glm::mat4(1.0f), roll, barrelAxis);
-        worldFromWeapon[3] -= worldFromHand[3];
-        worldFromWeapon = rotation * worldFromWeapon;
-        worldFromWeapon[3] += worldFromHand[3];
-    }
-    weapon->SetModelMatrixOverride(worldFromWeapon);
+    glm::mat4 worldFromWrist = body->GetModelMatrix();
+    worldFromWrist[3] = body->GetNodeWorldMatrix(RIGHT_HAND_NODE)[3];
+    weapon->SetModelMatrixOverride(worldFromWrist * m_weaponModelAtWrist);
 }
 
 SkinnedGameObject* AnimatedHumanoid::GetHandAttachedWeapon() {
@@ -396,7 +420,7 @@ void AnimatedHumanoid::UpdateWeaponVisibility() {
         }
     }
     if (SkinnedGameObject* weapon = GetHandAttachedWeapon()) {
-        if (m_weaponRenderingEnabled && m_equippedWeapon == Bible::Weapon::AKS74U) {
+        if (m_weaponRenderingEnabled && m_equippedWeapon != Bible::Weapon::UNDEFINED && m_equippedWeapon == m_handAttachedWeapon) {
             weapon->EnableRendering();
         }
         else {

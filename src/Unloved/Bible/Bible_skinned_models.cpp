@@ -130,7 +130,7 @@ namespace Unloved::Bible {
             object.SetSkinnedModel("UniSexGuyScaled");
         }
 
-        void ConfigureAKS74U(SkinnedGameObject& object, bool viewWeapon) {
+        void ConfigureViewWeaponAKS74U(SkinnedGameObject& object) {
             object.SetSkinnedModel("AKS74U");
 
             AnimatedMeshNodes& meshNodes = object.GetAnimatedMeshNodes();
@@ -150,7 +150,6 @@ namespace Unloved::Bible {
             meshNodes.SetMeshMaterialByMeshName("AKS74U_ScopeMain2", "Black");
             meshNodes.SetMeshMaterialByMeshName("AKS74U_ScopeSupport", "Black");
             meshNodes.SetBlendingModeByMeshName("ArmsFemale", BlendingMode::DO_NOT_RENDER);
-            if (!viewWeapon) meshNodes.SetBlendingModeByMeshName("ArmsMale", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("AKS74U_Lens", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("AKS74U_RedDot", BlendingMode::DO_NOT_RENDER);
             meshNodes.SetBlendingModeByMeshName("AKS74U_ScopeBackCap", BlendingMode::DO_NOT_RENDER);
@@ -288,7 +287,6 @@ namespace Unloved::Bible {
 
     void ConfigureSkinnedModel(SkinnedGameObject& object, SkinnedModelPreset preset) {
         switch (preset) {
-            case SkinnedModelPreset::CHARACTER_AKS74U:          return ConfigureAKS74U(object, false);
             case SkinnedModelPreset::CHARACTER_GLOCK:           return ConfigureCharacterGlock(object, false);
             case SkinnedModelPreset::CHARACTER_GOLDEN_GLOCK:    return ConfigureCharacterGlock(object, true);
             case SkinnedModelPreset::DOBERMANN:                 return ConfigureDobermann(object);
@@ -298,7 +296,7 @@ namespace Unloved::Bible {
             case SkinnedModelPreset::SNAKE:                     return ConfigureSnake(object);
             case SkinnedModelPreset::TRAP_KING:                 return ConfigureTrapKing(object);
             case SkinnedModelPreset::UNISEX_GUY:                return ConfigureUnisexGuy(object);
-            case SkinnedModelPreset::VIEW_WEAPON_AKS74U:        return ConfigureAKS74U(object, true);
+            case SkinnedModelPreset::VIEW_WEAPON_AKS74U:        return ConfigureViewWeaponAKS74U(object);
             case SkinnedModelPreset::VIEW_WEAPON_GLOCK:         return ConfigureViewWeaponGlock(object, false);
             case SkinnedModelPreset::VIEW_WEAPON_GOLDEN_GLOCK:  return ConfigureViewWeaponGlock(object, true);
             case SkinnedModelPreset::VIEW_WEAPON_KNIFE:         return ConfigureViewWeaponKnife(object);

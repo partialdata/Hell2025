@@ -122,7 +122,6 @@ enum struct SkinnedModelPreset {
     VIEW_WEAPON_REMINGTON_870,
     VIEW_WEAPON_SPAS,
     VIEW_WEAPON_TOKAREV,
-    CHARACTER_AKS74U,
     UNDEFINED
 };
 

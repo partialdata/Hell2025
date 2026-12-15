@@ -39,6 +39,7 @@ struct SkinnedGameObject {
     void SetRotationZ(float rotation);
     void SetAnimationModeToAnimated();
     void SetAnimationModeToBindPose();
+    void SetBindPoseSkinningMatrices(std::vector<glm::mat4> matrices);
     void SetAnimationModeToRagdoll();
     void SetBlendingModeByMeshName(const std::string& meshName, BlendingMode blendingMode);
     void SetMeshMaterialByMeshName(const std::string& meshName, const std::string& materialName);
@@ -122,6 +123,7 @@ private:
 
     AnimationMode m_animationMode = AnimationMode::BINDPOSE;
     SkinnedModel* m_skinnedModel = nullptr;
+    std::vector<glm::mat4> m_bindPoseSkinningMatrices;
     Hell::Transform m_transform;
     glm::mat4 m_modelMatrixOverride = glm::mat4(1);
     std::string m_name = "";

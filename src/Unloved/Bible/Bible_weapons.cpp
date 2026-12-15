@@ -6,7 +6,7 @@ namespace Unloved::Bible {
         WeaponInfo& aks74u = CreateWeaponInfo("AKS74U");
         aks74u.weapon = Weapon::AKS74U;
         aks74u.viewSkinnedModelPreset = SkinnedModelPreset::VIEW_WEAPON_AKS74U;
-        aks74u.characterSkinnedModelPreset = SkinnedModelPreset::CHARACTER_AKS74U;
+        aks74u.handAttachedWeaponNode = "weapon";
         aks74u.viewWeaponAnimationProfile = AnimationProfile::VIEW_WEAPON_AKS74U;
         aks74u.type = WeaponType::AUTOMATIC;
         aks74u.damage = 25;
@@ -164,6 +164,7 @@ namespace Unloved::Bible {
 
         WeaponInfo& knife = CreateWeaponInfo("Knife");
         knife.viewSkinnedModelPreset = SkinnedModelPreset::VIEW_WEAPON_KNIFE;
+        knife.handAttachedWeaponNode = "weapon";
         knife.weapon = Weapon::KNIFE;
         knife.viewWeaponAnimationProfile = AnimationProfile::VIEW_WEAPON_KNIFE;
         knife.type = WeaponType::MELEE;
@@ -202,6 +203,7 @@ namespace Unloved::Bible {
 
         WeaponInfo& tokarev = CreateWeaponInfo("Tokarev");
         tokarev.viewSkinnedModelPreset = SkinnedModelPreset::VIEW_WEAPON_TOKAREV;
+        tokarev.handAttachedWeaponNode = "weapon";
         tokarev.weapon = Weapon::TOKAREV;
         tokarev.viewWeaponAnimationProfile = AnimationProfile::VIEW_WEAPON_TOKAREV;
         tokarev.animationSpeeds.fire = 1.5f;
@@ -252,6 +254,7 @@ namespace Unloved::Bible {
 
         WeaponInfo& spas = CreateWeaponInfo("SPAS");
         spas.viewSkinnedModelPreset = SkinnedModelPreset::VIEW_WEAPON_SPAS;
+        spas.handAttachedWeaponNode = "ShotgunMain_bone";
         spas.weapon = Weapon::SPAS;
         spas.viewWeaponAnimationProfile = AnimationProfile::VIEW_WEAPON_SPAS;
 
@@ -285,6 +288,7 @@ namespace Unloved::Bible {
 
         WeaponInfo& remington870 = CreateWeaponInfo("Remington870");
         remington870.viewSkinnedModelPreset = SkinnedModelPreset::VIEW_WEAPON_REMINGTON_870;
+        remington870.handAttachedWeaponNode = "weapon";
         remington870.weapon = Weapon::REMINGTON_870;
         remington870.viewWeaponAnimationProfile = AnimationProfile::VIEW_WEAPON_REMINGTON870;
         remington870.animationSpeeds.melee = 1.25f;
@@ -320,6 +324,7 @@ namespace Unloved::Bible {
 
         WeaponInfo& p90 = CreateWeaponInfo("P90");
         p90.viewSkinnedModelPreset = SkinnedModelPreset::VIEW_WEAPON_P90;
+        p90.handAttachedWeaponNode = "Weapon";
         p90.weapon = Weapon::P90;
         p90.viewWeaponAnimationProfile = AnimationProfile::VIEW_WEAPON_P90;
         p90.type = WeaponType::AUTOMATIC;

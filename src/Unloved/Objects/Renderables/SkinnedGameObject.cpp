@@ -31,6 +31,7 @@ void SkinnedGameObject::CommitRenderPoseHistory() {
 
 const std::vector<glm::mat4>& SkinnedGameObject::GetBoneSkinningMatrices() {
     if (m_animationMode == AnimationMode::BINDPOSE && m_skinnedModel) {
+        if (!m_bindPoseSkinningMatrices.empty()) return m_bindPoseSkinningMatrices;
         return m_skinnedModel->GetBindPoseBoneSkinningMatrices();
     }
 
@@ -418,6 +419,10 @@ void SkinnedGameObject::SetAnimationModeToBindPose() {
     m_animationMode = AnimationMode::BINDPOSE;
 }
 
+void SkinnedGameObject::SetBindPoseSkinningMatrices(std::vector<glm::mat4> matrices) {
+    m_bindPoseSkinningMatrices = std::move(matrices);
+}
+
 void SkinnedGameObject::SetAnimationModeToRagdoll() {
     Ragdoll* ragdoll = GetRagdoll();
     if (!ragdoll) {
@@ -497,6 +502,7 @@ void SkinnedGameObject::SetSkinnedModelResource(const std::string& name) {
     SkinnedModel* ptr = Hell::ResourceManager::GetSkinnedModelByName(name);
     if (ptr) {
         m_skinnedModel = ptr;
+        m_bindPoseSkinningMatrices.clear();
         m_ragdollWorldNodeTransforms.clear();
         m_ragdollBoneSkinningMatrices.clear();
         m_previousRenderBoneSkinningMatrices.clear();

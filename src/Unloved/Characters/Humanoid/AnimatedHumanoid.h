@@ -82,7 +82,7 @@ private:
 
     bool ConfigureAnimator(const Bible::HumanoidInfo& humanoidInfo, Bible::AnimationProfile animationProfile, const std::string& weaponSkinnedModelName);
     bool SetRiggedWeapon(const WeaponInfo& weaponInfo);
-    bool CreateHandAttachedWeapon(const WeaponInfo& weaponInfo);
+    bool SetHandAttachedWeapon(const WeaponInfo& weaponInfo);
     SkinnedGameObject* GetHandAttachedWeapon();
     void UpdateWeaponVisibility();
     void UpdateLocomotionAnimationWeights();
@@ -96,7 +96,8 @@ private:
     uint64_t m_bodySkinnedGameObjectId = 0;
     uint64_t m_weaponSkinnedGameObjectId = 0;
     uint64_t m_handAttachedWeaponId = 0;
-    glm::mat4 m_handFromWeaponModel{1.0f};
+    Bible::Weapon m_handAttachedWeapon = Bible::Weapon::UNDEFINED;
+    glm::mat4 m_weaponModelAtWrist{1.0f};
     int32_t m_ignoredViewportIndex = -1;
     bool m_weaponRenderingEnabled = true;
     uint64_t m_animatorInstanceId = 0;

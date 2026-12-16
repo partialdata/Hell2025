@@ -93,7 +93,7 @@ In VS Code, open **Tasks: Run Task** and select **Test Hell2025**. You can run t
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Test-Hell2025.ps1
 ```
 
-The task builds the separate C++ test executable under `Build/Tests`. The suite covers weapon selection, weapon cycling, and inventory grid placement and runs without game assets or a graphics context. It uses [Catch2 v3.16.1](https://github.com/catchorg/Catch2/releases/tag/v3.16.1), included with its license under `vendor/Catch2`.
+The task builds the separate C++ test executable under `Build/Tests`. The suite covers weapon selection, inventory grid placement, and shop item checkout. It runs without game assets or a graphics context and uses [Catch2 v3.16.1](https://github.com/catchorg/Catch2/releases/tag/v3.16.1), included with its license under `vendor/Catch2`.
 
 <br>
 

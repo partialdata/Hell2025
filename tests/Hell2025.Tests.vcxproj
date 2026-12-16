@@ -40,9 +40,11 @@
   <ItemGroup>
     <ClCompile Include="InventoryTests.cpp" />
     <ClCompile Include="InventoryTestCatalog.cpp" />
+    <ClCompile Include="ShopCheckoutTests.cpp" />
     <ClCompile Include="WeaponEquipmentTests.cpp" />
     <ClCompile Include="..\src\Hell\Logging\Logging.cpp" />
     <ClCompile Include="..\src\Unloved\Inventory\Inventory.cpp" />
+    <ClCompile Include="..\src\Unloved\Systems\Shop\ShopCheckout.cpp" />
     <ClCompile Include="..\vendor\Catch2\catch_amalgamated.cpp" />
     <ClInclude Include="..\vendor\Catch2\catch_amalgamated.hpp" />
   </ItemGroup>

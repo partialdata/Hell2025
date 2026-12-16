@@ -31,14 +31,18 @@
     <ClCompile>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <WarningLevel>Level3</WarningLevel>
-      <AdditionalIncludeDirectories>..\src;..\vendor\glm;..\vendor\Catch2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\src;..\vendor\glm;..\vendor\Catch2;..\vendor\magic_enum\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="InventoryTests.cpp" />
+    <ClCompile Include="InventoryTestCatalog.cpp" />
     <ClCompile Include="WeaponEquipmentTests.cpp" />
+    <ClCompile Include="..\src\Hell\Logging\Logging.cpp" />
+    <ClCompile Include="..\src\Unloved\Inventory\Inventory.cpp" />
     <ClCompile Include="..\vendor\Catch2\catch_amalgamated.cpp" />
     <ClInclude Include="..\vendor\Catch2\catch_amalgamated.hpp" />
   </ItemGroup>

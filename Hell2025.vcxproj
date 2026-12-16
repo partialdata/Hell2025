@@ -660,6 +660,8 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Hell\Time\Time.cpp" />
     <ClCompile Include="src\Main.cpp" />
     <ClCompile Include="src\Unloved\Systems\Bullets\BulletSystem.cpp" />
+    <ClCompile Include="src\Unloved\Systems\Bullets\BulletImpact.cpp" />
+    <ClCompile Include="src\Unloved\Systems\Bullets\BulletHitFeedback.cpp" />
     <ClCompile Include="src\Unloved\Systems\GameAudio\GameAudio.cpp" />
     <ClCompile Include="src\Unloved\Systems\Combat\CombatRewards.cpp" />
     <ClCompile Include="src\Unloved\Systems\Shop\ShopCheckout.cpp" />
@@ -1077,6 +1079,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Hell\Physics\Types\RigidStatic.h" />
     <ClInclude Include="src\Hell\ResourceManagement\Types\TextureArray.h" />
     <ClInclude Include="src\Unloved\Systems\Bullets\Bullet.h" />
+    <ClInclude Include="src\Unloved\Systems\Bullets\BulletHit.h" />
     <ClInclude Include="src\Unloved\Objects\House\Door.h" />
     <ClInclude Include="src\Unloved\Objects\House\WorldPlane.h" />
     <ClInclude Include="src\Unloved\Objects\House\PlanarQuadObject.h" />

@@ -3,5 +3,46 @@
     "editor.fontSize": 16,
     "chat.editor.fontSize": 16,
     "debug.console.fontSize": 16,
-    "terminal.integrated.fontSize": 16
+    "terminal.integrated.fontSize": 16,
+    "C_Cpp.default.intelliSenseMode": "windows-msvc-x64",
+    "C_Cpp.default.cppStandard": "c++20",
+    "C_Cpp.default.cStandard": "c17",
+    "C_Cpp.default.defines": [
+        "NDEBUG",
+        "_CONSOLE",
+        "TRACY_ENABLE",
+        "GLM_FORCE_DEPTH_ZERO_TO_ONE",
+        "_USE_MATH_DEFINES"
+    ],
+    "C_Cpp.default.includePath": [
+        "${workspaceFolder}",
+        "${workspaceFolder}/vendor/earcut/include",
+        "${workspaceFolder}/vendor/clipper/include",
+        "${workspaceFolder}/src",
+        "${workspaceFolder}/vendor/compressonator/include",
+        "${workspaceFolder}/vendor/gli/include",
+        "${workspaceFolder}/vendor/glad/include",
+        "${workspaceFolder}/vendor/GLFW/include",
+        "${workspaceFolder}/vendor/glm",
+        "${workspaceFolder}/vendor/stb_image",
+        "${workspaceFolder}/vendor/assimp/include",
+        "${workspaceFolder}/vendor",
+        "${workspaceFolder}/vendor/fmod/include",
+        "${workspaceFolder}/vendor/tinyexr",
+        "${workspaceFolder}/vendor/Vulkan/include",
+        "${workspaceFolder}/vendor/VulkanMemoryAllocator/include",
+        "${workspaceFolder}/vendor/nlohmann_json/include",
+        "${workspaceFolder}/vendor/lodepng/include",
+        "${workspaceFolder}/vendor/bvh/include",
+        "${workspaceFolder}/vendor/fluidsynth/include",
+        "${workspaceFolder}/vendor/midifile/include",
+        "${workspaceFolder}/vendor/openmesh/include",
+        "${workspaceFolder}/vendor/magic_enum/include",
+        "${workspaceFolder}/vendor/SDL3/include",
+        "${workspaceFolder}/vendor/tinyies/include"
+    ],
+    "C_Cpp.default.browse.path": [
+        "${workspaceFolder}/src",
+        "${workspaceFolder}/vendor"
+    ]
 }

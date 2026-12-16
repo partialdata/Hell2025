@@ -1,7 +1,7 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 
+#include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Systems/Ocean/Ocean.h"
-#include "Unloved/World/World.h"
 
 #include <string>
 
@@ -161,7 +161,7 @@ namespace OpenGL::Renderer {
 
     void ComputeOceanFFTPass() {
         ProfilerOpenGLZoneFunction();
-        if (!Unloved::World::HasOcean()) return;
+        if (!Unloved::RenderDataManager::GetOceanSurfaceHeight()) return;
 
         // Only rebuild H0 when a debug setting actually moves
         Ocean::UpdateSpectrum();

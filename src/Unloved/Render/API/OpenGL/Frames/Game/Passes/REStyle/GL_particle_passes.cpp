@@ -5,7 +5,6 @@
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Unloved/Systems/Bullets/BulletSystem.h"
-#include "Unloved/World/World.h"
 
 #include "Hell/Input.h"
 #include "Hell/Time.h"
@@ -24,7 +23,7 @@ namespace OpenGL::Renderer {
 
     void ParticlePass() {
         ProfilerOpenGLZoneFunction();
-        if (!Unloved::World::HasOcean()) return;
+        if (!Unloved::RenderDataManager::GetOceanSurfaceHeight()) return;
 
         UploadAnyNewParticles();
         UpdateParticles();

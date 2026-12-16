@@ -1,7 +1,7 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
+#include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Ocean/Ocean.h"
-#include "Unloved/World/World.h"
 
 #include "Unloved/Viewport/ViewportManager.h"
 
@@ -47,7 +47,7 @@ namespace OpenGL::Renderer {
 
     void OceanGeometryPass() {
         ProfilerOpenGLZoneFunction();
-        if (!Unloved::World::HasOcean()) return;
+        if (!Unloved::RenderDataManager::GetOceanSurfaceHeight()) return;
 
         OpenGLCubemapView& skyboxCubemapView = OpenGL::ResourceManager::GetCubemapView("SkyboxNightSky");
         OpenGLFrameBuffer& fftBand0Fbo = OpenGL::ResourceManager::GetFrameBuffer("FFT_band0");
@@ -112,7 +112,7 @@ namespace OpenGL::Renderer {
 
     void OceanUnderWaterFlags() {
         ProfilerOpenGLZoneFunction();
-        if (!Unloved::World::HasOcean()) return;
+        if (!Unloved::RenderDataManager::GetOceanSurfaceHeight()) return;
 
         OpenGLFrameBuffer& fftFrameBuffer_band0 = OpenGL::ResourceManager::GetFrameBuffer("FFT_band0");
         OpenGLFrameBuffer& fftFrameBuffer_band1 = OpenGL::ResourceManager::GetFrameBuffer("FFT_band1");
@@ -134,7 +134,7 @@ namespace OpenGL::Renderer {
 
     void OceanSurfaceCompositePass() {
         ProfilerOpenGLZoneFunction();
-        if (!Unloved::World::HasOcean()) return;
+        if (!Unloved::RenderDataManager::GetOceanSurfaceHeight()) return;
 
         OpenGLFrameBuffer& gBuffer = OpenGL::ResourceManager::GetFrameBuffer("GBuffer");
 
@@ -164,7 +164,7 @@ namespace OpenGL::Renderer {
 
     void OceanUnderwaterBlurPass() {
         ProfilerOpenGLZoneFunction();
-        if (!Unloved::World::HasOcean()) return;
+        if (!Unloved::RenderDataManager::GetOceanSurfaceHeight()) return;
 
         OpenGLFrameBuffer& miscFullSizeFrameBuffer = OpenGL::ResourceManager::GetFrameBuffer("MiscFullSize");
 
@@ -187,7 +187,7 @@ namespace OpenGL::Renderer {
 
     void OceanUnderwaterCompositePass() {
         ProfilerOpenGLZoneFunction();
-        if (!Unloved::World::HasOcean()) return;
+        if (!Unloved::RenderDataManager::GetOceanSurfaceHeight()) return;
 
         OpenGLFrameBuffer& miscFullSizeFrameBuffer = OpenGL::ResourceManager::GetFrameBuffer("MiscFullSize");
         OpenGLFrameBuffer& waterFrameBuffer = OpenGL::ResourceManager::GetFrameBuffer("Water");
@@ -223,7 +223,8 @@ namespace OpenGL::Renderer {
     }
 
     void OceanHeightReadback() {
-        if (!Unloved::World::HasOcean()) return;
+        const auto oceanSurfaceHeight = Unloved::RenderDataManager::GetOceanSurfaceHeight();
+        if (!oceanSurfaceHeight) return;
 
         OpenGLFrameBuffer* fftFrameBuffer_band0 = OpenGL::ResourceManager::GetFrameBufferPtr("FFT_band0");
         OpenGLFrameBuffer* fftFrameBuffer_band1 = OpenGL::ResourceManager::GetFrameBufferPtr("FFT_band1");
@@ -277,7 +278,7 @@ namespace OpenGL::Renderer {
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_IDX_OCEAN_POSITION_READBACK, readbackSSBOs[idx]);
         OpenGL::BindShader("OceanPositionReadback");
         SetOceanFFTBandUniforms();
-        OpenGL::SetUniformFloat("u_oceanOriginY", Ocean::GetOceanOriginY());
+        OpenGL::SetUniformFloat("u_oceanOriginY", *oceanSurfaceHeight);
         OpenGL::SetUniformInt("u_displayMode", static_cast<int>(Ocean::GetDisplayMode()));
 
         for (int i = 0; i < 4; ++i) {

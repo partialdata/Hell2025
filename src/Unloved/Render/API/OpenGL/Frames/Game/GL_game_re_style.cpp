@@ -15,7 +15,6 @@
 #include "Unloved/Systems/DDGI/DDGIManager.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "Unloved/World/World.h"
 
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
@@ -118,7 +117,7 @@ namespace OpenGL::Renderer {
         WinstonPass();
         //StainedGlassPass();
 
-        if (Unloved::World::HasOcean()) {
+        if (Unloved::RenderDataManager::GetOceanSurfaceHeight()) {
             BubblesPass2(); // wtf is this
             BubblesPass3(); // wtf is this
         }

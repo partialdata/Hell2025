@@ -11,9 +11,7 @@
 #include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Objects/Exterior/GrassMesh.h"
 #include "Unloved/Session/Session.h"
-#include "Unloved/Systems/Ocean/Ocean.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "Unloved/World/World.h"
 
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
@@ -94,6 +92,7 @@ public:
 };
 
 namespace OpenGL::Renderer {
+    constexpr float NO_OCEAN_HEIGHT = -1000.0f;
     using namespace Unloved;
 
 
@@ -517,7 +516,7 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformInt("u_pointsPerChunk", NEW_GRASS_POINTS_PER_CHUNK);
         OpenGL::SetUniformFloat("u_spacing", spacing);
         OpenGL::SetUniformFloat("u_grassCoverageThreshold", GRASS_COVERAGE_THRESHOLD);
-        OpenGL::SetUniformFloat("u_waterHeight", World::HasOcean() ? Ocean::GetOceanOriginY() : -1000.0f);
+        OpenGL::SetUniformFloat("u_waterHeight", Unloved::RenderDataManager::GetOceanSurfaceHeight().value_or(NO_OCEAN_HEIGHT));
 
         for (uint64_t chunkKey : requiredChunkKeys) {
             if (g_newGrassChunkLookup.contains(chunkKey)) continue;
@@ -874,7 +873,7 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformFloat("u_bladeHeight", Config::Grass::GetSettings().bladeHeight);
         OpenGL::SetUniformVec3("offset", glm::vec3(xOffset, 0.0f, zOffset));
         OpenGL::SetUniformFloat("u_heightMapWorldSpaceSize", HEIGHT_MAP_SIZE * HEIGHTMAP_SCALE_XZ);
-        OpenGL::SetUniformFloat("u_waterHeight", World::HasOcean() ? Ocean::GetOceanOriginY() : -1000.0f);
+        OpenGL::SetUniformFloat("u_waterHeight", Unloved::RenderDataManager::GetOceanSurfaceHeight().value_or(NO_OCEAN_HEIGHT));
 
         // Dispatch compute shader
         int workGroupsX = int((gridSize + 15) / 16);

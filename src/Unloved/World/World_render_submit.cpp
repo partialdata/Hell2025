@@ -48,6 +48,7 @@
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
+#include "Unloved/Systems/Ocean/Ocean.h"
 
 namespace Unloved::World {
 
@@ -119,6 +120,9 @@ void SubmitRenderItems() {
     SubmitRagdollPhysicsShapes();
 
     RenderDataManager::SubmitMoonlightDirection(GetMoonlightDirection());
+    if (HasOcean()) {
+        RenderDataManager::SubmitOceanSurfaceHeight(Ocean::GetOceanOriginY());
+    }
 
     for (const SpotLight& light : GetSpotLights()) {
         RenderDataManager::SubmitSpotLight(light);

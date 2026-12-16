@@ -13,7 +13,6 @@
 #include "Unloved/Render/RendererTypes.h"
 #include "Unloved/Systems/Particles/ParticleManager.h"
 #include "Unloved/Systems/DDGI/DDGIManager.h"
-#include "Unloved/Systems/Ocean/Ocean.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Unloved/World/World.h"
@@ -322,7 +321,9 @@ namespace OpenGL::Renderer {
     }
 
     void BindDeferredLightingUniforms() {
-        OpenGL::SetUniformFloat("u_oceanHeight", Unloved::World::HasOcean() ? Ocean::GetOceanOriginY() : -1000.0f);
+        constexpr float noOceanHeight = -1000.0f;
+        const float oceanHeight = Unloved::RenderDataManager::GetOceanSurfaceHeight().value_or(noOceanHeight);
+        OpenGL::SetUniformFloat("u_oceanHeight", oceanHeight);
 
         std::vector<float>& cascadeLevels = GetShadowCascadeLevels();
         OpenGL::SetUniformFloat("u_cascadeFarPlane", 256.0f); // ???

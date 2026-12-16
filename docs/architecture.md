@@ -41,6 +41,16 @@ Indoor navigation updates before enemy movement reads its routes. Physics sync h
 
 Use composition for stateful pieces, plain structs for data exchanged across boundaries, and functions for calculations and rules. Keep frame order explicit so ownership changes are easy to verify.
 
+## Engine separation roadmap
+
+1. **Give OpenGL explicit frame inputs.** Pass scene data through render submissions instead of reading live game objects from OpenGL passes.
+   - [x] Submit the optional ocean surface height from [World](../src/Unloved/World/World_render_submit.cpp) for deferred lighting in both OpenGL renderer modes. Frame begin clears the submission so a house-only scene uses the dry-scene fallback.
+   - [ ] Review the remaining OpenGL reads from World, Session, and the editor. Move inputs one pass at a time and preserve their frame timing.
+2. **Separate engine and game startup.** Pass window and graphics settings into Hell. Keep campaign and session startup in Unloved.
+3. **Pass game-specific policy into engine services.** Start by passing physics settings into Hell from Unloved.
+4. **Load a small standalone scene.** Use a room, a light, a camera, and collision to identify campaign assumptions in scene loading.
+5. **Run a second project on the engine.** Use a small OpenGL sandbox to verify scene loading, camera movement, and clean shutdown. Decide where a separate engine build target belongs once the sandbox runs.
+
 ## Animated render submission
 
 [World render submission](../src/Unloved/World/World_render_submit.cpp) resolves visibility and selection, submits the current and previous poses, then advances pose history on each skinned object. [RenderDataManager](../src/Unloved/Render/RenderDataManager.cpp) builds skinning jobs from those poses and uses submitted bounds for point-light shadow culling. It clears the bounds at the start of each frame.

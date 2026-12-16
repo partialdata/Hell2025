@@ -12,6 +12,7 @@
 #include <array>
 #include <cstddef>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -63,6 +64,7 @@ namespace Unloved::RenderDataManager {
     // Submissions
     void SubmitView(uint32_t viewportIndex, const RenderView& view);
     void SubmitMoonlightDirection(const glm::vec3& direction);
+    void SubmitOceanSurfaceHeight(float height);
     void SubmitPointLight(const Light& light);
     void SubmitSpotLight(const SpotLight& light);
     void SubmitTerrainChunk(uint32_t meshId, const glm::vec3& boundsMin, const glm::vec3& boundsMax);
@@ -88,6 +90,7 @@ namespace Unloved::RenderDataManager {
     const std::vector<uint32_t>& GetPersistentRayQueryRenderItemIndices();
 
     const RendererData& GetRendererData();
+    std::optional<float> GetOceanSurfaceHeight();
     const std::vector<glm::mat4>& GetSkinningTransforms();
     const std::vector<glm::mat4>& GetPreviousSkinningTransforms();
     const std::vector<GPULight>& GetGPULights();

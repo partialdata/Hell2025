@@ -3,11 +3,8 @@
 #include "Hell/Logging.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 
-#include "Unloved/Config/Config.h"
-#include "Unloved/Session/Session.h"
+#include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/RendererConstants.h"
-#include "Unloved/Systems/Ocean/Ocean.h"
-#include "Unloved/World/World.h"
 
 #include "Unloved/Render/Renderer.h"
 
@@ -65,12 +62,9 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformInt("u_tileXCount", gBuffer->GetWidth() / TILE_SIZE);
         OpenGL::SetUniformInt("u_tileYCount", gBuffer->GetHeight() / TILE_SIZE);
 
-        if (Unloved::World::HasOcean()) {
-            OpenGL::SetUniformFloat("u_oceanHeight", Ocean::GetOceanOriginY());
-        }
-        else {
-            OpenGL::SetUniformFloat("u_oceanHeight", -1000);
-        }
+        constexpr float noOceanHeight = -1000.0f;
+        const float oceanHeight = Unloved::RenderDataManager::GetOceanSurfaceHeight().value_or(noOceanHeight);
+        OpenGL::SetUniformFloat("u_oceanHeight", oceanHeight);
 
         // Warning this CSM shit is p1 only atm, especially cause of hardcoded FULL SCREEN viewport dimensions
 

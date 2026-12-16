@@ -60,6 +60,7 @@ namespace Unloved::RenderDataManager {
     };
 
     std::vector<SubmittedTerrainChunk> g_terrainChunks;
+    static std::optional<float> g_oceanSurfaceHeight;
 
     struct PointShadowCasterLists {
         std::vector<uint32_t> opaque;
@@ -198,6 +199,7 @@ namespace Unloved::RenderDataManager {
         g_skinnedBoundsByObject.clear();
         g_submittedSpotLights.clear();
         g_terrainChunks.clear();
+        g_oceanSurfaceHeight.reset();
         g_drawRenderItemIndices.clear();
         g_heightMapRenderItemIndices.clear();
 
@@ -1498,6 +1500,14 @@ namespace Unloved::RenderDataManager {
 
     void SubmitMoonlightDirection(const glm::vec3& direction) {
         g_rendererData.moonLightDir = glm::vec4(direction, 0.0f);
+    }
+
+    void SubmitOceanSurfaceHeight(float height) {
+        g_oceanSurfaceHeight = height;
+    }
+
+    std::optional<float> GetOceanSurfaceHeight() {
+        return g_oceanSurfaceHeight;
     }
 
     void SubmitTerrainChunk(uint32_t meshId, const glm::vec3& boundsMin, const glm::vec3& boundsMax) {

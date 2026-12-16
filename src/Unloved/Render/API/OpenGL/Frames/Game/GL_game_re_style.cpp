@@ -13,7 +13,6 @@
 #include "Unloved/Render/RendererTypes.h"
 #include "Unloved/Systems/Particles/ParticleManager.h"
 #include "Unloved/Systems/DDGI/DDGIManager.h"
-#include "Unloved/Session/Session.h"
 #include "Unloved/Viewport/ViewportManager.h"
 
 #include "Unloved/Render/RenderDataManager.h"
@@ -239,7 +238,7 @@ namespace OpenGL::Renderer {
         OpenGL::BindSSBO(SSBO_IDX_RENDERER_DATA, "RendererData");
         OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
         OpenGL::BindSSBO(SSBO_IDX_SPOT_LIGHTS, "SpotLights");
-        OpenGL::SetUniformFloat("u_time", Unloved::Session::GetSessionTime());
+        OpenGL::SetUniformFloat("u_time", Unloved::RenderDataManager::GetRendererData().time);
         OpenGL::BindTextureUnit(0, skyboxCubemapView.GetHandle());
         OpenGL::BindTextureUnit(1, GetTextureHandleByName("Bubbles_10x10"));
 
@@ -297,7 +296,6 @@ namespace OpenGL::Renderer {
         OpenGL::BindSSBO(SSBO_IDX_RENDERER_DATA, "RendererData");
         OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
         OpenGL::BindSSBO(SSBO_IDX_SPOT_LIGHTS, "SpotLights");
-        OpenGL::SetUniformFloat("u_time", Unloved::Session::GetSessionTime());
         OpenGL::BindTextureUnit(0, GetTextureHandleByName("UnderwaterBulletBubble"));
 
         BindEmptyVAO();

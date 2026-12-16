@@ -1,5 +1,4 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
-#include "Unloved/Session/Session.h"
 #include "Hell/Common/Random.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
@@ -123,7 +122,6 @@ namespace OpenGL::Renderer {
         OpenGL::BindSSBO(SSBO_IDX_RENDERER_DATA, "RendererData");
         OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
         OpenGL::BindSSBO(SSBO_IDX_SPOT_LIGHTS, "SpotLights");
-        OpenGL::SetUniformFloat("u_time", Unloved::Session::GetSessionTime());
 
         OpenGL::BindTextureUnit(0, GetTextureHandleByName("UnderwaterBulletBubble"));
 
@@ -210,7 +208,7 @@ namespace OpenGL::Renderer {
         OpenGL::BindSSBO(SSBO_IDX_RENDERER_DATA, "RendererData");
         OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
         OpenGL::BindSSBO(SSBO_IDX_SPOT_LIGHTS, "SpotLights");
-        OpenGL::SetUniformFloat("u_time", Unloved::Session::GetSessionTime());
+        OpenGL::SetUniformFloat("u_time", Unloved::RenderDataManager::GetRendererData().time);
         OpenGL::BindTextureUnit(0, skyboxCubemapView.GetHandle());
 
         glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);

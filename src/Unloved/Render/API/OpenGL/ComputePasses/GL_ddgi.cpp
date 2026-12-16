@@ -15,7 +15,6 @@
 #include "Unloved/Systems/DirtyTracker/DirtyTracker.h"
 #include "Unloved/Systems/DDGI/DDGIManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "Unloved/Session/Session.h" // For Session::GetSessionTime(). It's a hack to prevent colorful probe glitch at start
 #include "Unloved/World/World.h"
 
 #include <algorithm>

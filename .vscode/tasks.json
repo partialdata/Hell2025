@@ -22,6 +22,25 @@
             },
             "problemMatcher": "$msCompile",
             "detail": "Build Release x64 and launch with a local asset copy under Build/Run."
+        },
+        {
+            "label": "Test Hell2025",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "RemoteSigned",
+                "-File",
+                "${workspaceFolder}/scripts/Test-Hell2025.ps1"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": "test",
+            "problemMatcher": "$msCompile",
+            "detail": "Build and run the Catch2 tests."
         }
     ]
 }

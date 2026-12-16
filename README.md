@@ -85,6 +85,16 @@ The task refreshes changed source assets and keeps local saves and generated fil
 
 Run in Release. PhysX runs like shit in Debug.
 
+### Unit tests
+
+In VS Code, open **Tasks: Run Task** and select **Test Hell2025**. You can run the same tests from PowerShell in the workspace root.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Test-Hell2025.ps1
+```
+
+The task builds the separate C++ test executable under `Build/Tests`. The suite currently covers weapon selection and cycling and runs without game assets or a graphics context. It uses [Catch2 v3.16.1](https://github.com/catchorg/Catch2/releases/tag/v3.16.1), included with its license under `vendor/Catch2`.
+
 <br>
 
 ---

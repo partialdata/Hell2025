@@ -221,7 +221,8 @@ namespace Unloved {
             EditorSession::Render();
         }
         UIBackEnd::Update();
-        RenderDataManager::Update();
+        ViewportManager::SubmitRenderViews();
+        RenderDataManager::Update(Session::GetSessionTime());
     }
 
     void RenderGame() {

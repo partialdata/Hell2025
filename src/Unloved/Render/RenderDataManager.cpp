@@ -10,19 +10,16 @@
 #include "Hell/UI/UIBackEnd.h"
 
 #include "Unloved/Camera/Frustum.h"
-#include "Unloved/Session/Session.h"
+#include "Unloved/Render/RenderView.h"
 #include "Unloved/Config/Config.h"
 #include "Unloved/Config/FlashlightConfig.h"
 #include "Unloved/EditorSession/Interaction/EditorSelection.h"
 #include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/EditorSession/Interaction/EditorVisibility.h"
-#include "Unloved/EditorSession/Core/EditorViewports.h"
 #include "Unloved/Objects/Lighting/SpotLight.h"
 #include "Unloved/Systems/Ocean/Ocean.h"
-#include "Unloved/Systems/Mirrors/MirrorManager.h"
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
 #include "Unloved/Systems/ShadowMaps/ShadowMapManager.h"
-#include "Unloved/Viewport/ViewportManager.h"
 #include <vector>
 #include "Hell/Input.h"
 #include "Unloved/Render/RendererConstants.h"
@@ -104,6 +101,8 @@ namespace Unloved::RenderDataManager {
     std::vector<GlassLightRange> g_glassSpotLightRanges;
     std::vector<uint32_t> g_glassSpotLightIndices;
     std::vector<ViewportData> g_viewportData;
+    std::array<RenderView, MAX_VIEWPORT_COUNT> g_submittedViews;
+    uint32_t g_submittedViewMask = 0;
 
     std::vector<DecalPaintingInfo> g_decalPaintingInfo;
 
@@ -159,7 +158,7 @@ namespace Unloved::RenderDataManager {
     void BeginFramePointLights();
     void CreateGPUSpotLights();
     void UpdateViewportData();
-    void UpdateRendererData();
+    void UpdateRendererData(float sessionTime);
     void UpdateDrawCommandsSet();
     void UpdatePointLightShadowMapDrawCommands();
     void ClearPointLightShadowMapDrawCommands(PointLightShadowMapDrawCommands& drawCommands);
@@ -194,6 +193,7 @@ namespace Unloved::RenderDataManager {
 
     void BeginFrame() {
         BeginFramePointLights();
+        g_submittedViewMask = 0;
         g_sceneRenderItems.clear();
         g_skinnedBoundsByObject.clear();
         g_submittedSpotLights.clear();
@@ -273,14 +273,24 @@ namespace Unloved::RenderDataManager {
         g_jitterPx = glm::vec2(Hell::Random::Halton(g_frameIndex, 2u), Hell::Random::Halton(g_frameIndex, 3u)) - 0.5f;
     }
 
-    void Update() {
+    bool IsViewSubmitted(uint32_t viewportIndex) {
+        return (g_submittedViewMask & (1u << viewportIndex)) != 0;
+    }
+
+    void SubmitView(uint32_t viewportIndex, const RenderView& view) {
+        if (viewportIndex >= g_submittedViews.size()) return;
+        g_submittedViews[viewportIndex] = view;
+        g_submittedViewMask |= 1u << viewportIndex;
+    }
+
+    void Update(float sessionTime) {
         ProfilerCPUZoneFunction();
 
         CreateGPUSpotLights();
         CreateSkinningDistpachGroups();
 
         UpdateViewportData();
-        UpdateRendererData();
+        UpdateRendererData(sessionTime);
         UpdateDrawCommandsSet();
         UpdateDrawCommandsUI();
         UpdatePointLightShadowMapDrawCommands();
@@ -317,96 +327,73 @@ namespace Unloved::RenderDataManager {
         const RendererSettings& rendererSettings = Renderer::GetCurrentRendererSettings();
         const Resolutions& resolutions = Config::GetResolutions();
 
-        g_viewportData.resize(4);
+        g_viewportData.resize(MAX_VIEWPORT_COUNT);
 
-        for (int i = 0; i < 4; i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            if (!viewport->IsVisible()) continue;
+        for (int i = 0; i < MAX_VIEWPORT_COUNT; i++) {
+            if (!IsViewSubmitted(i)) continue;
 
-            g_viewportData[i].colorTint = WHITE;
-            g_viewportData[i].colorContrast = 1.0f;
-            g_viewportData[i].isInShop = false;
+            RenderView& view = g_submittedViews[i];
+            ViewportData& data = g_viewportData[i];
+            const glm::mat4& viewMatrix = view.view;
+            data.colorTint = view.colorTint;
+            data.colorContrast = view.colorContrast;
+            data.isInShop = view.isInShop;
+            data.orthoSize = view.orthoSize;
+            data.isOrtho = view.isOrtho;
+            data.fov = view.fov;
+            data.vignetteIntensityScalar = view.vignetteIntensity;
+            data.vignetteColor = view.vignetteColor;
+            data.flashlightProjectionView = view.flashlightProjectionView;
+            data.flashlightDir = view.flashlightDirection;
+            data.flashlightPosition = view.flashlightPosition;
+            data.flashlightModifer = view.flashlightModifier;
 
-            glm::mat4 viewMatrix = glm::mat4(1);
-            if (EditorSession::IsActive()) {
-                viewMatrix = EditorSession::Viewports::GetViewMatrix(i);
-                g_viewportData[i].orthoSize = viewport->GetOrthoSize();
-				g_viewportData[i].isOrtho = viewport->IsOrthographic();
-				g_viewportData[i].fov = viewport->GetPerspectiveFOV();
-
-				g_viewportData[i].vignetteIntensityScalar = 0.0f;
-				g_viewportData[i].vignetteColor = glm::vec4(0.0f);
-            }
-            else {
-                g_viewportData[i].orthoSize = 0.0f;
-                g_viewportData[i].isOrtho = false;
-                g_viewportData[i].fov = Unloved::Session::GetLocalPlayerFovByViewportIndex(i);
-
-                Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
-                if (player) {
-                    g_viewportData[i].colorTint = glm::vec4(player->GetViewportColorTint(), 1.0f);
-                    g_viewportData[i].colorContrast = player->GetViewportContrast();
-
-                    if (player->IsDead()) {
-                        viewMatrix = player->m_deathCamViewMatrix;
-                    }
-                    else {
-                        viewMatrix = Unloved::Session::GetLocalPlayerCameraByViewportIndex(i)->GetViewMatrix();
-                    }
-
-                    g_viewportData[i].isInShop = player->IsInShop();
-
-                    g_viewportData[i].vignetteIntensityScalar = player->GetVignettIntensityScalar();
-					g_viewportData[i].vignetteColor = glm::vec4(player->GetVignetteColor(), 0.0f);
-                }
-            }
             glm::mat4 inverseView = glm::inverse(viewMatrix);
-            glm::vec3 worldUp = glm::vec3(0.0f, 1.0f, 0.0f);
             glm::vec3 cameraRight = glm::vec3(inverseView[0]);
             glm::vec3 cameraUp = glm::vec3(inverseView[1]);
             glm::vec3 cameraForward = -glm::vec3(inverseView[2]);
 
             // Is there any previous data?
-            bool previousDataExists = !Hell::Math::NearlyEqual(g_viewportData[i].previousProjectionView, glm::mat4(1.0f));
+            bool previousDataExists = !Hell::Math::NearlyEqual(data.previousProjectionView, glm::mat4(1.0f));
 
             // Previous
             if (previousDataExists) {
-                g_viewportData[i].previousProjectionView = g_viewportData[i].projectionView;
+                data.previousProjectionView = data.projectionView;
             }
 
-            g_viewportData[i].prevProjectionView = g_viewportData[i].projectionView;
-            g_viewportData[i].prevProjectionViewReverseZ = g_viewportData[i].projectionViewReverseZ;
+            data.prevProjectionView = data.projectionView;
+            data.prevProjectionViewReverseZ = data.projectionViewReverseZ;
 
-            g_viewportData[i].cameraForward = glm::vec4(cameraForward, 0.0f);
-            g_viewportData[i].cameraRight = glm::vec4(cameraRight, 0.0f);
-			g_viewportData[i].cameraUp = glm::vec4(cameraUp, 0.0f);
-			g_viewportData[i].projection = viewport->GetProjectionMatrix();
-            g_viewportData[i].inverseProjection = glm::inverse(g_viewportData[i].projection);
-            g_viewportData[i].view = viewMatrix;
-            g_viewportData[i].inverseView = inverseView;
-            g_viewportData[i].projectionView = g_viewportData[i].projection * g_viewportData[i].view;
-            g_viewportData[i].inverseProjectionView = glm::inverse(g_viewportData[i].projectionView);
-            g_viewportData[i].skyboxProjectionView = viewport->GetPerpsectiveMatrix() * g_viewportData[i].view;
-            g_viewportData[i].width = (int)(resolutions.gBuffer.x * viewport->GetSize().x);
-            g_viewportData[i].height = (int)(resolutions.gBuffer.y * viewport->GetSize().y);
-            g_viewportData[i].xOffset = (int)(resolutions.gBuffer.x * viewport->GetPosition().x);
-            g_viewportData[i].yOffset = (int)(resolutions.gBuffer.y * viewport->GetPosition().y);
-            g_viewportData[i].posX = viewport->GetPosition().x;
-            g_viewportData[i].posY = viewport->GetPosition().y;
-            g_viewportData[i].sizeX = viewport->GetSize().x;
-            g_viewportData[i].sizeY = viewport->GetSize().y;
-            g_viewportData[i].viewPos = g_viewportData[i].inverseView[3];
+            data.cameraForward = glm::vec4(cameraForward, 0.0f);
+            data.cameraRight = glm::vec4(cameraRight, 0.0f);
+			data.cameraUp = glm::vec4(cameraUp, 0.0f);
+			data.projection = view.projection;
+            data.inverseProjection = glm::inverse(data.projection);
+            data.view = viewMatrix;
+            data.inverseView = inverseView;
+            data.projectionView = data.projection * data.view;
+            data.inverseProjectionView = glm::inverse(data.projectionView);
+            data.skyboxProjectionView = view.skyboxProjection * data.view;
+            data.width = (int)(resolutions.gBuffer.x * view.size.x);
+            data.height = (int)(resolutions.gBuffer.y * view.size.y);
+            data.xOffset = (int)(resolutions.gBuffer.x * view.position.x);
+            data.yOffset = (int)(resolutions.gBuffer.y * view.position.y);
+            data.posX = view.position.x;
+            data.posY = view.position.y;
+            data.sizeX = view.size.x;
+            data.sizeY = view.size.y;
+            data.viewPos = data.inverseView[3];
 
-			g_viewportData[i].projectionReverseZ = viewport->GetProjectionMatrixReverseZ();
-			g_viewportData[i].inverseProjectionReverseZ = glm::inverse(g_viewportData[i].projectionReverseZ);
-			g_viewportData[i].projectionViewReverseZ = g_viewportData[i].projectionReverseZ * g_viewportData[i].view;
-			g_viewportData[i].inverseProjectionViewReverseZ = glm::inverse(g_viewportData[i].projectionViewReverseZ);
+			data.projectionReverseZ = view.projectionReverseZ;
+			data.inverseProjectionReverseZ = glm::inverse(data.projectionReverseZ);
+			data.projectionViewReverseZ = data.projectionReverseZ * data.view;
+			data.inverseProjectionViewReverseZ = glm::inverse(data.projectionViewReverseZ);
 
             glm::vec2 projectionShiftNdc(0.0f);
-            if (Renderer::GetCurrentRendererSettings().enableTAA) {
+            if (rendererSettings.enableTAA) {
                 const glm::vec2 viewportSize(
-                    static_cast<float>(g_viewportData[i].width),
-                    static_cast<float>(g_viewportData[i].height)
+                    static_cast<float>(data.width),
+                    static_cast<float>(data.height)
                 );
 
                 projectionShiftNdc = static_cast<float>(-rendererSettings.taaJitterScale) * g_jitterPx / viewportSize;
@@ -418,55 +405,36 @@ namespace Unloved::RenderDataManager {
             jitterMatrix[3][0] = projectionShiftNdc.x;
             jitterMatrix[3][1] = projectionShiftNdc.y;
 
-            g_viewportData[i].jitteredProjectionViewReverseZ = jitterMatrix * g_viewportData[i].projectionViewReverseZ;
-            g_viewportData[i].inverseJitteredProjectionViewReverseZ = glm::inverse(g_viewportData[i].jitteredProjectionViewReverseZ);
+            data.jitteredProjectionViewReverseZ = jitterMatrix * data.projectionViewReverseZ;
+            data.inverseJitteredProjectionViewReverseZ = glm::inverse(data.jitteredProjectionViewReverseZ);
 
             // If no previous then use current frame values
             if (previousDataExists) {
-                g_viewportData[i].previousProjectionView = g_viewportData[i].projectionView;
+                data.previousProjectionView = data.projectionView;
             }
 
-            viewport->GetFrustum().Update(g_viewportData[i].projectionView);
-
-            g_viewportData[i].frustumPlane0 = viewport->GetFrustum().GetPlane(0);
-            g_viewportData[i].frustumPlane1 = viewport->GetFrustum().GetPlane(1);
-            g_viewportData[i].frustumPlane2 = viewport->GetFrustum().GetPlane(2);
-            g_viewportData[i].frustumPlane3 = viewport->GetFrustum().GetPlane(3);
-            g_viewportData[i].frustumPlane4 = viewport->GetFrustum().GetPlane(4);
-            g_viewportData[i].frustumPlane5 = viewport->GetFrustum().GetPlane(5);
-
-            // Flashlight
-            if (EditorSession::IsActive()) {
-                g_viewportData[i].flashlightModifer = 0;
-                g_viewportData[i].flashlightProjectionView = glm::mat4(1);
-                g_viewportData[i].flashlightDir = glm::vec4(0.0f);
-                g_viewportData[i].flashlightPosition = glm::vec4(0.0f);
-            }
-            else {
-                Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
-                if (player) {
-                    g_viewportData[i].flashlightProjectionView = player->GetFlashlightProjectionView();
-                    g_viewportData[i].flashlightDir = glm::vec4(player->GetFlashlightDirection(), 0.0f);
-                    g_viewportData[i].flashlightPosition = glm::vec4(player->GetFlashlightPosition(), 0.0f);
-                    g_viewportData[i].flashlightModifer = player->GetFlashLightModifer();
-                }
-            }
+            data.frustumPlane0 = view.frustum.GetPlane(0);
+            data.frustumPlane1 = view.frustum.GetPlane(1);
+            data.frustumPlane2 = view.frustum.GetPlane(2);
+            data.frustumPlane3 = view.frustum.GetPlane(3);
+            data.frustumPlane4 = view.frustum.GetPlane(4);
+            data.frustumPlane5 = view.frustum.GetPlane(5);
 
             // CSM matrices
             const glm::vec3 lightDir(g_rendererData.moonLightDir);
-            float viewportWidth = g_viewportData[i].width;
-            float viewportHeight = g_viewportData[i].height;
-            float fov = g_viewportData[i].fov;
+            float viewportWidth = data.width;
+            float viewportHeight = data.height;
+            float fov = data.fov;
             const std::vector<glm::mat4> lightProjectionViews = RendererUtil::GetLightProjectionViews(viewMatrix, lightDir, g_shadowCascadeLevels, viewportWidth, viewportHeight, fov);
 
             if (lightProjectionViews.size() != SHADOW_CASCADE_COUNT) Logging::Error() << "INCORRECT SIZE: " << lightProjectionViews.size();
             for (int j = 0; j < SHADOW_CASCADE_COUNT && j < lightProjectionViews.size(); j++) {
-                g_viewportData[i].csmLightProjectionView[j] = lightProjectionViews[j];
+                data.csmLightProjectionView[j] = lightProjectionViews[j];
             }
         }
     }
 
-    void UpdateRendererData() {
+    void UpdateRendererData(float sessionTime) {
         const RendererSettings& rendererSettings = Renderer::GetCurrentRendererSettings();
         const Resolutions& resolutions = Config::GetResolutions();
         const Config::Christmas::Settings& christmasSettings = Config::Christmas::GetSettings();
@@ -487,14 +455,12 @@ namespace Unloved::RenderDataManager {
         g_rendererData.hairBufferHeight = (float)resolutions.hair.y;
         g_rendererData.viewportSplitX = 0.0f;
         g_rendererData.viewportSplitY = 0.0f;
-        g_rendererData.activeViewportMask = Unloved::ViewportManager::GetActiveViewportMask();
+        g_rendererData.activeViewportMask = g_submittedViewMask;
 
-        Unloved::Viewport* viewport1 = Unloved::ViewportManager::GetViewportByIndex(1);
-        Unloved::Viewport* viewport2 = Unloved::ViewportManager::GetViewportByIndex(2);
-        if (!viewport1->IsVisible()) {
+        if (!IsViewSubmitted(1)) {
             g_rendererData.viewportLayout = (int)ViewportLayout::SINGLE;
         }
-        else if (!viewport2->IsVisible()) {
+        else if (!IsViewSubmitted(2)) {
             if (g_viewportData[0].yOffset == g_viewportData[1].yOffset) {
                 g_rendererData.viewportLayout = (int)ViewportLayout::COLUMNS;
                 g_rendererData.viewportSplitX = g_viewportData[1].posX;
@@ -509,7 +475,7 @@ namespace Unloved::RenderDataManager {
             g_rendererData.viewportSplitX = g_viewportData[1].posX;
             g_rendererData.viewportSplitY = g_viewportData[2].posY;
         }
-        g_rendererData.time = Session::GetSessionTime();
+        g_rendererData.time = sessionTime;
         g_rendererData.rendererOverrideState = (int)rendererSettings.rendererOverrideState;
         g_rendererData.normalizedMouseX = Hell::Math::MapRange(Hell::Input::GetMouseX(), 0, Hell::BackEnd::GetCurrentWindowWidth(), 0.0f, 1.0f);
         g_rendererData.normalizedMouseY = Hell::Math::MapRange(Hell::Input::GetMouseY(), 0, Hell::BackEnd::GetCurrentWindowHeight(), 0.0f, 1.0f);
@@ -665,8 +631,7 @@ namespace Unloved::RenderDataManager {
         Unloved::Frustum frustum;
 
         for (int i = 0; i < viewportCount; i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            if (!viewport || !viewport->IsVisible()) continue;
+            if (!IsViewSubmitted(i)) continue;
 
             for (int j = 0; j < cascadeCount; j++) {
                 frustum.Update(g_viewportData[i].csmLightProjectionView[j]);
@@ -694,8 +659,7 @@ namespace Unloved::RenderDataManager {
             std::vector<DrawIndexedIndirectCommand>& commands = set.spriteSheets[viewportIndex];
             commands.clear();
 
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(viewportIndex);
-            if (!viewport || !viewport->IsVisible()) continue;
+            if (!IsViewSubmitted(viewportIndex)) continue;
 
             const int instanceStart = static_cast<int>(g_spriteSheetInstanceData.size());
             const glm::vec3 cameraPosition = glm::vec3(g_viewportData[viewportIndex].viewPos);
@@ -760,13 +724,13 @@ namespace Unloved::RenderDataManager {
             renderItemIndices.clear();
             drawCommands.clear();
 
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(viewportIndex);
-            if (!viewport->IsVisible()) continue;
+            if (!IsViewSubmitted(viewportIndex)) continue;
 
-            Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(viewportIndex);
-            if (!player) continue;
+            RenderView& view = g_submittedViews[viewportIndex];
+            if (!view.glassSortPosition) continue;
 
-            Unloved::Frustum& frustum = viewport->GetFrustum();
+            const glm::vec3 cameraPosition = *view.glassSortPosition;
+            Frustum& frustum = view.frustum;
 
             // Cull glass for this viewport
             for (uint32_t renderItemIndex : g_renderItemIndicesGlass) {
@@ -777,11 +741,11 @@ namespace Unloved::RenderDataManager {
             }
 
             // Glass needs to render back to front
-            std::sort(renderItemIndices.begin(), renderItemIndices.end(), [player](uint32_t aIndex, uint32_t bIndex) {
+            std::sort(renderItemIndices.begin(), renderItemIndices.end(), [cameraPosition](uint32_t aIndex, uint32_t bIndex) {
                 const RenderItem& a = g_sceneRenderItems[aIndex];
                 const RenderItem& b = g_sceneRenderItems[bIndex];
-                float distA = glm::distance(player->GetCameraPosition(), glm::vec3(a.modelMatrix[3]));
-                float distB = glm::distance(player->GetCameraPosition(), glm::vec3(b.modelMatrix[3]));
+                float distA = glm::distance(cameraPosition, glm::vec3(a.modelMatrix[3]));
+                float distB = glm::distance(cameraPosition, glm::vec3(b.modelMatrix[3]));
                 return distA > distB;
             });
 
@@ -906,10 +870,10 @@ namespace Unloved::RenderDataManager {
         potentialMirrorItems.insert(potentialMirrorItems.end(), g_renderItemIndicesAlphaDiscarded.begin(), g_renderItemIndicesAlphaDiscarded.end());
 
         for (int i = 0; i < 4; i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            if (!viewport->IsVisible()) continue;
+            if (!IsViewSubmitted(i)) continue;
 
-            Unloved::Frustum& frustum = viewport->GetFrustum();
+            RenderView& view = g_submittedViews[i];
+            Frustum& frustum = view.frustum;
             CreateDrawCommandsFromIndices(set.standard[i], g_renderItemIndices, &frustum, i);
             CreateDrawCommandsFromIndices(set.standard[i], g_renderItemIndicesMirror, &frustum, i);
             CreateDrawCommandsFromIndices(set.blended[i], g_renderItemIndicesBlended, &frustum, i);
@@ -922,8 +886,8 @@ namespace Unloved::RenderDataManager {
             CreateDrawCommandProceduralFromIndices(set.procedural[i], g_renderItemIndicesProcedural, &frustum, i);
             CreateHeightMapDrawCommands(set.heightMap[i], frustum);
 
-            if (Mirror* mirror = Unloved::MirrorManager::GetMirrorByObjectId(viewport->GetMirrorId())) {
-                CreateDrawCommandsFromIndices(set.mirrorRenderItems[i], potentialMirrorItems, mirror->GetFrustum(i), i);
+            if (view.mirrorFrustum) {
+                CreateDrawCommandsFromIndices(set.mirrorRenderItems[i], potentialMirrorItems, &*view.mirrorFrustum, i);
             }
         }
     }
@@ -958,8 +922,7 @@ namespace Unloved::RenderDataManager {
 
         auto& set = g_drawCommandsSet;
         for (int viewportIndex = 0; viewportIndex < 4; viewportIndex++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(viewportIndex);
-            if (!viewport || !viewport->IsVisible()) continue;
+            if (!IsViewSubmitted(viewportIndex)) continue;
             CreateDrawCommandsFromIndices(set.physicsShapes[viewportIndex], g_renderItemIndicesPhysicsShapes, nullptr, viewportIndex);
         }
     }
@@ -1393,8 +1356,7 @@ namespace Unloved::RenderDataManager {
 
         // Create the per viewport draw commands
         for (int i = 0; i < 4; i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            if (!viewport->IsVisible()) continue;
+            if (!IsViewSubmitted(i)) continue;
 
             CreateDrawCommandsSkinnedFromIndices(set.skinnedStandard[i], g_skinnedRenderItemIndicesDefault, i);
             CreateDrawCommandsSkinnedFromIndices(set.skinnedAlphaDiscard[i], g_skinnedRenderItemIndicesAlphaDiscard, i);
@@ -1414,8 +1376,7 @@ namespace Unloved::RenderDataManager {
         g_combinedSkinnedRenderItemIndices.insert(g_combinedSkinnedRenderItemIndices.end(), g_skinnedViewWeaponRenderItemIndicesAlphaDiscard.begin(), g_skinnedViewWeaponRenderItemIndicesAlphaDiscard.end());
 
         for (int i = 0; i < 4; i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            if (!viewport->IsVisible()) continue;
+            if (!IsViewSubmitted(i)) continue;
 
             CreateDrawCommandsNonDeformingSkinnedFromIndices(set.skinnedNonDeformingAlphaDiscard[i], g_skinnedNonDeformingRenderItemIndicesAlphaDiscard, i);
             CreateDrawCommandsNonDeformingSkinnedFromIndices(set.skinnedNonDeformingBlended[i], g_skinnedNonDeformingRenderItemIndicesBlended, i);

@@ -23,6 +23,7 @@ struct DecalPaintingInfo {
 
 namespace Unloved {
     struct Light;
+    struct RenderView;
     struct SpotLight;
 }
 
@@ -51,7 +52,7 @@ namespace Unloved::RenderDataManager {
     };
 
     void BeginFrame();
-    void Update();
+    void Update(float sessionTime);
     void UpdateDrawCommandsUI();
 
     const std::vector<DrawIndexedIndirectCommand>& GetDrawCommandsUI();
@@ -60,6 +61,7 @@ namespace Unloved::RenderDataManager {
     inline std::vector<glm::mat4> skinningTransforms;
 
     // Submissions
+    void SubmitView(uint32_t viewportIndex, const RenderView& view);
     void SubmitMoonlightDirection(const glm::vec3& direction);
     void SubmitPointLight(const Light& light);
     void SubmitSpotLight(const SpotLight& light);

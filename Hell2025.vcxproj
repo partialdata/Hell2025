@@ -685,6 +685,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Hell\Geometry\Geometry.cpp" />
     <ClCompile Include="src\Hell\Geometry\PrimitiveMesh.cpp" />
     <ClCompile Include="src\Unloved\Viewport\ViewportManager.cpp" />
+    <ClCompile Include="src\Unloved\Viewport\Viewport_render_submit.cpp" />
     <ClCompile Include="src\Unloved\Systems\House\BlockingVolume.cpp" />
     <ClCompile Include="src\Unloved\Systems\House\ClippingVolume.cpp" />
     <ClCompile Include="src\Unloved\Systems\House\HouseBuilder.cpp" />
@@ -1129,6 +1130,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Maps\MapFile.h" />
     <ClInclude Include="src\Unloved\Maps\MapFileFormat.h" />
     <ClInclude Include="src\Unloved\Render\RenderDataManager.h" />
+    <ClInclude Include="src\Unloved\Render\RenderView.h" />
     <ClInclude Include="src\Unloved\Render\Renderer.h" />
     <ClInclude Include="src\Hell\ResourceManagement\Types\SkinnedModel.h" />
     <ClInclude Include="src\Legacy\Timer.hpp" />

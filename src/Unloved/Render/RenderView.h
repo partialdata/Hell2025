@@ -1,0 +1,33 @@
+#pragma once
+
+#include "Unloved/Camera/Frustum.h"
+
+#include <optional>
+
+namespace Unloved {
+
+struct RenderView {
+    glm::mat4 view{1.0f};
+    glm::mat4 projection{1.0f};
+    glm::mat4 projectionReverseZ{1.0f};
+    glm::mat4 skyboxProjection{1.0f};
+    glm::vec2 position{0.0f};
+    glm::vec2 size{1.0f};
+    Frustum frustum;
+    std::optional<Frustum> mirrorFrustum;
+    std::optional<glm::vec3> glassSortPosition;
+    float fov = 1.0f;
+    float orthoSize = 0.0f;
+    bool isOrtho = false;
+    bool isInShop = false;
+    glm::vec4 colorTint{1.0f};
+    float colorContrast = 1.0f;
+    glm::vec4 vignetteColor{0.0f};
+    float vignetteIntensity = 0.0f;
+    glm::mat4 flashlightProjectionView{1.0f};
+    glm::vec4 flashlightDirection{0.0f};
+    glm::vec4 flashlightPosition{0.0f};
+    float flashlightModifier = 0.0f;
+};
+
+}

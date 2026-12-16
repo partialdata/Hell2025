@@ -227,39 +227,8 @@ public:
     bool PressingWalkBackward();
     bool PressingWalkLeft();
     bool PressingWalkRight();
-    bool PressingCrouch();
-    bool PressedUp(bool allowKeyRepeat = false);
-    bool PressedDown(bool allowKeyRepeat = false);
-    bool PressedLeft(bool allowKeyRepeat = false);
-    bool PressedRight(bool allowKeyRepeat = false);
-    bool PressedWalkForward(bool allowKeyRepeat = false);
-    bool PressedWalkBackward(bool allowKeyRepeat = false);
-    bool PressedWalkLeft(bool allowKeyRepeat = false);
-    bool PressedWalkRight(bool allowKeyRepeat = false);
-    bool PressedInteract();
-    bool PressingInteract();
-    bool PressedReload();
-    bool PressedFire();
-    bool PressingFire();
-    bool PressingJump();
-    bool PressingRun();
-    bool PressedRun();
-    bool PressedCrouch();
-    bool PressedWeaponMiscFunction();
-    bool PressedNextWeapon();
-    bool PressingADS();
-    bool PressedADS();
-    bool PressedEscape();
-    bool PressedMelee();
-    bool PressedFlashlight();
-    bool PressedToggleInventory();
-    bool PressedInventoryExamine();
-    bool PressedInventoryDiscard();
-    bool PressedFullscreen();
-    bool PressedOne();
-    bool PressedTwo();
-    bool PressedThree();
-    bool PressedFour();
+    bool PressedAction(PlayerAction action, bool allowKeyRepeat = false) const;
+    bool HoldingAction(PlayerAction action) const;
 
     // Interaction queries
     bool InteractFound() { return m_interactFound; }
@@ -411,7 +380,6 @@ public:
 
 private:
     bool IsKeyDown(unsigned int key) const;
-    bool IsKeyPressed(unsigned int key, bool allowKeyRepeat = false) const;
     void SampleMotionInput();
     PlayerMotionInput m_motionInput;
     struct LadderMoveData {
@@ -483,7 +451,6 @@ private:
     uint64_t m_viewWeaponSkinnedGameObjectId = 0;
 
     // Input
-    PlayerControls m_controls;
 
     // Camera
     Camera m_camera;

@@ -33,7 +33,7 @@ void Player::UpdateWeaponLogic(float deltaTime) {
         }
     }
     if (InventoryIsClosed()) {
-        if (PressedNextWeapon()) {
+        if (PressedAction(PlayerAction::NextWeapon)) {
             NextWeapon();
         }
     }
@@ -53,10 +53,10 @@ void Player::UpdateWeaponLogic(float deltaTime) {
 
     // Some flag used to prevent automatic fire on pistols
     if (weaponInfo->type == WeaponType::PISTOL) {
-		if (!PressingFire()) {
+		if (!HoldingAction(PlayerAction::Fire)) {
 			m_pistolAwaitingFireReleased = false;
 		}
-		if (PressingFire() && !weaponInfo->pistolIsAuto) {
+		if (HoldingAction(PlayerAction::Fire) && !weaponInfo->pistolIsAuto) {
 			m_pistolAwaitingFireReleased = true;
 		}
     }

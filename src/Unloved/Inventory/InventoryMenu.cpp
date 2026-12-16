@@ -33,15 +33,15 @@ void InventoryMenu::Update(Inventory& inventory, Player& player, float deltaTime
         return;
     }
 
-    if (player.PressedLeft(true))  StepDirection(inventory, -1, 0);
-    if (player.PressedRight(true)) StepDirection(inventory, 1, 0);
-    if (player.PressedUp(true))    StepDirection(inventory, 0, -1);
-    if (player.PressedDown(true))  StepDirection(inventory, 0, 1);
+    if (player.PressedAction(PlayerAction::NavigateLeft, true))  StepDirection(inventory, -1, 0);
+    if (player.PressedAction(PlayerAction::NavigateRight, true)) StepDirection(inventory, 1, 0);
+    if (player.PressedAction(PlayerAction::NavigateUp, true))    StepDirection(inventory, 0, -1);
+    if (player.PressedAction(PlayerAction::NavigateDown, true))  StepDirection(inventory, 0, 1);
 
     const int index = inventory.GetItemIndexAtCell(m_selectedCell.x, m_selectedCell.y);
     const Bible::ItemInfo* item = GetSelectedItemInfo(inventory);
     if (m_state == InventoryState::SHOP) {
-        if (player.PressedInteract()) {
+        if (player.PressedAction(PlayerAction::MenuConfirm)) {
             if (item) player.PurchaseItem(item->GetName());
             player.ConsumeInteract();
         }
@@ -49,7 +49,7 @@ void InventoryMenu::Update(Inventory& inventory, Player& player, float deltaTime
     }
     if (!item) return;
 
-    if (player.PressedInventoryExamine() && item->GetType() != ItemType::SERVICE) {
+    if (player.PressedAction(PlayerAction::ExamineItem) && item->GetType() != ItemType::SERVICE) {
         Bible::ConfigureMeshNodesByItem(NO_ID, item->GetItem(), &m_examineItemMeshNodes, false);
         m_state = InventoryState::EXAMINE_ITEM;
         m_examineRotationX = 0.0f;
@@ -61,13 +61,14 @@ void InventoryMenu::Update(Inventory& inventory, Player& player, float deltaTime
     }
 
     const std::string& name = item->GetName();
-    if (player.PressedInteract() && player.CanUseItem(name)) {
+    if (player.PressedAction(PlayerAction::MenuConfirm) && player.CanUseItem(name)) {
+        player.ConsumeInteract();
         player.UseItem(name);
         inventory.RemoveItemByIndex(index);
         player.LeaveShop();
         Hell::Audio::PlayAudio(AUDIO_SELECT, 1.0f);
     }
-    else if (player.PressedInventoryDiscard() && item->IsDiscardable()) {
+    else if (player.PressedAction(PlayerAction::DiscardItem) && item->IsDiscardable()) {
         player.DiscardItem(name);
         inventory.RemoveItemByIndex(index);
         player.LeaveShop();
@@ -94,7 +95,7 @@ void InventoryMenu::UpdateExamineScreen(const Inventory& inventory, Player& play
 
     // Rotate
     const PlayerMotionInput& motion = player.GetMotionInput();
-    if (player.PressingFire()) {
+    if (player.HoldingAction(PlayerAction::Fire)) {
         m_examineRotationX += motion.mouseDelta.y * deltaTime * rotateSensitivity;
         m_examineRotationY -= motion.mouseDelta.x * deltaTime * rotateSensitivity;
     }

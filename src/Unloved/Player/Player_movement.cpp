@@ -64,7 +64,7 @@ void Player::UpdateMovement(float deltaTime) {
 }
 
 void Player::UpdateWalkingMovement(float deltaTime) {
-    m_crouching = PressingCrouch();
+    m_crouching = HoldingAction(PlayerAction::Crouch);
     m_groundedLastFrame = m_grounded;
 
     if (EditorSession::IsInactive() && m_controlEnabled) {
@@ -125,7 +125,7 @@ void Player::UpdateWalkingMovement(float deltaTime) {
         m_currentSpeed = Hell::Math::InterpTo(m_currentSpeed, targetSpeed, deltaTime, interpolationSpeed);
 
         // Jump
-        if (PressingJump() && HasControl() && m_grounded) {
+        if (HoldingAction(PlayerAction::Jump) && HasControl() && m_grounded) {
             m_animatedHumanoid.PlayJumpAnimation();
             m_jumpAnimationActive = true;
             m_stationaryJumpTailEligible = !m_moving && !m_crouching;
@@ -254,10 +254,10 @@ void Player::UpdateSwimmingMovement(float deltaTime) {
     float m_swimMaxVerticalAcceleration = 0.05f;
 
     // Vertical movement
-    if (PressingCrouch()) {
+    if (HoldingAction(PlayerAction::Crouch)) {
         m_swimVerticalAcceleration = Hell::Math::InterpTo(m_swimVerticalAcceleration, -m_swimMaxVerticalAcceleration, deltaTime, m_swimVerticalInterpolationSpeed);
     }
-    else if (PressingJump()) {
+    else if (HoldingAction(PlayerAction::Jump)) {
         m_swimVerticalAcceleration = Hell::Math::InterpTo(m_swimVerticalAcceleration, m_swimMaxVerticalAcceleration, deltaTime, m_swimVerticalInterpolationSpeed);
     }
     else {
@@ -280,7 +280,7 @@ void Player::UpdateSwimmingMovement(float deltaTime) {
     m_swimmingSpeed = 3.0;
 
     // Snap to ocean surface
-    if (!PressingCrouch()) {
+    if (!HoldingAction(PlayerAction::Crouch)) {
         const float surfaceThreshold = 0.05f;
         float targetY = Ocean::GetWaterHeightAtPlayer(m_viewportIndex) - m_viewHeightStanding + 0.05f;
         m_smoothedWaterY = SmoothLerp(m_smoothedWaterY, targetY, deltaTime, 0.1f);
@@ -341,7 +341,7 @@ void Player::UpdateSwimmingMovement(float deltaTime) {
    //float m_swimMaxVerticalAcceleration = 0.05f;
    //
    //// Vertical movement
-   //if (PressingCrouch()) {
+   //if (HoldingAction(PlayerAction::Crouch)) {
    //    m_swimVerticalAcceleration = Hell::Math::InterpTo(m_swimVerticalAcceleration, -m_swimMaxVerticalAcceleration, deltaTime, m_swimVerticalInterpolationSpeed);
    //}
    //else if (PresingJump()) {

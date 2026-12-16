@@ -263,7 +263,7 @@ void Player::UpdateUI(float deltaTime) {
                 text += "Ladder Speed: " + Hell::String::FormatFloat(glm::length(m_ladderMoveData.ladderVelocity)) + "\n";
                 text += "Ladder T: " + Hell::String::FormatFloat(m_ladderMoveData.ladderParametricPosition) + "\n";
                 text += "Move Direction: " + Hell::String::FormatFloat(m_ladderMoveData.ladderMoveDirection) + "\n";
-                text += "Jump Held: " + Hell::String::FormatBool(PressingJump()) + "\n";
+                text += "Jump Held: " + Hell::String::FormatBool(HoldingAction(PlayerAction::Jump)) + "\n";
 
                 if (Ladder* ladder = World::GetLadderByObjectId(m_ladderMoveData.ladderId)) {
                     const glm::vec3 ladderAxis = glm::normalize(ladder->GetTopPoint() - ladder->GetBottomPoint());

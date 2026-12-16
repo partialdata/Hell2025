@@ -12,19 +12,19 @@ namespace Unloved {
 
 void Player::UpdateGunLogic(float deltaTime) {
     if (InventoryIsClosed()) {
-        if (PressingADS() && CanEnterADS()) {
+        if (HoldingAction(PlayerAction::Aim) && CanEnterADS()) {
             EnterADS();
         }
-        if (!PressingADS() && CanLeaveADS()) {
+        if (!HoldingAction(PlayerAction::Aim) && CanLeaveADS()) {
             LeaveADS();
         }
-        if (PressingFire() && CanFireGun()) {
+        if (HoldingAction(PlayerAction::Fire) && CanFireGun()) {
             FireGun();
         }
-        if (PressedReload() && CanReloadGun()) {
+        if (PressedAction(PlayerAction::Reload) && CanReloadGun()) {
             ReloadGun();
         }
-        if (PressedMelee() && CanSecondaryMelee()) {
+        if (PressedAction(PlayerAction::Melee) && CanSecondaryMelee()) {
             SecondaryMelee();
         }
     }

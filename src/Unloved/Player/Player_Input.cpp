@@ -1,7 +1,8 @@
 #include "Player.h"
 
-#include "Hell/Input.h"
 #include "Hell/Input/Gamepad.h"
+#include "Hell/Input/InputMulti.h"
+#include "Hell/Input/keycodes.h"
 
 #include <glm/geometric.hpp>
 
@@ -11,28 +12,76 @@ namespace Gamepad = Hell::Gamepad;
 namespace Unloved {
 
 namespace {
-    Gamepad::ButtonState PadButton(const Player& player, SDL_GamepadButton button) {
-        return player.GetViewportIndex() == 0 ? Gamepad::GetButton(button) : Gamepad::ButtonState{};
+    struct ActionBinding {
+        unsigned int key = 0;
+        SDL_GamepadButton button = SDL_GAMEPAD_BUTTON_INVALID;
+        SDL_GamepadAxis trigger = SDL_GAMEPAD_AXIS_INVALID;
+    };
+
+    constexpr ActionBinding GetBinding(PlayerAction action) {
+        switch (action) {
+            case PlayerAction::NavigateUp:      return {HELL_KEY_W, SDL_GAMEPAD_BUTTON_DPAD_UP};
+            case PlayerAction::NavigateDown:    return {HELL_KEY_S, SDL_GAMEPAD_BUTTON_DPAD_DOWN};
+            case PlayerAction::NavigateLeft:    return {HELL_KEY_A, SDL_GAMEPAD_BUTTON_DPAD_LEFT};
+            case PlayerAction::NavigateRight:   return {HELL_KEY_D, SDL_GAMEPAD_BUTTON_DPAD_RIGHT};
+            case PlayerAction::Interact:        return {HELL_KEY_E, SDL_GAMEPAD_BUTTON_WEST};
+            case PlayerAction::Fire:            return {.key = HELL_MOUSE_LEFT, .trigger = SDL_GAMEPAD_AXIS_RIGHT_TRIGGER};
+            case PlayerAction::Aim:             return {.key = HELL_MOUSE_RIGHT, .trigger = SDL_GAMEPAD_AXIS_LEFT_TRIGGER};
+            case PlayerAction::Reload:          return {HELL_KEY_R, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER};
+            case PlayerAction::Run:             return {HELL_KEY_LEFT_SHIFT, SDL_GAMEPAD_BUTTON_LEFT_STICK};
+            case PlayerAction::Jump:            return {HELL_KEY_SPACE, SDL_GAMEPAD_BUTTON_SOUTH};
+            case PlayerAction::Crouch:          return {HELL_KEY_WIN_CONTROL, SDL_GAMEPAD_BUTTON_EAST};
+            case PlayerAction::NextWeapon:      return {HELL_KEY_Q, SDL_GAMEPAD_BUTTON_NORTH};
+            case PlayerAction::Melee:           return {HELL_KEY_V, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER};
+            case PlayerAction::Flashlight:      return {HELL_KEY_F, SDL_GAMEPAD_BUTTON_RIGHT_STICK};
+            case PlayerAction::WeaponSpecial:   return {HELL_KEY_T};
+            case PlayerAction::ToggleInventory: return {HELL_KEY_WIN_TAB, SDL_GAMEPAD_BUTTON_START};
+            case PlayerAction::MenuBack:        return {.button = SDL_GAMEPAD_BUTTON_EAST};
+            case PlayerAction::MenuConfirm:     return {HELL_KEY_E, SDL_GAMEPAD_BUTTON_SOUTH};
+            case PlayerAction::ExamineItem:     return {HELL_KEY_F, SDL_GAMEPAD_BUTTON_WEST};
+            case PlayerAction::DiscardItem:     return {HELL_KEY_G, SDL_GAMEPAD_BUTTON_NORTH};
+        }
+        return {};
     }
 
-    constexpr SDL_GamepadButton interactButton = SDL_GAMEPAD_BUTTON_WEST;
-    constexpr SDL_GamepadButton acceptButton = SDL_GAMEPAD_BUTTON_SOUTH;
-    constexpr SDL_GamepadButton crouchButton = SDL_GAMEPAD_BUTTON_EAST;
-    constexpr SDL_GamepadButton weaponButton = SDL_GAMEPAD_BUTTON_NORTH;
+    Gamepad::ButtonState ReadPadBinding(const ActionBinding& binding) {
+        if (binding.trigger == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) return Gamepad::GetRightTrigger();
+        if (binding.trigger == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) return Gamepad::GetLeftTrigger();
+        return Gamepad::GetButton(binding.button);
+    }
 }
 
 bool Player::IsKeyDown(unsigned int key) const {
     return InputMulti::KeyDown(m_keyboardIndex, m_mouseIndex, key);
 }
 
-bool Player::IsKeyPressed(unsigned int key, bool allowKeyRepeat) const {
-    return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, key, allowKeyRepeat);
+bool Player::PressedAction(PlayerAction action, bool allowKeyRepeat) const {
+    const ActionBinding binding = GetBinding(action);
+    return (binding.key && InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, binding.key, allowKeyRepeat)) ||
+           (m_viewportIndex == 0 && ReadPadBinding(binding).pressed);
+}
+
+bool Player::HoldingAction(PlayerAction action) const {
+    const ActionBinding binding = GetBinding(action);
+    return (binding.key && IsKeyDown(binding.key)) ||
+           (m_viewportIndex == 0 && ReadPadBinding(binding).down);
+}
+
+void Player::ConsumeInteract() {
+    // Consume both bindings because a shop transition can change the action within this update.
+    constexpr auto interact = GetBinding(PlayerAction::Interact);
+    constexpr auto confirm = GetBinding(PlayerAction::MenuConfirm);
+    InputMulti::ConsumeKey(m_keyboardIndex, m_mouseIndex, interact.key);
+    if (m_viewportIndex == 0) {
+        Gamepad::ConsumeButton(interact.button);
+        Gamepad::ConsumeButton(confirm.button);
+    }
 }
 
 void Player::SampleMotionInput() {
     const glm::vec2 keyboard(
-        float(IsKeyDown(m_controls.WALK_RIGHT)) - float(IsKeyDown(m_controls.WALK_LEFT)),
-        float(IsKeyDown(m_controls.WALK_FORWARD)) - float(IsKeyDown(m_controls.WALK_BACKWARD)));
+        float(IsKeyDown(GetBinding(PlayerAction::NavigateRight).key)) - float(IsKeyDown(GetBinding(PlayerAction::NavigateLeft).key)),
+        float(IsKeyDown(GetBinding(PlayerAction::NavigateUp).key)) - float(IsKeyDown(GetBinding(PlayerAction::NavigateDown).key)));
     const bool useGamepad = m_viewportIndex == 0;
     const glm::vec2 moveStick = useGamepad ? Gamepad::GetLeftStick() : glm::vec2(0.0f);
     m_motionInput.movement = keyboard != glm::vec2(0.0f)
@@ -46,119 +95,6 @@ bool Player::PressingWalkForward() { return m_motionInput.movement.y > 0.0f; }
 bool Player::PressingWalkBackward() { return m_motionInput.movement.y < 0.0f; }
 bool Player::PressingWalkLeft() { return m_motionInput.movement.x < 0.0f; }
 bool Player::PressingWalkRight() { return m_motionInput.movement.x > 0.0f; }
-
-bool Player::PressedWalkForward(bool repeat) { return IsKeyPressed(m_controls.WALK_FORWARD, repeat); }
-bool Player::PressedWalkBackward(bool repeat) { return IsKeyPressed(m_controls.WALK_BACKWARD, repeat); }
-bool Player::PressedWalkLeft(bool repeat) { return IsKeyPressed(m_controls.WALK_LEFT, repeat); }
-bool Player::PressedWalkRight(bool repeat) { return IsKeyPressed(m_controls.WALK_RIGHT, repeat); }
-
-bool Player::PressedUp(bool repeat) {
-    return PressedWalkForward(repeat) || PadButton(*this, SDL_GAMEPAD_BUTTON_DPAD_UP).pressed;
-}
-
-bool Player::PressedDown(bool repeat) {
-    return PressedWalkBackward(repeat) || PadButton(*this, SDL_GAMEPAD_BUTTON_DPAD_DOWN).pressed;
-}
-
-bool Player::PressedLeft(bool repeat) {
-    return PressedWalkLeft(repeat) || PadButton(*this, SDL_GAMEPAD_BUTTON_DPAD_LEFT).pressed;
-}
-
-bool Player::PressedRight(bool repeat) {
-    return PressedWalkRight(repeat) || PadButton(*this, SDL_GAMEPAD_BUTTON_DPAD_RIGHT).pressed;
-}
-
-void Player::ConsumeInteract() {
-    InputMulti::ConsumeKey(m_keyboardIndex, m_mouseIndex, m_controls.INTERACT);
-    if (m_viewportIndex == 0) {
-        Gamepad::ConsumeButton(interactButton);
-        Gamepad::ConsumeButton(acceptButton);
-    }
-}
-
-bool Player::PressedInteract() {
-    const bool inInventory = InventoryIsOpen() || ShopInventoryIsOpen();
-    return IsKeyPressed(m_controls.INTERACT) || PadButton(*this, inInventory ? acceptButton : interactButton).pressed;
-}
-
-bool Player::PressingInteract() {
-    return IsKeyDown(m_controls.INTERACT) || PadButton(*this, interactButton).down;
-}
-
-bool Player::PressedFire() {
-    return IsKeyPressed(m_controls.FIRE) || (m_viewportIndex == 0 && Gamepad::GetRightTrigger().pressed);
-}
-
-bool Player::PressingFire() {
-    return IsKeyDown(m_controls.FIRE) || (m_viewportIndex == 0 && Gamepad::GetRightTrigger().down);
-}
-
-bool Player::PressedADS() {
-    return IsKeyPressed(m_controls.ADS) || (m_viewportIndex == 0 && Gamepad::GetLeftTrigger().pressed);
-}
-
-bool Player::PressingADS() {
-    return IsKeyDown(m_controls.ADS) || (m_viewportIndex == 0 && Gamepad::GetLeftTrigger().down);
-}
-
-bool Player::PressedReload() {
-    return IsKeyPressed(m_controls.RELOAD) || PadButton(*this, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER).pressed;
-}
-
-bool Player::PressingRun() {
-    return IsKeyDown(m_controls.RUN) || PadButton(*this, SDL_GAMEPAD_BUTTON_LEFT_STICK).down;
-}
-
-bool Player::PressedRun() {
-    return IsKeyPressed(m_controls.RUN) || PadButton(*this, SDL_GAMEPAD_BUTTON_LEFT_STICK).pressed;
-}
-
-bool Player::PressingJump() {
-    return IsKeyDown(m_controls.JUMP) || PadButton(*this, acceptButton).down;
-}
-
-bool Player::PressingCrouch() {
-    return IsKeyDown(m_controls.CROUCH) || PadButton(*this, crouchButton).down;
-}
-
-bool Player::PressedCrouch() {
-    return IsKeyPressed(m_controls.CROUCH) || PadButton(*this, crouchButton).pressed;
-}
-
-bool Player::PressedNextWeapon() {
-    return IsKeyPressed(m_controls.NEXT_WEAPON) || PadButton(*this, weaponButton).pressed;
-}
-
-bool Player::PressedMelee() {
-    return IsKeyPressed(m_controls.MELEE) || PadButton(*this, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER).pressed;
-}
-
-bool Player::PressedFlashlight() {
-    return IsKeyPressed(m_controls.FLASHLIGHT) || PadButton(*this, SDL_GAMEPAD_BUTTON_RIGHT_STICK).pressed;
-}
-
-bool Player::PressedToggleInventory() {
-    const bool inInventory = InventoryIsOpen() || IsInShop();
-    return IsKeyPressed(m_controls.TOGGLE_INVENTORY) ||
-        PadButton(*this, SDL_GAMEPAD_BUTTON_START).pressed ||
-        (inInventory && PadButton(*this, crouchButton).pressed);
-}
-
-bool Player::PressedInventoryExamine() {
-    return IsKeyPressed(HELL_KEY_F) || PadButton(*this, interactButton).pressed;
-}
-
-bool Player::PressedInventoryDiscard() {
-    return IsKeyPressed(HELL_KEY_G) || PadButton(*this, weaponButton).pressed;
-}
-
-bool Player::PressedWeaponMiscFunction() { return IsKeyDown(m_controls.MISC_WEAPON_FUNCTION); }
-bool Player::PressedEscape() { return IsKeyPressed(m_controls.ESCAPE); }
-bool Player::PressedFullscreen() { return IsKeyPressed(m_controls.DEBUG_FULLSCREEN); }
-bool Player::PressedOne() { return IsKeyPressed(m_controls.DEBUG_ONE); }
-bool Player::PressedTwo() { return IsKeyPressed(m_controls.DEBUG_TWO); }
-bool Player::PressedThree() { return IsKeyPressed(m_controls.DEBUG_THREE); }
-bool Player::PressedFour() { return IsKeyPressed(m_controls.DEBUG_FOUR); }
 
 void Player::SetKeyboardIndex(int32_t index) { m_keyboardIndex = index; }
 void Player::SetMouseIndex(int32_t index) { m_mouseIndex = index; }

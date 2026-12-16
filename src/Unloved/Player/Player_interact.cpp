@@ -71,8 +71,7 @@ void Player::UpdateInteract() {
 
     if (!ViewportIsVisible()) return;
 
-    // Probably make this cleaner, but for now this handles the fact you can interact while inventory is open.
-    if (InventoryIsOpen()) return;
+    if (InventoryIsOpen() || ShopInventoryIsOpen()) return;
 
     m_interactHitPosition = glm::vec3(-9999.0f);
     m_interactHitNormal = glm::vec3(0.0f, 0.0f, 1.0f);
@@ -164,7 +163,7 @@ void Player::UpdateInteract() {
     if (!InteractFound()) return;
 
     // PRESSED interact key
-    if (PressedInteract()) {
+    if (PressedAction(PlayerAction::Interact)) {
         if (Unloved::OpenableManager::GetOpenableByOpenableId(m_interactOpenableId)) {
 
             std::string openableText = Unloved::OpenableManager::TriggerInteract(m_interactOpenableId, GetCameraPosition(), GetCameraForward());
@@ -214,7 +213,7 @@ void Player::UpdateInteract() {
     }
 
     // PRESSING interact key
-    if (PressingInteract()) {
+    if (HoldingAction(PlayerAction::Interact)) {
 
         // Piano keys
         if (interactObjectType == ObjectType::PIANO && m_interactCustomId != 0) {

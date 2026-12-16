@@ -614,7 +614,7 @@ void Player::UpdateLadderMovement(float deltaTime) {
     m_groundedLastFrame = false;
     m_yVelocity = 0.0f;
 
-    if (m_controlEnabled && PressingJump()) {
+    if (m_controlEnabled && HoldingAction(PlayerAction::Jump)) {
         glm::vec3 jumpDirection = NormalizeOrZero(GetCameraForward());
         if (forwardInput < 0.0f) {
             jumpDirection = -jumpDirection;

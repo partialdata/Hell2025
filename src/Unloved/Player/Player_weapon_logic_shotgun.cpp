@@ -15,19 +15,19 @@ namespace Unloved {
 
 void Player::UpdateShotgunGunLogic(float deltaTime) {
     if (InventoryIsClosed()) {
-        if (PressingFire() && CanFireShotgun()) {
+        if (HoldingAction(PlayerAction::Fire) && CanFireShotgun()) {
             FireShotgun();
         }
-        if (PressingFire() && CanDryFireShotgun()) {
+        if (HoldingAction(PlayerAction::Fire) && CanDryFireShotgun()) {
             DryFireShotgun();
         }
-        if (PressedReload() && CanReloadShotgun()) {
+        if (PressedAction(PlayerAction::Reload) && CanReloadShotgun()) {
             ReloadShotgun();
         }
-        if (PressedADS() && CanToggleShotgunAuto()) {
+        if (PressedAction(PlayerAction::Aim) && CanToggleShotgunAuto()) {
             ToggleAutoShotgun();
         }
-        if (PressedMelee() && CanSecondaryMelee()) {
+        if (PressedAction(PlayerAction::Melee) && CanSecondaryMelee()) {
             SecondaryMelee();
         }
     }
@@ -186,7 +186,7 @@ void Player::UpdateShotgunReloadLogic() {
     }
 
     // Cancel reload with no shell in chamber ?
-    if (PressedFire() || PressedADS()) {
+    if (PressedAction(PlayerAction::Fire) || PressedAction(PlayerAction::Aim)) {
         if (weaponAction == SHOTGUN_RELOAD_BEGIN ||
             weaponAction == SHOTGUN_RELOAD_SINGLE_SHELL ||
             weaponAction == SHOTGUN_RELOAD_DOUBLE_SHELL ||

@@ -31,35 +31,20 @@ void Player::Update(float deltaTime) {
     if (SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject()) {
         viewWeapon->SetExclusiveViewportIndex(m_viewportIndex);
     }
-    // Toggle inventory
-    if (PressedToggleInventory() && m_shopMenu.IsClosed()) {
-
-        // Was the inventory closed? Then open it
-        if (m_inventoryMenu.IsClosed()) {
-            m_inventoryMenu.Open(InventoryState::MAIN_SCREEN);
+    const bool menuOpen = InventoryIsOpen() || IsInShop();
+    if (PressedAction(PlayerAction::ToggleInventory) || (menuOpen && PressedAction(PlayerAction::MenuBack))) {
+        if (IsInShop()) {
+            LeaveShop();
         }
         else {
-            // Viewing items in the main screen? well close it
             if (GetInventoryState() == InventoryState::MAIN_SCREEN) {
                 m_inventoryMenu.Close();
             }
-            // Examining an item? Well return to main screen
-            if (GetInventoryState() == InventoryState::EXAMINE_ITEM) {
+            else {
                 m_inventoryMenu.Open(InventoryState::MAIN_SCREEN);
             }
+            Audio::PlayAudio(AUDIO_SELECT, 1.00f);
         }
-
-        // Hack to also exit shop if the inventory is being used to display your items when in shop to SELL
-        m_shopMenu.Close();
-        m_isInShop = false;
-        m_shopMermaidObjectId = 0;
-
-        Audio::PlayAudio(AUDIO_SELECT, 1.00f);
-    }
-
-    // Close the shop
-    if (PressedToggleInventory() && IsInShop()) {
-        LeaveShop();
     }
 
     // Shop hack test
@@ -95,7 +80,7 @@ void Player::Update(float deltaTime) {
     m_feetAboveHeightField = (rayResult.hitFound && rayResult.userData.physicsType == PhysicsType::HEIGHT_FIELD);
 
     // Running
-    m_running = PressingRun() && !m_crouching;
+    m_running = HoldingAction(PlayerAction::Run) && !m_crouching;
 
     //m_running = false; // REMOVE ME TO ENABLE SPRINTING
 
@@ -105,12 +90,12 @@ void Player::Update(float deltaTime) {
         return;
     }
     if (IsDead() && m_timeSinceDeath > 3.25) {
-        if (PressedFire() ||
-            PressedReload() ||
-            PressedCrouch() ||
-            PressedInteract() ||
-            PressingJump() ||
-            PressedNextWeapon()) {
+        if (PressedAction(PlayerAction::Fire) ||
+            PressedAction(PlayerAction::Reload) ||
+            PressedAction(PlayerAction::Crouch) ||
+            PressedAction(InventoryIsOpen() || ShopInventoryIsOpen() ? PlayerAction::MenuConfirm : PlayerAction::Interact) ||
+            HoldingAction(PlayerAction::Jump) ||
+            PressedAction(PlayerAction::NextWeapon)) {
             Respawn();
             Audio::PlayAudio("RE_Beep.wav", 0.5);
         }
@@ -134,7 +119,7 @@ void Player::Update(float deltaTime) {
     UpdateMeleeAttack();
     CalculateMuzzleFlashSpawnPosition();
 
-    if (PressedInteract() && !IsInShop()) {
+    if (InventoryIsClosed() && !IsInShop() && PressedAction(PlayerAction::Interact)) {
         const uint64_t mermaidObjectId = GetFacingMermaidObjectId();
         if (mermaidObjectId) EnterShop(mermaidObjectId);
     }

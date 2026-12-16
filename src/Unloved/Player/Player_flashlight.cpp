@@ -89,7 +89,7 @@ namespace Unloved {
 
 void Player::UpdateFlashlight(float deltaTime) {
     // Toggle on/off
-    if (InventoryIsClosed() && PressedFlashlight() && IsAlive()) {
+    if (InventoryIsClosed() && PressedAction(PlayerAction::Flashlight) && IsAlive()) {
         Audio::PlayAudio("Flashlight.wav", 1.5f);
         m_flashlightOn = !m_flashlightOn;
     }

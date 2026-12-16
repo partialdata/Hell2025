@@ -8,7 +8,7 @@ namespace Unloved {
 
 void Player::UpdateMeleeLogic(float deltaTime) {
     if (InventoryIsClosed()) {
-        if (PressingFire() && CanFireMelee()) {
+        if (HoldingAction(PlayerAction::Fire) && CanFireMelee()) {
             FireMelee();
         }
     }

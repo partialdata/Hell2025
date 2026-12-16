@@ -38,16 +38,16 @@ TEST_CASE("A full grid rejects an item without changing its contents", "[invento
     const auto originalItems = inventory.GetItems();
 
     CHECK_FALSE(inventory.CanFitItem(1));
-    CHECK_FALSE(inventory.AddInventoryItem("Wide item"));
+    CHECK_FALSE(inventory.AddInventoryItem("Small item"));
 
     REQUIRE(inventory.GetItems().size() == originalItems.size());
-    for (int row = 0; row < rows; ++row) {
-        for (int column = 0; column < columns; ++column) {
-            const int index = row * columns + column;
-            CAPTURE(row, column);
-            CHECK(inventory.GetItemIndexAtCell(column, row) == index);
-            CHECK(inventory.GetItems()[index].m_name == originalItems[index].m_name);
-            CHECK(inventory.GetItems()[index].m_gridLocation == originalItems[index].m_gridLocation);
-        }
+    for (int index = 0; index < columns * rows; ++index) {
+        const auto& originalItem = originalItems[index];
+        const auto& item = inventory.GetItems()[index];
+        const auto location = originalItem.m_gridLocation;
+        CAPTURE(index, location.x, location.y);
+        CHECK(item.m_name == originalItem.m_name);
+        CHECK(item.m_gridLocation == location);
+        CHECK(inventory.GetItemIndexAtCell(location.x, location.y) == index);
     }
 }

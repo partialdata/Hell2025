@@ -18,7 +18,9 @@ TEST_CASE("Weapon cycling skips unowned and undefined weapons", "[equipment]") {
     WeaponEquipment equipment;
     equipment.SetSelectedWeapon(Weapon::GLOCK);
 
-    CHECK(equipment.FindNextOwnedWeapon(weapons) == &weapons[3]);
+    const auto* next = equipment.FindNextOwnedWeapon(weapons);
+    REQUIRE(next != nullptr);
+    CHECK(next->weapon == Weapon::P90);
     CHECK(equipment.GetSelectedWeapon() == Weapon::GLOCK);
 }
 
@@ -31,7 +33,9 @@ TEST_CASE("Weapon cycling wraps to the first owned weapon", "[equipment]") {
     WeaponEquipment equipment;
     equipment.SetSelectedWeapon(Weapon::P90);
 
-    CHECK(equipment.FindNextOwnedWeapon(weapons) == &weapons[1]);
+    const auto* next = equipment.FindNextOwnedWeapon(weapons);
+    REQUIRE(next != nullptr);
+    CHECK(next->weapon == Weapon::GLOCK);
 }
 
 TEST_CASE("Weapon cycling starts with the first owned weapon when selection is absent", "[equipment]") {
@@ -42,10 +46,16 @@ TEST_CASE("Weapon cycling starts with the first owned weapon when selection is a
     };
     WeaponEquipment equipment;
 
-    CHECK(equipment.FindNextOwnedWeapon(weapons) == &weapons[1]);
+    SECTION("No weapon has been selected") {
+        CHECK(equipment.GetSelectedWeapon() == Weapon::UNDEFINED);
+    }
+    SECTION("The selected weapon is missing from the loadout") {
+        equipment.SetSelectedWeapon(Weapon::TOKAREV);
+    }
 
-    equipment.SetSelectedWeapon(Weapon::TOKAREV);
-    CHECK(equipment.FindNextOwnedWeapon(weapons) == &weapons[1]);
+    const auto* next = equipment.FindNextOwnedWeapon(weapons);
+    REQUIRE(next != nullptr);
+    CHECK(next->weapon == Weapon::GLOCK);
 }
 
 TEST_CASE("Weapon cycling keeps the only owned weapon available", "[equipment]") {
@@ -55,7 +65,9 @@ TEST_CASE("Weapon cycling keeps the only owned weapon available", "[equipment]")
     WeaponEquipment equipment;
     equipment.SetSelectedWeapon(Weapon::GLOCK);
 
-    CHECK(equipment.FindNextOwnedWeapon(weapons) == &weapons[0]);
+    const auto* next = equipment.FindNextOwnedWeapon(weapons);
+    REQUIRE(next != nullptr);
+    CHECK(next->weapon == Weapon::GLOCK);
 }
 
 TEST_CASE("Weapon cycling has no result for an empty or unowned loadout", "[equipment]") {

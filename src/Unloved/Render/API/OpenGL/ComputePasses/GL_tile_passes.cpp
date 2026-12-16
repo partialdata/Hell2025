@@ -1,16 +1,11 @@
 
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
+#include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RendererTypes.h"
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
-#include "Unloved/World/World.h"
-#include "Unloved/Objects/Props/Christmas/ChristmasLights.h"
 
 namespace OpenGL::Renderer {
-
-    namespace {
-        std::vector<GPUChristmasLight> g_christmasLights;
-    }
 
     void ComputeTileWorldBounds() {
         ProfilerOpenGLZoneFunction();
@@ -59,17 +54,8 @@ namespace OpenGL::Renderer {
     void ChristmasLightCullingPass() {
         ProfilerOpenGLZoneFunction();
 
-        // Clear the lights from last frame, coz they change
-        g_christmasLights.clear();
-
-        // Gather all the Christmas lights from ALL the ChristmasLightSets
-        for (Unloved::ChristmasLightSet& christmasLightSet : Unloved::World::GetChristmasLightSets()) {
-            const std::vector<GPUChristmasLight>& gpuLights = christmasLightSet.GetGPUChristmasLights();
-            g_christmasLights.insert(g_christmasLights.end(), gpuLights.begin(), gpuLights.end());
-        }
-
-        // If no Christmas lights found, then initialize the SSBOs to zero
-        if (g_christmasLights.empty()) {
+        const auto& lights = Unloved::RenderDataManager::GetGPUChristmasLights();
+        if (lights.empty()) {
             OpenGL::ClearSSBO("TileChristmasLights");
             OpenGL::ClearSSBO("ChristmasLightInstances");
             OpenGL::ClearSSBO("ChristmasLightIndices");
@@ -80,13 +66,8 @@ namespace OpenGL::Renderer {
         }
 
 
-        OpenGL::UpdateSSBO("ChristmasLightInstances", g_christmasLights.size() * sizeof(GPUChristmasLight), g_christmasLights.data());
+        OpenGL::UpdateSSBO("ChristmasLightInstances", lights.size() * sizeof(GPUChristmasLight), lights.data());
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
-
-        // Debug draw the lights as points
-        //for (const GPUChristmasLight& light : g_gpuLights) {
-        //    DebugDraw::DrawPoint(light.position, light.color);
-        //}
 
         OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("ChristmasLightCulling");
         if (!shader) return;
@@ -94,7 +75,7 @@ namespace OpenGL::Renderer {
         OpenGL::BindShader("ChristmasLightCulling");
         OpenGL::BindSSBO(SSBO_IDX_RENDERER_DATA, "RendererData");
         OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
-        OpenGL::SetUniformInt("u_christmasLightCount", g_christmasLights.size());
+        OpenGL::SetUniformInt("u_christmasLightCount", static_cast<int>(lights.size()));
         OpenGL::SetUniformInt("u_tileXCount", GetTileCountX());
         OpenGL::SetUniformInt("u_tileYCount", GetTileCountY());
 

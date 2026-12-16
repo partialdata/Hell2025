@@ -162,7 +162,10 @@ void SubmitRenderItems() {
 
     // Clean me up
     for (ChristmasTree& object : Unloved::World::GetChristmasTrees())          RenderDataManager::SubmitRenderItems(object.GetRenderItems());
-    for (ChristmasLightSet& object : Unloved::World::GetChristmasLightSets())  RenderDataManager::SubmitRenderItems(object.GetRenderItems());
+    for (const ChristmasLightSet& lightSet : GetChristmasLightSets()) {
+        RenderDataManager::SubmitChristmasLights(lightSet.GetGPUChristmasLights());
+        RenderDataManager::SubmitRenderItems(lightSet.GetRenderItems());
+    }
     for (Fence& object : Unloved::World::GetFences())                          RenderDataManager::SubmitRenderItems(object.GetRenderItems());
     for (Jetty& object : Unloved::World::GetJetties())                         RenderDataManager::SubmitRenderItems(object.GetRenderItems());
     for (Ladder& object : Unloved::World::GetLadders())                        RenderDataManager::SubmitRenderItems(object.GetRenderItems());

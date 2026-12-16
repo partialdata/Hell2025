@@ -27,7 +27,7 @@ struct ChristmasLightSet {
     float m_time = 0;
 
     const std::vector<uint64_t>& GetWireIds() const              { return m_wireIds; }
-    const std::vector<GPUChristmasLight> GetGPUChristmasLights() { return m_GPUChristmasLights; }
+    const std::vector<GPUChristmasLight>& GetGPUChristmasLights() const { return m_GPUChristmasLights; }
     const std::vector<RenderItem>& GetRenderItems() const        { return m_renderItems; }
     const ChristmasLightsCreateInfo& GetCreateInfo() const       { return m_createInfo; }
     const uint64_t GetObjectId() const                           { return m_objectId; }

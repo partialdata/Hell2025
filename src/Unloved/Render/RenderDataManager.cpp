@@ -53,6 +53,7 @@ namespace Unloved::RenderDataManager {
 
     std::vector<SubmittedSpotLight> g_submittedSpotLights;
     std::vector<GPUSpotLight> g_gpuSpotLights;
+    static std::vector<GPUChristmasLight> g_gpuChristmasLights;
 
     struct SubmittedTerrainChunk {
         uint32_t meshId;
@@ -199,6 +200,7 @@ namespace Unloved::RenderDataManager {
         g_sceneRenderItems.clear();
         g_skinnedBoundsByObject.clear();
         g_submittedSpotLights.clear();
+        g_gpuChristmasLights.clear();
         g_terrainChunks.clear();
         g_oceanSurfaceHeight.reset();
         g_oceanReadbackPositions.fill(glm::vec3(0.0f));
@@ -1525,6 +1527,10 @@ namespace Unloved::RenderDataManager {
         g_terrainChunks.push_back({meshId, AABB(boundsMin, boundsMax)});
     }
 
+    void SubmitChristmasLights(const std::vector<GPUChristmasLight>& lights) {
+        g_gpuChristmasLights.insert(g_gpuChristmasLights.end(), lights.begin(), lights.end());
+    }
+
     void SubmitSpotLight(const SpotLight& light) {
         if (!light.IsActive()) return;
 
@@ -1833,6 +1839,7 @@ namespace Unloved::RenderDataManager {
     const std::vector<uint32_t>& GetGlassSpotLightIndices()                           { return g_glassSpotLightIndices; }
     const std::vector<SpriteSheetRenderItem>& GetSpriteSheetInstanceData()            { return g_spriteSheetInstanceData; }
     const std::vector<GPUSpotLight>& GetGPUSpotLights()                               { return g_gpuSpotLights; }
+    const std::vector<GPUChristmasLight>& GetGPUChristmasLights()                     { return g_gpuChristmasLights; }
     const std::vector<glm::mat4>& GetSkinningTransforms()                             { return g_skinningTransforms; }
     const std::vector<glm::mat4>& GetPreviousSkinningTransforms()                     { return g_previousSkinningTransforms; }
     const std::vector<DecalPaintingInfo>& GetDecalPaintingInfo()                      { return g_decalPaintingInfo; }

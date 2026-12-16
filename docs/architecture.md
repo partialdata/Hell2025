@@ -48,6 +48,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
    - [x] Use the same submission for ocean FFT, water rendering and readback, water-dependent particles, and grass generation. All of these paths run after frame submission.
    - [x] Submit ocean readback query positions by local player viewport slot. Frame begin clears the slots, and OpenGL uses the submitted positions for water-height sampling.
    - [x] Use the existing frame clock for OpenGL particle and bubble animation.
+   - [x] Submit packed Christmas lights from World for OpenGL tile culling. An empty frame submission clears the GPU light and tile buffers.
    - [ ] Review the remaining OpenGL reads from World, Session, and the editor. Move inputs one pass at a time and preserve their frame timing.
 2. **Separate engine and game startup.** Pass window and graphics settings into Hell. Keep campaign and session startup in Unloved.
 3. **Pass game-specific policy into engine services.** Start by passing physics settings into Hell from Unloved.

@@ -69,6 +69,7 @@ namespace Unloved::RenderDataManager {
     void SubmitOceanReadbackPosition(uint32_t viewportIndex, const glm::vec3& position);
     void SubmitPointLight(const Light& light);
     void SubmitSpotLight(const SpotLight& light);
+    void SubmitChristmasLights(const std::vector<GPUChristmasLight>& lights);
     void SubmitTerrainChunk(uint32_t meshId, const glm::vec3& boundsMin, const glm::vec3& boundsMax);
     void SubmitSkinnedObject(const SkinnedRenderSubmission& submission);
     void SubmitMeshNodes(const MeshNodes& meshNodes, bool viewWeapon = false);
@@ -99,6 +100,7 @@ namespace Unloved::RenderDataManager {
     const std::vector<GPULight>& GetGPULights();
     const PointLightShadowData* GetPointLightShadowData(uint64_t lightId);
     const std::vector<GPUSpotLight>& GetGPUSpotLights();
+    const std::vector<GPUChristmasLight>& GetGPUChristmasLights();
     const std::vector<DecalPaintingInfo>& GetDecalPaintingInfo();
     const std::vector<RenderItem>& GetSceneRenderItems();
     const std::vector<uint32_t>& GetDrawRenderItemIndices();

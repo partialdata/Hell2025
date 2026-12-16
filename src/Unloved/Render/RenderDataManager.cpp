@@ -61,6 +61,7 @@ namespace Unloved::RenderDataManager {
 
     std::vector<SubmittedTerrainChunk> g_terrainChunks;
     static std::optional<float> g_oceanSurfaceHeight;
+    static std::array<glm::vec3, MAX_VIEWPORT_COUNT> g_oceanReadbackPositions;
 
     struct PointShadowCasterLists {
         std::vector<uint32_t> opaque;
@@ -200,6 +201,7 @@ namespace Unloved::RenderDataManager {
         g_submittedSpotLights.clear();
         g_terrainChunks.clear();
         g_oceanSurfaceHeight.reset();
+        g_oceanReadbackPositions.fill(glm::vec3(0.0f));
         g_drawRenderItemIndices.clear();
         g_heightMapRenderItemIndices.clear();
 
@@ -1508,6 +1510,15 @@ namespace Unloved::RenderDataManager {
 
     std::optional<float> GetOceanSurfaceHeight() {
         return g_oceanSurfaceHeight;
+    }
+
+    void SubmitOceanReadbackPosition(uint32_t viewportIndex, const glm::vec3& position) {
+        if (viewportIndex >= g_oceanReadbackPositions.size()) return;
+        g_oceanReadbackPositions[viewportIndex] = position;
+    }
+
+    const std::array<glm::vec3, MAX_VIEWPORT_COUNT>& GetOceanReadbackPositions() {
+        return g_oceanReadbackPositions;
     }
 
     void SubmitTerrainChunk(uint32_t meshId, const glm::vec3& boundsMin, const glm::vec3& boundsMax) {

@@ -120,7 +120,8 @@ void SubmitRenderItems() {
     SubmitRagdollPhysicsShapes();
 
     RenderDataManager::SubmitMoonlightDirection(GetMoonlightDirection());
-    if (HasOcean()) {
+    const bool hasOcean = HasOcean();
+    if (hasOcean) {
         RenderDataManager::SubmitOceanSurfaceHeight(Ocean::GetOceanOriginY());
     }
 
@@ -136,6 +137,9 @@ void SubmitRenderItems() {
         Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
         if (!player) continue;
 
+        if (hasOcean) {
+            RenderDataManager::SubmitOceanReadbackPosition(i, player->GetFootPosition());
+        }
         player->SubmitP90MagsRenderItems();
     }
 

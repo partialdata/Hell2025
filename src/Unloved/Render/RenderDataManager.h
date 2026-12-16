@@ -1,6 +1,7 @@
 #pragma once
 #include "Hell/Math/AABB.h"
 #include "Unloved/Camera/Frustum.h"
+#include "Unloved/Common/Constants.h"
 #include "Unloved/Common/Types.h"
 #include "Unloved/Objects/Renderables/AnimatedMeshNodes.h"
 #include "Unloved/Objects/Renderables/MeshNodes.h"
@@ -65,6 +66,7 @@ namespace Unloved::RenderDataManager {
     void SubmitView(uint32_t viewportIndex, const RenderView& view);
     void SubmitMoonlightDirection(const glm::vec3& direction);
     void SubmitOceanSurfaceHeight(float height);
+    void SubmitOceanReadbackPosition(uint32_t viewportIndex, const glm::vec3& position);
     void SubmitPointLight(const Light& light);
     void SubmitSpotLight(const SpotLight& light);
     void SubmitTerrainChunk(uint32_t meshId, const glm::vec3& boundsMin, const glm::vec3& boundsMax);
@@ -91,6 +93,7 @@ namespace Unloved::RenderDataManager {
 
     const RendererData& GetRendererData();
     std::optional<float> GetOceanSurfaceHeight();
+    const std::array<glm::vec3, MAX_VIEWPORT_COUNT>& GetOceanReadbackPositions();
     const std::vector<glm::mat4>& GetSkinningTransforms();
     const std::vector<glm::mat4>& GetPreviousSkinningTransforms();
     const std::vector<GPULight>& GetGPULights();

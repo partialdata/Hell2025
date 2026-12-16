@@ -1,6 +1,5 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
-#include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Ocean/Ocean.h"
 
 #include "Unloved/Viewport/ViewportManager.h"
@@ -281,12 +280,9 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformFloat("u_oceanOriginY", *oceanSurfaceHeight);
         OpenGL::SetUniformInt("u_displayMode", static_cast<int>(Ocean::GetDisplayMode()));
 
-        for (int i = 0; i < 4; ++i) {
-            glm::vec3 position = glm::vec3(0.0f);
-            if (Unloved::Session::GetLocalPlayerCount() > i) {
-                position = Unloved::Session::GetLocalPlayerByViewportIndex(i)->GetFootPosition();
-            }
-            OpenGL::SetUniformVec3("positionPlayer" + std::to_string(i), position);
+        const auto& positions = Unloved::RenderDataManager::GetOceanReadbackPositions();
+        for (size_t i = 0; i < positions.size(); ++i) {
+            OpenGL::SetUniformVec3("positionPlayer" + std::to_string(i), positions[i]);
         }
 
         glActiveTexture(GL_TEXTURE0);

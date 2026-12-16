@@ -17,6 +17,8 @@
 #include <string>
 #include <vector>
 
+struct BloodScreenSpaceDecal;
+
 struct DecalPaintingInfo {
     glm::vec3 rayOrigin;
     glm::vec3 rayDirection;
@@ -70,6 +72,7 @@ namespace Unloved::RenderDataManager {
     void SubmitPointLight(const Light& light);
     void SubmitSpotLight(const SpotLight& light);
     void SubmitChristmasLights(const std::vector<GPUChristmasLight>& lights);
+    void SubmitBloodScreenSpaceDecals(const std::vector<BloodScreenSpaceDecal>& decals);
     void SubmitTerrainChunk(uint32_t meshId, const glm::vec3& boundsMin, const glm::vec3& boundsMax);
     void SubmitSkinnedObject(const SkinnedRenderSubmission& submission);
     void SubmitMeshNodes(const MeshNodes& meshNodes, bool viewWeapon = false);

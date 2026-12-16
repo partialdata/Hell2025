@@ -18,7 +18,7 @@
 #include "Unloved/EditorSession/Interaction/EditorVisibility.h"
 #include "Unloved/Objects/Lighting/SpotLight.h"
 #include "Unloved/Systems/Ocean/Ocean.h"
-#include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
+#include "Unloved/Systems/BloodOLD/BloodScreenSpaceDecal.h"
 #include "Unloved/Systems/ShadowMaps/ShadowMapManager.h"
 #include <vector>
 #include "Hell/Input.h"
@@ -186,7 +186,6 @@ namespace Unloved::RenderDataManager {
     void SortDrawCommandRenderItems();
     void CreateViewportDrawCommands();
     void CreateFlashLightShadowMapDrawCommands();
-    void UpdateBloodScreenSpaceDecalInstances();
     uint32_t AddSceneRenderItem(const RenderItem& renderItem);
     bool IsValidMesh(const Mesh* mesh);
     void AddRenderItemToTransientRayQueryBLAS(uint32_t renderItemIndex, uint32_t& groupIndex);
@@ -201,6 +200,7 @@ namespace Unloved::RenderDataManager {
         g_skinnedBoundsByObject.clear();
         g_submittedSpotLights.clear();
         g_gpuChristmasLights.clear();
+        g_bloodScreenSpaceDecalInstances.clear();
         g_terrainChunks.clear();
         g_oceanSurfaceHeight.reset();
         g_oceanReadbackPositions.fill(glm::vec3(0.0f));
@@ -933,16 +933,11 @@ namespace Unloved::RenderDataManager {
         }
     }
 
-    void UpdateBloodScreenSpaceDecalInstances() {
+    void SubmitBloodScreenSpaceDecals(const std::vector<BloodScreenSpaceDecal>& decals) {
         ProfilerCPUZone("Blood decals");
 
-        std::vector<BloodScreenSpaceDecal>& bloodScreenSpaceDecals = Unloved::BloodSystemOLD::GetBloodScreenSpaceDecals();
-        std::sort(bloodScreenSpaceDecals.begin(), bloodScreenSpaceDecals.end(), [](const BloodScreenSpaceDecal& a, const BloodScreenSpaceDecal& b) {
-            return a.m_type < b.m_type;
-        });
-
-        int instanceCount = static_cast<int>(bloodScreenSpaceDecals.size());
-        g_bloodScreenSpaceDecalInstances.resize(instanceCount);
+        g_bloodScreenSpaceDecalInstances.resize(decals.size());
+        if (decals.empty()) return;
 
         int bloodDecalTextureIndices[4] = { -1, -1, -1, -1 };
         glm::vec2 bloodDecalAspectScales[4] = {
@@ -952,29 +947,27 @@ namespace Unloved::RenderDataManager {
             glm::vec2(1.0f)
         };
 
-        if (instanceCount > 0) {
-            const char* bloodDecalTextureNames[4] = {
-                "BloodDecal4",
-                "BloodDecal6",
-                "BloodDecal7",
-                "BloodDecal9"
-            };
+        const char* bloodDecalTextureNames[4] = {
+            "BloodDecal4",
+            "BloodDecal6",
+            "BloodDecal7",
+            "BloodDecal9"
+        };
 
-            for (int type = 0; type < 4; type++) {
-                Texture* texture = Hell::ResourceManager::GetTextureByName(bloodDecalTextureNames[type]);
-                if (!texture) continue;
+        for (int type = 0; type < 4; type++) {
+            Texture* texture = Hell::ResourceManager::GetTextureByName(bloodDecalTextureNames[type]);
+            if (!texture) continue;
 
-                float textureWidth = glm::max(static_cast<float>(texture->GetWidth()), 1.0f);
-                float textureHeight = glm::max(static_cast<float>(texture->GetHeight()), 1.0f);
-                float shortestTextureSide = glm::min(textureWidth, textureHeight);
+            float textureWidth = glm::max(static_cast<float>(texture->GetWidth()), 1.0f);
+            float textureHeight = glm::max(static_cast<float>(texture->GetHeight()), 1.0f);
+            float shortestTextureSide = glm::min(textureWidth, textureHeight);
 
-                bloodDecalTextureIndices[type] = texture->GetBindlessIndex();
-                bloodDecalAspectScales[type] = glm::vec2(textureWidth, textureHeight) / shortestTextureSide;
-            }
+            bloodDecalTextureIndices[type] = texture->GetBindlessIndex();
+            bloodDecalAspectScales[type] = glm::vec2(textureWidth, textureHeight) / shortestTextureSide;
         }
 
-        for (int i = 0; i < instanceCount; i++) {
-            BloodScreenSpaceDecal& decal = bloodScreenSpaceDecals[i];
+        for (size_t i = 0; i < decals.size(); i++) {
+            const BloodScreenSpaceDecal& decal = decals[i];
             BloodDecalInstanceData& instance = g_bloodScreenSpaceDecalInstances[i];
             instance.modelMatrix = decal.GetModelMatrix();
             instance.inverseModelMatrix = decal.GetInverseModelMatrix();
@@ -1009,8 +1002,6 @@ namespace Unloved::RenderDataManager {
         CreateMoonLightShadowMapDrawCommands();
 
         CreateFlashLightShadowMapDrawCommands();
-
-        UpdateBloodScreenSpaceDecalInstances();
     }
 
     void ClearPointLightShadowMapDrawCommands(PointLightShadowMapDrawCommands& drawCommands) {

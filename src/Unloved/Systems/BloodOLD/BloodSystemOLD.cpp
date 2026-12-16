@@ -1,7 +1,9 @@
 #include "BloodSystemOLD.h"
 
 #include "Hell/Physics/Physics.h"
+#include "Unloved/Render/RenderDataManager.h"
 
+#include <algorithm>
 #include <cstddef>
 
 namespace Unloved::BloodSystemOLD {
@@ -32,8 +34,12 @@ namespace Unloved::BloodSystemOLD {
         bloodScreenSpaceDecal.Init(createInfo);
     }
 
-    std::vector<BloodScreenSpaceDecal>& GetBloodScreenSpaceDecals() {
-        return g_bloodScreenSpaceDecals;
+    void SubmitScreenSpaceDecals() {
+        std::sort(g_bloodScreenSpaceDecals.begin(), g_bloodScreenSpaceDecals.end(),
+                  [](const BloodScreenSpaceDecal& a, const BloodScreenSpaceDecal& b) {
+                      return a.GetType() < b.GetType();
+                  });
+        RenderDataManager::SubmitBloodScreenSpaceDecals(g_bloodScreenSpaceDecals);
     }
 
     std::vector<BloodVAT>& GetBloodVAT() {

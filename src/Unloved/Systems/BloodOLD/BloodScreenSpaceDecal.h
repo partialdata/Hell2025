@@ -6,9 +6,9 @@
 struct BloodScreenSpaceDecal {
     void Init(BloodScreenSpaceDecalCreateInfo createInfo);
 
-    int GetType()                       { return m_type; }
-    glm::mat4 GetModelMatrix()          { return m_modelMatrix; }
-    glm::mat4 GetInverseModelMatrix()   { return m_inverseModelMatrix; }
+    int GetType() const                     { return m_type; }
+    glm::mat4 GetModelMatrix() const         { return m_modelMatrix; }
+    glm::mat4 GetInverseModelMatrix() const  { return m_inverseModelMatrix; }
 
     int m_type = 0;
 

@@ -3,7 +3,6 @@
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RendererTypes.h"
-#include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
 
 namespace OpenGL::Renderer {
 
@@ -98,7 +97,8 @@ namespace OpenGL::Renderer {
         OpenGL::BindShader("BloodDecalsCulling");
         OpenGL::BindSSBO(SSBO_IDX_RENDERER_DATA, "RendererData");
         OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
-        OpenGL::SetUniformInt("u_decalCount", static_cast<int>(Unloved::BloodSystemOLD::GetBloodScreenSpaceDecals().size()));
+        const auto& decals = Unloved::RenderDataManager::GetBloodScreenSpaceDecalInstanceData();
+        OpenGL::SetUniformInt("u_decalCount", static_cast<int>(decals.size()));
         OpenGL::SetUniformInt("u_tileXCount", static_cast<int>(GetTileCountX()));
         OpenGL::SetUniformInt("u_tileYCount", static_cast<int>(GetTileCountY()));
 
@@ -111,8 +111,5 @@ namespace OpenGL::Renderer {
         OpenGL::DispatchCompute(GetTileCountX(), GetTileCountY(), 1);
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
 
-        //if (Input::KeyPressed(HELL_KEY_SPACE)) {
-        //    std::cout << "Blood count: " << Unloved::BloodSystem::GetBloodScreenSpaceDecals().size() << "\n";
-        //}
     }
 }

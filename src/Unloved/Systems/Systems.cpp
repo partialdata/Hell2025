@@ -77,6 +77,7 @@ namespace Unloved::Systems {
 
     void PostWorldUpdate() {
         BloodSystem::Update();
+        BloodSystemOLD::SubmitScreenSpaceDecals();
         DirtyTracker::Update();
         MirrorManager::Update();
         ShadowMapManager::Update();

@@ -283,6 +283,7 @@ void Player::Respawn() {
 
     // Set position and camera rotation to spawn point
     SetFootPosition(spawnPosition);
+    m_camera.SetPosition(GetFootPosition() + glm::vec3(0.0f, m_currentViewHeight + m_cameraHeightModifier, 0.0f));
     m_camera.SetEulerRotation(spawnPoint.GetCameraEuler());
 
     //if (m_viewportIndex == 0) {
@@ -309,7 +310,6 @@ void Player::Respawn() {
     SwitchWeapon("Glock", WeaponAction::DRAW_BEGIN);
     m_animatedHumanoid.EnableWeaponRendering();
 
-    m_camera.Update();
     m_flashlightDirection = m_camera.GetForward();
 
     if (IsInShop()) {
@@ -431,10 +431,6 @@ bool Player::ViewportIsVisible() {
 
 float Player::GetWeaponAudioFrequency() {
     return m_weaponAudioFrequency;
-}
-
-glm::mat4& Player::GetAnimatedCameraMatrix() {
-    return m_animatedCameraMatrix;
 }
 
 glm::mat4& Player::GetCSMViewMatrix() {

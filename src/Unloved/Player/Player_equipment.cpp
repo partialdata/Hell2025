@@ -33,6 +33,7 @@ bool Player::EquipWeapon(const WeaponState& state, WeaponAction action) {
     else if (oldModel != newModel) {
         animator->ReplaceSkinnedModel(oldModel->GetName(), newModel->GetName());
     }
+    if (oldModel != newModel) m_camera.ResetViewOffset();
 
     m_weaponEquipment.SetSelectedWeapon(state.weapon);
     m_weaponAction = action;
@@ -67,6 +68,7 @@ bool Player::EquipWeapon(const WeaponState& state, WeaponAction action) {
 
 void Player::ClearWeaponSelection() {
     m_weaponEquipment.SetSelectedWeapon(Bible::Weapon::UNDEFINED);
+    m_camera.ResetViewOffset();
     if (SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject()) viewWeapon->DisableRendering();
     m_animatedHumanoid.SetWeapon(Bible::Weapon::UNDEFINED);
     m_redDot.CleanUp();

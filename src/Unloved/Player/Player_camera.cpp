@@ -2,6 +2,7 @@
 
 #include "Hell/Input.h"
 #include "Hell/Math/Math.h"
+#include "Hell/ResourceManagement/Types/SkinnedModel.h"
 
 #include "Unloved/Debug/Debug.h"
 #include "Unloved/Session/Session.h"
@@ -9,9 +10,39 @@
 
 #include <glm/gtc/noise.hpp>
 
+#include <cmath>
+
 namespace Input = Hell::Input;
 
 namespace Unloved {
+
+namespace {
+    bool IsInvertibleCameraMatrix(const glm::mat4& matrix) {
+        for (int column = 0; column < 4; ++column) {
+            for (int row = 0; row < 4; ++row) {
+                if (!std::isfinite(matrix[column][row])) return false;
+            }
+        }
+        const float determinant = glm::determinant(matrix);
+        return std::isfinite(determinant) && determinant != 0.0f;
+    }
+
+    glm::mat4 GetWeaponViewOffset(SkinnedGameObject* viewWeapon) {
+        const glm::mat4 identity(1.0f);
+        SkinnedModel* model = viewWeapon ? viewWeapon->GetSkinnedModel() : nullptr;
+        if (!model || model->GetNodeIndex("camera") < 0) return identity;
+
+        const glm::mat4& bindTransform = viewWeapon->GetLocalBindTransformByNodeName("camera");
+        if (!IsInvertibleCameraMatrix(bindTransform)) return identity;
+
+        glm::mat4 offset = viewWeapon->GetNodeModelSpaceMatrix("camera") * glm::inverse(bindTransform);
+        // Keep the animated orientation while ignoring translation from the weapon rig.
+        offset[3].x = 0.0f;
+        offset[3].y = 0.0f;
+        offset[3].z = 0.0f;
+        return IsInvertibleCameraMatrix(offset) ? offset : identity;
+    }
+}
 
 void Player::UpdateHeadBob(float deltaTime) {
     if (!HasControl()) return;
@@ -99,33 +130,11 @@ void Player::UpdateCamera(float deltaTime) {
         }
     }
 
-    // Set camera position
-    m_camera.SetPosition(GetFootPosition() + glm::vec3(0, m_currentViewHeight + m_cameraHeightModifier, 0) + m_headBob + m_breatheBob);
-
-    // Calculate view weapon camera matrix
-    SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject();
-    const glm::mat4 cameraAnimatedTransform = viewWeapon->GetNodeModelSpaceMatrix("camera");
-    const glm::mat4& cameraLocalBindTransform = viewWeapon->GetLocalBindTransformByNodeName("camera");
-    m_animatedCameraMatrix = cameraAnimatedTransform * glm::inverse(cameraLocalBindTransform);
-
-    // HACK because the non-knife weapons are using the old rig which has fucked camera inverse transform
-    //if (viewWeapon && GetCurrentWeaponInfo()->weapon != Bible::Weapon::KNIFE) {
-        m_animatedCameraMatrix[3][0] = 0.0f;
-        m_animatedCameraMatrix[3][1] = 0.0f;
-        m_animatedCameraMatrix[3][2] = 0.0f;
-    //}
-
-    //if (Hell::Input::KeyPressed(HELL_KEY_J)) {
-    //    viewWeapon->PrintNodeNames();
-    //}
-
-    //if (GetCurrentWeaponInfo()->weapon == Bible::Weapon::AKS74U) {
-    //    m_animatedCameraMatrix = viewWeapon->GetAnimatedTransformByBoneName("camera");
-    //    m_animatedCameraMatrix[3][0] = 0.0f;
-    //    m_animatedCameraMatrix[3][1] = 0.0f;
-    //    m_animatedCameraMatrix[3][2] = 0.0f;
-    //}
-
+    const glm::vec3 position = GetFootPosition() +
+        glm::vec3(0.0f, m_currentViewHeight + m_cameraHeightModifier, 0.0f) + m_headBob + m_breatheBob;
+    const glm::mat4 viewOffset = GetCurrentWeaponInfo()
+        ? GetWeaponViewOffset(GetViewWeaponSkinnedGameObject()) : glm::mat4(1.0f);
+    m_camera.SetPosition(position, viewOffset);
 
     // Walk tilt
     const float walkSpeed = 5.0f;
@@ -153,9 +162,6 @@ void Player::UpdateCamera(float deltaTime) {
     //std::cout << "noise:           " << noise << "\n";
     //std::cout << "noise:           " << noise << "\n";
     //std::cout << "\n";
-
-    //m_animatedCameraMatrix = tilt.to_mat4() * m_animatedCameraMatrix;
-
 
     // Death cam
     if (!IsAlive()) {

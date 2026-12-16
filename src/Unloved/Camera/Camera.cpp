@@ -1,9 +1,7 @@
 #include "Camera.h"
 
+#include "Hell/Common/Constants.h"
 #include "Hell/Input.h"
-
-
-#include "Unloved/Session/Session.h"
 
 #include <glm/gtc/type_ptr.hpp>
 
@@ -19,23 +17,13 @@ void Camera::Update() {
     m_rotation.y = glm::mod(m_rotation.y, HELL_PI * 2.0f);
     m_rotation.z = 0.0f;
 
-    glm::mat4 animatedCameraMatrix = glm::mat4(1.0f);
-
-    for (int i = 0; i < Unloved::Session::GetLocalPlayerCount(); i++) {
-        Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
-        if (&player->GetCamera() == this) {
-            animatedCameraMatrix = player->GetAnimatedCameraMatrix();
-            break;
-        }
-    }
-
     // Build the view matrix
     glm::mat4 m = glm::translate(glm::mat4(1), m_position);
     m *= glm::mat4_cast(glm::normalize(glm::quat(m_rotation)));
     glm::mat4 baseViewMatrix = glm::inverse(m);
 
     // Then apply weapon camera matrix
-    m_viewMatrix = animatedCameraMatrix * baseViewMatrix;
+    m_viewMatrix = m_viewOffset * baseViewMatrix;
 
     // Now recreate the inverse view matrix from that above
     m_inverseViewMatrix = glm::inverse(m_viewMatrix);
@@ -48,6 +36,15 @@ void Camera::Update() {
 void Camera::SetPosition(glm::vec3 position) {
     m_position = position;
     Update();
+}
+
+void Camera::SetPosition(glm::vec3 position, const glm::mat4& viewOffset) {
+    m_viewOffset = viewOffset;
+    SetPosition(position);
+}
+
+void Camera::ResetViewOffset() {
+    SetPosition(m_position, glm::mat4(1.0f));
 }
 
 void Camera::SetEulerRotation(glm::vec3 rotation) {

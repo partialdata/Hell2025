@@ -207,7 +207,6 @@ public:
     float GetViewportContrast();
     const float GetFov();
     glm::ivec2 GetViewportCenter();
-    glm::mat4& GetAnimatedCameraMatrix();
     glm::mat4& GetCSMViewMatrix();
     bool ViewportIsVisible();
 
@@ -343,7 +342,6 @@ public:
 
     glm::mat4 m_deathCamViewMatrix = glm::mat4(1.0f);
     glm::mat4 m_weaponSwayMatrix = glm::mat4(1);
-    glm::mat4 m_animatedCameraMatrix;
     glm::mat4 m_csmViewMatrix;
 
     glm::vec3 m_movementDirection = glm::vec3(0.0f);

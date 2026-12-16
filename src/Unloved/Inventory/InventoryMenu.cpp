@@ -93,14 +93,14 @@ void InventoryMenu::UpdateExamineScreen(const Inventory& inventory, Player& play
     float zoomMaxLimit = itemInfo->m_examineInfo.maxZoom;
 
     // Rotate
+    const PlayerMotionInput& motion = player.GetMotionInput();
     if (player.PressingFire()) {
-        m_examineRotationX += Hell::InputMulti::GetMouseYOffset(player.GetMouseIndex()) * deltaTime * rotateSensitivity;
-        m_examineRotationY -= Hell::InputMulti::GetMouseXOffset(player.GetMouseIndex()) * deltaTime * rotateSensitivity;
+        m_examineRotationX += motion.mouseDelta.y * deltaTime * rotateSensitivity;
+        m_examineRotationY -= motion.mouseDelta.x * deltaTime * rotateSensitivity;
     }
-    const glm::vec2 stick = player.GetGamepadLookInput();
     constexpr float stickRotateSpeed = 2.5f;
-    m_examineRotationX += stick.y * deltaTime * stickRotateSpeed;
-    m_examineRotationY -= stick.x * deltaTime * stickRotateSpeed;
+    m_examineRotationX += motion.lookStick.y * deltaTime * stickRotateSpeed;
+    m_examineRotationY -= motion.lookStick.x * deltaTime * stickRotateSpeed;
 
     // Zoom
     if (Hell::Input::MouseWheelUp()) {

@@ -21,6 +21,8 @@ void Player::Update(float deltaTime) {
     // Bail if in editor
     if (EditorSession::IsActive()) return;
 
+    SampleMotionInput();
+
     if (Input::KeyPressed(HELL_KEY_G) && m_viewportIndex == 0) {
         TriggerVignette(glm::vec3(0.6f, 0.0f, 0.0f), 0.4f);
     }

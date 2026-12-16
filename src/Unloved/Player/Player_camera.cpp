@@ -10,7 +10,6 @@
 #include <glm/gtc/noise.hpp>
 
 namespace Input = Hell::Input;
-namespace InputMulti = Hell::InputMulti;
 
 namespace Unloved {
 
@@ -75,8 +74,8 @@ void Player::UpdateBreatheBob(float deltaTime) {
 void Player::UpdateCamera(float deltaTime) {
     // Mouse input is a displacement. Stick input is an angular speed.
     if (EditorSession::IsInactive() && m_controlEnabled) {
-        const glm::vec2 mouse(InputMulti::GetMouseXOffset(m_mouseIndex), InputMulti::GetMouseYOffset(m_mouseIndex));
-        const glm::vec2 stick = GetGamepadLookInput();
+        const glm::vec2& mouse = m_motionInput.mouseDelta;
+        const glm::vec2& stick = m_motionInput.lookStick;
         constexpr glm::vec2 turnSpeed(3.2f, 2.5f);
         const glm::vec2 stickDelta = stick * glm::length(stick) * turnSpeed * deltaTime;
         m_camera.AddPitch(-mouse.y * m_mouseSensitivity - stickDelta.y);

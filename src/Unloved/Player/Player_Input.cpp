@@ -29,24 +29,23 @@ bool Player::IsKeyPressed(unsigned int key, bool allowKeyRepeat) const {
     return InputMulti::KeyPressed(m_keyboardIndex, m_mouseIndex, key, allowKeyRepeat);
 }
 
-glm::vec2 Player::GetMovementInput() const {
+void Player::SampleMotionInput() {
     const glm::vec2 keyboard(
         float(IsKeyDown(m_controls.WALK_RIGHT)) - float(IsKeyDown(m_controls.WALK_LEFT)),
         float(IsKeyDown(m_controls.WALK_FORWARD)) - float(IsKeyDown(m_controls.WALK_BACKWARD)));
-    if (glm::dot(keyboard, keyboard) > 0.0f) return glm::normalize(keyboard);
-
-    const glm::vec2 stick = m_viewportIndex == 0 ? Gamepad::GetLeftStick() : glm::vec2(0.0f);
-    return {stick.x, -stick.y};
+    const bool useGamepad = m_viewportIndex == 0;
+    const glm::vec2 moveStick = useGamepad ? Gamepad::GetLeftStick() : glm::vec2(0.0f);
+    m_motionInput.movement = keyboard != glm::vec2(0.0f)
+        ? glm::normalize(keyboard)
+        : glm::vec2(moveStick.x, -moveStick.y);
+    m_motionInput.mouseDelta = glm::vec2(InputMulti::GetMouseXOffset(m_mouseIndex), InputMulti::GetMouseYOffset(m_mouseIndex));
+    m_motionInput.lookStick = useGamepad ? Gamepad::GetRightStick() : glm::vec2(0.0f);
 }
 
-glm::vec2 Player::GetGamepadLookInput() const {
-    return m_viewportIndex == 0 ? Gamepad::GetRightStick() : glm::vec2(0.0f);
-}
-
-bool Player::PressingWalkForward() { return GetMovementInput().y > 0.0f; }
-bool Player::PressingWalkBackward() { return GetMovementInput().y < 0.0f; }
-bool Player::PressingWalkLeft() { return GetMovementInput().x < 0.0f; }
-bool Player::PressingWalkRight() { return GetMovementInput().x > 0.0f; }
+bool Player::PressingWalkForward() { return m_motionInput.movement.y > 0.0f; }
+bool Player::PressingWalkBackward() { return m_motionInput.movement.y < 0.0f; }
+bool Player::PressingWalkLeft() { return m_motionInput.movement.x < 0.0f; }
+bool Player::PressingWalkRight() { return m_motionInput.movement.x > 0.0f; }
 
 bool Player::PressedWalkForward(bool repeat) { return IsKeyPressed(m_controls.WALK_FORWARD, repeat); }
 bool Player::PressedWalkBackward(bool repeat) { return IsKeyPressed(m_controls.WALK_BACKWARD, repeat); }
@@ -163,6 +162,5 @@ bool Player::PressedFour() { return IsKeyPressed(m_controls.DEBUG_FOUR); }
 
 void Player::SetKeyboardIndex(int32_t index) { m_keyboardIndex = index; }
 void Player::SetMouseIndex(int32_t index) { m_mouseIndex = index; }
-int32_t Player::GetMouseIndex() { return m_mouseIndex; }
 
 } // namespace Unloved

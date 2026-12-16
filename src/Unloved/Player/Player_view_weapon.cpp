@@ -1,6 +1,5 @@
 #include "Player.h"
 
-#include "Hell/Input.h"
 #include "Hell/Math/Math.h"
 
 #include "Unloved/Render/Renderer.h"
@@ -9,8 +8,6 @@
 #include "Unloved/Debug/Debug.h"
 #include "Unloved/Bible/Bible.h"
 #include "Unloved/Systems/Animator/Animator.h"
-
-namespace InputMulti = Hell::InputMulti;
 
 namespace Unloved {
 
@@ -43,8 +40,8 @@ void Player::UpdateViewWeapon(float deltaTime) {
     float SWAY_MAX_X = xMax;
     float SWAY_MIN_Y = -2;
     float SWAY_MAX_Y = 0.95f;
-    float xOffset = (float)InputMulti::GetMouseXOffset(m_mouseIndex);
-    float yOffset = (float)InputMulti::GetMouseYOffset(m_mouseIndex);
+    float xOffset = m_motionInput.mouseDelta.x;
+    float yOffset = m_motionInput.mouseDelta.y;
     float movementX = xOffset * SWAY_AMOUNT;
     float movementY = -yOffset * SWAY_AMOUNT;
 

@@ -2,6 +2,17 @@
 
 #include "Hell/Input/keycodes.h"
 
+#include <glm/vec2.hpp>
+
+namespace Unloved {
+    struct PlayerMotionInput {
+        // X is right and Y is forward.
+        glm::vec2 movement{0.0f};
+        glm::vec2 mouseDelta{0.0f};  // Mouse displacement accumulated this frame.
+        glm::vec2 lookStick{0.0f};   // Stick deflection used to calculate a turn rate.
+    };
+}
+
 struct PlayerControls {
     unsigned int WALK_FORWARD = HELL_KEY_W;
     unsigned int WALK_BACKWARD = HELL_KEY_S;

@@ -83,7 +83,7 @@ void Player::UpdateWalkingMovement(float deltaTime) {
         float decelerationSpeed = 4.0f;
         float airbornDamping = 2.5f;
 
-        const glm::vec2 move = GetMovementInput();
+        const glm::vec2& move = m_motionInput.movement;
         const float inputStrength = glm::length(move);
         const glm::vec3 inputDirection = move.x * m_camera.GetRight() + move.y * m_camera.GetForwardXZ();
 
@@ -198,7 +198,7 @@ void Player::UpdateSwimmingMovement(float deltaTime) {
     m_walkingSpeed = 4.25f;
     m_crouchingSpeed = 2.325f;
 
-    const glm::vec2 move = GetMovementInput();
+    const glm::vec2& move = m_motionInput.movement;
     const float inputStrength = glm::length(move);
     const glm::vec3 inputDirection = move.x * m_camera.GetRight() + move.y * m_camera.GetForward();
 

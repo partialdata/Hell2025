@@ -222,8 +222,7 @@ public:
 
     // Input queries
     int32_t GetKeyboardIndex();
-    int32_t GetMouseIndex();
-    glm::vec2 GetGamepadLookInput() const;
+    const PlayerMotionInput& GetMotionInput() const { return m_motionInput; }
     bool PressingWalkForward();
     bool PressingWalkBackward();
     bool PressingWalkLeft();
@@ -413,7 +412,8 @@ public:
 private:
     bool IsKeyDown(unsigned int key) const;
     bool IsKeyPressed(unsigned int key, bool allowKeyRepeat = false) const;
-    glm::vec2 GetMovementInput() const;
+    void SampleMotionInput();
+    PlayerMotionInput m_motionInput;
     struct LadderMoveData {
         uint64_t ladderId = 0;
         uint64_t dismountCandidateId = 0;

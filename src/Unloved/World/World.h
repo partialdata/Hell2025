@@ -77,7 +77,6 @@ namespace Unloved::World {
     void CleanUpDecals();
 
     void ResetWorld();
-    void ClearAllObjects();
     uint64_t GetGeneration();
 
     bool HasLoadedMap();

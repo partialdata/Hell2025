@@ -4,17 +4,12 @@
 #include "Hell/Common/Enum.h"
 #include "Hell/Containers/SlotMap.h"
 #include "Hell/Logging.h"
-#include "Hell/Physics/Physics.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 
 #include "Unloved/Bible/Bible.h"
 #include "Unloved/Systems/Map/MapManager.h"
 #include "Unloved/ObjectId.h"
-#include "Unloved/Systems/Mirrors/MirrorManager.h"
-#include "Unloved/Systems/Bullets/BulletSystem.h"
-#include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
 #include "Unloved/Maps/Map.h"
-#include "Unloved/Systems/House/HouseBuilder.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
 #include "Unloved/World/World.h"
 
@@ -113,8 +108,7 @@ namespace Unloved::LegacyWorld {
         HeightMap::BuildWorldHeightData(g_worldMapChunkCountX, g_worldMapChunkCountZ);
 
         // Create heightmap chunks
-        g_heightMapChunks.clear();
-        g_validChunks.clear();
+        ClearHeightMapChunks();
 
         MeshBuffer& heightMapMeshBuffer = ResourceManager::GetMeshBuffer("HeightMapGeometry");
         heightMapMeshBuffer.Reset();
@@ -159,32 +153,9 @@ namespace Unloved::LegacyWorld {
     }
 
 
-    void ResetWorld() {
-        std::cout << "Reset world()\n";
-
-        // Clear height map data
+    void ClearHeightMapChunks() {
         g_heightMapChunks.clear();
         g_validChunks.clear();
-        World::GetMaps().clear();
-        World::RefreshOceanPhysics();
-        HeightMap::Clear();
-
-        MeshBuffer& proceduralMeshBuffer = ResourceManager::GetMeshBuffer("Procedural");
-        proceduralMeshBuffer.Reset();
-
-        MeshBuffer& heightMapMeshBuffer = ResourceManager::GetMeshBuffer("HeightMapGeometry");
-        heightMapMeshBuffer.Reset();
-
-        ClearAllObjects();
-    }
-
-    void ClearAllObjects() {
-        Unloved::HouseBuilder::RemoveAllWeatherBoards();
-        Unloved::MirrorManager::CleanUp();
-        Unloved::BulletSystem::CleanUp();
-        Unloved::BloodSystemOLD::CleanUp();
-        Unloved::World::CleanUpAll();
-        Hell::Physics::FlushPendingRemovals();
     }
 
     DDGIVolume& GetTestDDGIVolume() {

@@ -2,13 +2,21 @@
 
 #include "Legacy/World/LegacyWorld.h"
 #include "Hell/Common/Constants.h"
+#include "Hell/Physics/Physics.h"
+#include "Hell/ResourceManagement/ResourceManager.h"
 
 #include "Unloved/Characters/Enemies/Kangaroo/Kangaroo.h"
 #include "Unloved/Maps/Map.h"
 #include "Unloved/Maps/MapData.h"
 #include "Unloved/Render/Renderer.h"
+#include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
+#include "Unloved/Systems/Bullets/BulletSystem.h"
+#include "Unloved/Systems/HeightMap/HeightMap.h"
 #include "Unloved/Systems/House/HouseBuilder.h"
 #include "Unloved/Systems/Map/MapManager.h"
+#include "Unloved/Systems/Mirrors/MirrorManager.h"
+
+#include <iostream>
 
 namespace {
     uint64_t g_generation = 0;
@@ -50,13 +58,25 @@ namespace Unloved::World {
 
     void ResetWorld() {
         Renderer::WaitIdle();
-        LegacyWorld::ResetWorld();
-        HouseBuilder::ResetPictureFrameImageList();
-        g_generation++;
-    }
+        std::cout << "Reset world()\n";
 
-    void ClearAllObjects() {
-        LegacyWorld::ClearAllObjects();
+        LegacyWorld::ClearHeightMapChunks();
+        GetMaps().clear();
+        RefreshOceanPhysics();
+        HeightMap::Clear();
+        Hell::Physics::MarkAllHeightFieldsForRemoval();
+
+        Hell::ResourceManager::GetMeshBuffer("Procedural").Reset();
+        Hell::ResourceManager::GetMeshBuffer("HeightMapGeometry").Reset();
+
+        HouseBuilder::RemoveAllWeatherBoards();
+        MirrorManager::CleanUp();
+        BulletSystem::CleanUp();
+        BloodSystemOLD::CleanUp();
+        CleanUpAll();
+        Hell::Physics::FlushPendingRemovals();
+
+        HouseBuilder::ResetPictureFrameImageList();
         g_generation++;
     }
 

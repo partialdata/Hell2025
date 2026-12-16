@@ -21,7 +21,7 @@ Indoor navigation updates before enemy movement reads its routes. Physics sync h
 ## Reset and shutdown
 
 - A game request is applied at the next game frame's start. [Session.cpp](../src/Unloved/Session/Session.cpp) can recreate the local players, resets session mode and time, and asks the world to load the map.
-- [World.cpp](../src/Unloved/World/World.cpp) validates the map, waits for the renderer, then calls the legacy reset. [LegacyWorld.cpp](../src/Legacy/World/LegacyWorld.cpp) clears terrain and map state, resets procedural buffers, clears world objects and flushes pending PhysX removals. The world advances its generation before loading the new scene. House, map and ragdoll test views also use this reset path.
+- [World.cpp](../src/Unloved/World/World.cpp) validates the requested map before starting a new run. World reset waits for the renderer, clears the map and terrain state, resets procedural buffers, cleans up world objects and flushes pending PhysX removals. It advances the scene generation after cleanup. Game runs and house, map, and ragdoll editor transitions share this reset path.
 - Shutdown waits for the renderer, then cleans up systems, the world, the coarse BVH and the renderer. Backend cleanup runs afterward.
 
 ## Gameplay boundaries
@@ -35,7 +35,7 @@ Indoor navigation updates before enemy movement reads its routes. Physics sync h
 1. **Weapon equipment.** Keep the equipped weapon ID in [WeaponEquipment](../src/Unloved/Weapons/WeaponEquipment.h). Inventory owns weapons and ammo. The [player equip path](../src/Unloved/Player/Player_equipment.cpp) checks ownership, configures the view model, and tells the world model which weapon to show. Cycle, purchase, discard, and respawn all use that path.
 2. **Inventory and shop UI.** [Inventory](../src/Unloved/Inventory/Inventory.h) owns grid placement, item ownership, and ammo. [InventoryMenu](../src/Unloved/Inventory/InventoryMenu.h) owns the selected cell, examine preview, and menu drawing. The player pairs each menu with its inventory and delegates purchases to the existing shop checkout.
 3. **Render frame preparation.** [Viewport submission](../src/Unloved/Viewport/Viewport_render_submit.cpp) gathers the active gameplay or editor cameras, screen rectangles, and culling frustums after the world update. [RenderDataManager](../src/Unloved/Render/RenderDataManager.cpp) uses those submissions to prepare GPU view data and per-view draw commands.
-4. **Scene lifecycle and terrain.** Move scene reset into World and heightmap ownership into terrain. Preserve the renderer wait, cleanup, physics removal, and generation order while migrating the legacy calls.
+4. **Scene lifecycle and terrain.** World owns scene reset. Move terrain chunk storage, dimensions, and mesh rebuilding into the heightmap system next.
 5. **Player input.** Resolve keyboard, mouse, and gamepad into per-player actions. Preserve mouse delta and stick rate semantics, and keep device handling in the input layer.
 6. **Combat and hit feedback.** Keep traces in the bullet system, health and death on characters, and credit in combat rewards. Pass a hit result to both damage and feedback so effects can evolve independently.
 

@@ -45,8 +45,7 @@ namespace Unloved::LegacyWorld {
     void BeginFrame();
     void EndFrame();
 
-    void ResetWorld();
-    void ClearAllObjects();
+    void ClearHeightMapChunks();
 
     DDGIVolume& GetTestDDGIVolume();
 

@@ -7,7 +7,6 @@
 #include "Unloved/Systems/House/HouseBuilder.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/RendererUtil.h"
-#include "Legacy/World/LegacyWorld.h"
 
 #include "Hell/Logging.h"
 #include "Unloved/Render/RendererConstants.h"

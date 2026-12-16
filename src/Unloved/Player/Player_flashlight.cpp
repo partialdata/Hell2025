@@ -6,7 +6,6 @@
 
 #include "Unloved/Config/FlashlightConfig.h"
 #include "Unloved/Render/RenderDataManager.h"
-#include "Legacy/World/LegacyWorld.h"
 
 #include "Unloved/Config/Config.h"
 #include "Unloved/Characters/Mermaids/Mermaid/Mermaid.h"

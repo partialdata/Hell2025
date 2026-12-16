@@ -93,7 +93,6 @@ namespace Unloved {
 
     void EndFrame() {
         Debug::EndFrame();
-        World::EndFrame();
     }
 
     void CleanUp() {

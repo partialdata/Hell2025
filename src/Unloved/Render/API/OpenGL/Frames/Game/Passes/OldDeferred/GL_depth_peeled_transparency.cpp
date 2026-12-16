@@ -10,7 +10,6 @@
 // remove me
 #include "Unloved/Session/Session.h"
 #include "Hell/Physics/Physics.h"
-#include "World/LegacyWorld.h"
 #include <glm/gtc/quaternion.hpp>
 #include <algorithm>
 #include <execution>

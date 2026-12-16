@@ -1,10 +1,10 @@
-#include "Legacy/World/LegacyWorld.h"
 
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RendererTypes.h"
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
 #include "Unloved/World/World.h"
+#include "Unloved/Objects/Props/Christmas/ChristmasLights.h"
 
 namespace OpenGL::Renderer {
 

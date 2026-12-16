@@ -11,7 +11,6 @@
 #include "Unloved/Systems/Combat/CombatRewards.h"
 #include "Unloved/Systems/NavMesh/NavMesh.h"
 #include "Unloved/Render/Renderer.h"
-#include "World/LegacyWorld.h"
 #include "Unloved/ObjectId.h"
 #include "Unloved/World/World.h"
 

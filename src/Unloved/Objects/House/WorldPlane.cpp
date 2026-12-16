@@ -7,7 +7,6 @@
 #include "Hell/Transform.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/RendererConstants.h"
-#include "Legacy/World/LegacyWorld.h"
 #include "Unloved/Systems/House/HouseBuilder.h"
 
 namespace Unloved {

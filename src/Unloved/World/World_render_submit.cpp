@@ -15,7 +15,6 @@
 #include "Unloved/Objects/Exterior/Fence.h"
 #include "Unloved/Objects/Exterior/Jetty.h"
 #include "Unloved/Objects/Exterior/PowerPoleSet.h"
-#include "Unloved/Objects/Exterior/Road.h"
 #include "Unloved/Objects/Exterior/Wire.h"
 #include "Unloved/Objects/House/Door.h"
 #include "Unloved/Objects/House/Fireplace.h"

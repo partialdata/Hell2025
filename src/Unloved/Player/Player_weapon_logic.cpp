@@ -6,7 +6,6 @@
 #include "Hell/Audio.h"
 #include "Hell/Logging.h"
 
-#include "Legacy/World/LegacyWorld.h"
 #include "Unloved/Render/Renderer.h"
 
 #include "Unloved/Bible/Bible.h"
@@ -17,6 +16,7 @@
 #include "Unloved/World/World.h"
 
 #include <algorithm>
+#include "Unloved/Objects/Props/PickUp.h"
 
 namespace Audio = Hell::Audio;
 

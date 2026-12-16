@@ -4,7 +4,6 @@
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "World/LegacyWorld.h"
 
 #include "Hell/ResourceManagement/ResourceManager.h"
 

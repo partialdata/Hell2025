@@ -3,10 +3,11 @@
 #include "Hell/Audio.h"
 #include "Hell/Input.h"
 
-#include "Legacy/World/LegacyWorld.h"
 
 #include "Unloved/Systems/Openables/OpenableManager.h"
 #include "Unloved/World/World.h"
+#include "Unloved/Objects/House/Door.h"
+#include "Unloved/Objects/Props/GenericObject.h"
 
 namespace Unloved {
 

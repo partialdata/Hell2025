@@ -43,7 +43,6 @@ namespace Unloved {
     struct PowerPoleSet;
     struct PlanarQuadObject;
     struct PointPairObject;
-    struct Road;
     struct Shark;
     struct Snake;
     struct SpawnPoint;
@@ -69,7 +68,6 @@ namespace Unloved::World {
     void UpdateObjects();
     void UpdatePlayers();
     void SubmitRenderItems();
-    void EndFrame();
     void CleanUp();
 
     void CleanUpAll();
@@ -225,7 +223,6 @@ namespace Unloved::World {
     Hell::SlotMap<PowerPoleSet>& GetPowerPoleSets();
     Hell::SlotMap<PlanarQuadObject>& GetPlanarQuadObjects();
     Hell::SlotMap<PointPairObject>& GetPointPairObjects();
-    Hell::SlotMap<Road>& GetRoads();
     Hell::SlotMap<Shark>& GetSharks();
     Hell::SlotMap<Snake>& GetSnakes();
     Hell::SlotMap<SpawnPoint>& GetSpawnPointsCampaign();

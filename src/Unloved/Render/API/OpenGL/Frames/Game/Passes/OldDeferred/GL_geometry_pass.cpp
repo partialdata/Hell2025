@@ -1,7 +1,6 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
-#include "World/LegacyWorld.h"
 
 #include "Hell/Backend/BackEnd.h"
 #include "Hell/Logging.h"
@@ -48,7 +47,6 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformBool("u_flipNormalMapY", ShouldFlipNormalMapY());
         OpenGL::SetUniformBool("u_alphaDiscard", false);
 
-        //MeshBuffer& houseMeshBuffer = LegacyWorld::GetHouseMeshBuffer();
         //OpenGLMeshBuffer& glHouseMeshBuffer = houseMeshBuffer.GetGLMeshBuffer();
         //glBindVertexArray(glHouseMeshBuffer.GetVAO());
 

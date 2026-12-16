@@ -5,7 +5,6 @@
 #include "Hell/ResourceManagement/ResourceManager.h"
 #include "Hell/Physics/Physics.h"
 
-#include "Legacy/World/LegacyWorld.h"
 
 #include "Unloved/Bible/Bible.h"
 #include "Unloved/Debug/DebugDraw.h"

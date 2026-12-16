@@ -1,6 +1,5 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
-#include "World/LegacyWorld.h"
 
 #include "Hell/Backend/BackEnd.h"
 #include "Hell/Logging.h"

@@ -4,10 +4,10 @@
 #include "Hell/ResourceManagement/ResourceManager.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RendererUtil.h"
-#include "Legacy/World/LegacyWorld.h"
 #include "Unloved/World/World.h"
 
 #include <cmath>
+#include "Fireplace.h"
 
 namespace {
     glm::vec3 ApplySpawnOffset(const glm::vec3& point, const SpawnOffset& spawnOffset) {

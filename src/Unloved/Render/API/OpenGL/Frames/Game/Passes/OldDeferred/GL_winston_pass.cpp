@@ -3,12 +3,12 @@
 #include "Unloved/Session/Session.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "World/LegacyWorld.h"
 #include "Unloved/ObjectId.h"
 #include "Unloved/Config/Config.h"
 #include "Unloved/World/World.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 #include "Hell/Time.h"
+#include "Unloved/Objects/Props/PickUp.h"
 
 namespace OpenGL::Renderer {
     using namespace Unloved;

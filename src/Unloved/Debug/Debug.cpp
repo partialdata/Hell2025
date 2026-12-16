@@ -29,13 +29,16 @@
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
 
-#include "World/LegacyWorld.h"
 
 #include <cstdint>
 #include <vector>
 #include <cmath>
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include "Unloved/Objects/House/Door.h"
+#include "Unloved/Objects/House/Fireplace.h"
+#include "Unloved/Objects/House/Window.h"
+#include "Unloved/Objects/Lighting/Light.h"
 
 namespace Audio = Hell::Audio;
 namespace Input = Hell::Input;

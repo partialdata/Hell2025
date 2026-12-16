@@ -3,8 +3,8 @@
 #include "Hell/Input.h"
 #include "Hell/Logging.h"
 
-#include "Legacy/World/LegacyWorld.h"
 #include "Unloved/World/World.h"
+#include "Unloved/Objects/Interior/Piano.h"
 
 namespace Input = Hell::Input;
 

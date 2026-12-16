@@ -1,9 +1,9 @@
 #include "MirrorManager.h"
 
-#include "Legacy/World/LegacyWorld.h"
 
 #include "Unloved/ObjectId.h"
 #include "Unloved/World/World.h"
+#include "Unloved/Objects/Props/GenericObject.h"
 
 namespace Unloved::MirrorManager {
     Hell::SlotMap<Mirror> g_mirrors;

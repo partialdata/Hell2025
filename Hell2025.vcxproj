@@ -269,7 +269,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Objects\Renderables\PointAnimationInstance.cpp" />
     <ClCompile Include="src\Unloved\Objects\Renderables\VATInstance.cpp" />
     <ClCompile Include="src\Unloved\Player\Player_animation.cpp" />
-    <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_blit_road.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_compute_ftt.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_compute_skinning.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_compute_light_aabb.cpp" />
@@ -554,7 +553,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Systems\Ocean\Ocean.cpp" />
     <ClCompile Include="src\Hell\Physics\Types\D6Joint.cpp" />
     <ClCompile Include="src\Unloved\Player\Player_piano.cpp" />
-    <ClCompile Include="src\Unloved\Objects\Exterior\Road.cpp" />
     <ClCompile Include="src\Unloved\Objects\Props\GenericBouncable.cpp" />
     <ClCompile Include="src\Unloved\Objects\House\WeatherBoards.cpp" />
     <ClCompile Include="src\Unloved\Objects\Props\GenericStatic.cpp" />
@@ -692,7 +690,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Systems\House\ClippingVolume.cpp" />
     <ClCompile Include="src\Unloved\Systems\House\HouseBuilder.cpp" />
     <ClCompile Include="src\Unloved\Systems\House\HouseManager.cpp" />
-    <ClCompile Include="src\Legacy\World\LegacyWorld.cpp" />
     <ClCompile Include="src\Unloved\Systems\WorldBVH\WorldBVH.cpp" />
     <ClCompile Include="vendor\clipper\src\clipper.engine.cpp" />
     <ClCompile Include="vendor\clipper\src\clipper.offset.cpp" />
@@ -1047,7 +1044,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Hell\Physics\Types\D6Joint.h" />
     <ClInclude Include="src\Unloved\Objects\Exterior\Fence.h" />
     <ClInclude Include="src\Unloved\Objects\Exterior\PowerPoleSet.h" />
-    <ClInclude Include="src\Unloved\Objects\Exterior\Road.h" />
     <ClInclude Include="src\Unloved\Objects\Spawns\SpawnPoint.h" />
     <ClInclude Include="src\Unloved\Objects\Spawns\HouseLocation.h" />
     <ClInclude Include="src\Unloved\Objects\Props\GenericBouncable.h" />
@@ -1171,7 +1167,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Systems\House\HouseBuilder.h" />
     <ClInclude Include="src\Unloved\Systems\House\HouseManager.h" />
     <ClInclude Include="src\Unloved\Systems\WorldBVH\WorldBVH.h" />
-    <ClInclude Include="src\Legacy\World\LegacyWorld.h" />
     <ClInclude Include="vendor\magic_enum\MagicEnum.hpp" />
     <ClInclude Include="vendor\stb_image\stb_image.h" />
     <ClInclude Include="vendor\stb_image\stb_image_write.h" />

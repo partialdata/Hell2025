@@ -89,7 +89,6 @@ namespace OpenGL::Renderer {
 
     void DrawHouse(OpenGLShader* shader) {
         Logging::Fatal() << "You called the suss function DrawHouse()\n";
-        //OpenGLMeshBuffer& houseMeshBuffer = LegacyWorld::GetHouseMeshBuffer().GetGLMeshBuffer();
         //glBindVertexArray(houseMeshBuffer.GetVAO());
         //
         //shader->SetMat4("u_model", glm::mat4(1.0f));

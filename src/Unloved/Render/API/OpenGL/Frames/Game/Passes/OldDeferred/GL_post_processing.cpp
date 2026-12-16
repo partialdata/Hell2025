@@ -1,7 +1,6 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "World/LegacyWorld.h"
 
 namespace OpenGL::Renderer {
 

@@ -1,6 +1,5 @@
 #include "World.h"
 
-#include "Legacy/World/LegacyWorld.h"
 #include "Hell/Common/Constants.h"
 #include "Hell/Physics/Physics.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
@@ -8,6 +7,7 @@
 #include "Unloved/Characters/Enemies/Kangaroo/Kangaroo.h"
 #include "Unloved/Maps/Map.h"
 #include "Unloved/Maps/MapData.h"
+#include "Unloved/Objects/Props/GameObject.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
 #include "Unloved/Systems/Bullets/BulletSystem.h"
@@ -43,15 +43,13 @@ namespace Unloved::World {
     }
 
     void BeginFrame() {
-        LegacyWorld::BeginFrame();
+        for (GameObject& object : GetGameObjects()) {
+            object.BeginFrame();
+        }
     }
 
     void Update() {
         UpdateEnvironment();
-    }
-
-    void EndFrame() {
-        LegacyWorld::EndFrame();
     }
 
     void CleanUp() {

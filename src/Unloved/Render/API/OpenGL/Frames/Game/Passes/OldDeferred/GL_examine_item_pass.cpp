@@ -5,7 +5,6 @@
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Render/RenderDataManager.h"
-#include "World/LegacyWorld.h"
 
 #include "Hell/ResourceManagement/ResourceManager.h"
 

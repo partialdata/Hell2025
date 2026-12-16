@@ -11,7 +11,6 @@
 #include "Unloved/Systems/Blood/BloodSystem.h"
 #include "Unloved/Viewport/ViewportManager.h"
 
-#include "World/LegacyWorld.h"
 
 namespace OpenGL::Renderer {
     void BloodDecalTileCulling();

@@ -60,7 +60,6 @@ namespace OpenGL::Renderer {
     void ParticlePass();
 
     // Compute passes
-    void BlitRoads();
     //void ComputeLightVolumeMask();
     //void ComputeProbeLighting();
     void ComputeOceanFFTPass();

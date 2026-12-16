@@ -11,7 +11,6 @@
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Systems/NavMesh/NavMesh.h"
-#include "Legacy/World/LegacyWorld.h"
 
 namespace Unloved {
 

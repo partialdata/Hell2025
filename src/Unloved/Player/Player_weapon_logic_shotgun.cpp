@@ -4,7 +4,6 @@
 #include "Hell/Time.h"
 #include "Hell/Input.h"
 
-#include "Legacy/World/LegacyWorld.h"
 
 #include "Unloved/Session/Session.h"
 

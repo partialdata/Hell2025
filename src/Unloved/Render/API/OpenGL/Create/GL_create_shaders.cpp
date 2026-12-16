@@ -6,7 +6,6 @@ namespace OpenGL::Renderer {
         OpenGL::ResourceManager::LoadShader("Present", { "GL_present.vert", "GL_present.frag" });
         OpenGL::ResourceManager::LoadShader("ChristmasLightCulling", { "GL_christmas_light_culling.comp" });
         OpenGL::ResourceManager::LoadShader("ChristmasLightsWire", { "GL_christmas_light_wire.vert", "GL_christmas_light_wire.frag" });
-        OpenGL::ResourceManager::LoadShader("BlitRoad", { "GL_blit_road.comp" });
         OpenGL::ResourceManager::LoadShader("ComputeSkinning", { "GL_compute_skinning.comp" });
         OpenGL::ResourceManager::LoadShader("TileWorldBounds", { "GL_tile_world_bounds.comp" });
         OpenGL::ResourceManager::LoadShader("VAT", { "GL_vat.vert", "GL_vat.frag" });

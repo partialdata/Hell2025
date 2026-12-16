@@ -36,7 +36,6 @@ namespace OpenGL::Renderer {
             FlipNormalMapY();
         }
 
-        //BlitRoads();
 
         ComputeSkinningPass();
         ClearRenderTargets();

@@ -3,7 +3,6 @@
 #include "Unloved/Render/Renderer.h"
 #include "Hell/Physics/Physics.h"
 #include "Hell/Render/API/OpenGL/GL_rasterizer_state_manager.h"
-#include "World/LegacyWorld.h"
 
 #include "Unloved/Debug/DebugDraw.h"
 #include "Unloved/Render/RendererTypes.h"

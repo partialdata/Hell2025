@@ -1,9 +1,10 @@
 #include "PointCloud.h"
 
 #include "Hell/Geometry/Geometry.h"
-#include "Legacy/World/LegacyWorld.h"
 
 #include "Unloved/Debug/DebugDraw.h"
+#include "Unloved/Common/Constants.h"
+#include <algorithm>
 
 namespace Unloved {
 

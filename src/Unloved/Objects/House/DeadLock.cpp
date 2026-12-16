@@ -1,7 +1,7 @@
 #include "DeadLock.h"
-#include "Legacy/World/LegacyWorld.h"
 #include "Unloved/Systems/Openables/OpenableManager.h"
 #include "Unloved/World/World.h"
+#include "Door.h"
 
 namespace Unloved {
 

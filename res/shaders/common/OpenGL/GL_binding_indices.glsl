@@ -135,10 +135,6 @@
 
 #define SSBO_IDX_SPRITE_SHEET_INSTANCE_DATA            6
 
-// ROAD BLIT
-
-#define SSBO_IDX_ROAD_BLIT_POINTS                       0
-
 // OCEAN SPECTRUM
 
 #define SSBO_IDX_OCEAN_SPECTRUM_H0                      0

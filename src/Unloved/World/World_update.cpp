@@ -12,7 +12,6 @@
 #include "Unloved/Objects/Exterior/Fence.h"
 #include "Unloved/Objects/Exterior/Jetty.h"
 #include "Unloved/Objects/Exterior/PowerPoleSet.h"
-#include "Unloved/Objects/Exterior/Road.h"
 #include "Unloved/Objects/House/Door.h"
 #include "Unloved/Objects/House/Fireplace.h"
 #include "Unloved/Objects/House/TrimSet.h"
@@ -36,8 +35,6 @@
 #include "Unloved/Systems/WorldBVH/WorldBVH.h"
 #include "Unloved/Systems/CoarseWorldBVH/CoarseWorldBVH.h"
 
-#include "Legacy/World/LegacyWorld.h"
-
 namespace Unloved::World {
     namespace {
         void UpdateSkinnedGameObjects() {
@@ -59,7 +56,6 @@ namespace Unloved::World {
             for (PickUp& object : GetPickUps())                               object.Update(deltaTime);
             for (PictureFrame& object : GetPictureFrames())                   object.Update();
             for (PowerPoleSet& object : GetPowerPoleSets())                   object.Update();
-            for (Road& object : LegacyWorld::GetRoads())                      object.Update();
             for (Staircase& object : GetStaircases())                         object.Update(deltaTime);
             for (TrimSet& object : GetTrimSets())                             object.Update();
             for (Window& object : GetWindows())                               object.Update(deltaTime);

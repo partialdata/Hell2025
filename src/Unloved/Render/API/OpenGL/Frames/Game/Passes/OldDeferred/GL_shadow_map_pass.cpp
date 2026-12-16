@@ -556,7 +556,6 @@ namespace OpenGL::Renderer {
                 }
 
                 // Weather boards
-                //MeshBuffer weatherboardMeshBuffer = LegacyWorld::GetWeatherBoardMeshBuffer();
                 //glBindVertexArray(weatherboardMeshBuffer.GetGLMeshBuffer().GetVAO());
                 //int indexCount = weatherboardMeshBuffer.GetGLMeshBuffer().GetIndexCount();
                 //if (indexCount > 0) {

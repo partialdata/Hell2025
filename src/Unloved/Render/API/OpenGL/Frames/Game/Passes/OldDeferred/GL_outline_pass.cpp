@@ -3,7 +3,6 @@
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "World/LegacyWorld.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 
 #include <vector>

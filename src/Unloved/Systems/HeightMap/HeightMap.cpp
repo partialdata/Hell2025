@@ -3,7 +3,7 @@
 #include "Hell/Logging.h"
 #include "Hell/Physics/Physics.h"
 #include "Hell/Profiling/CPUProfiler.h"
-#include "Legacy/World/LegacyWorld.h"
+#include "Hell/ResourceManagement/ResourceManager.h"
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Maps/Map.h"
 #include "Unloved/Maps/MapData.h"
@@ -11,12 +11,12 @@
 #include "Unloved/Render/RendererConstants.h"
 #include "Unloved/Systems/Map/MapManager.h"
 #include "Unloved/Systems/Pathfinding/AStarMap.h"
-#include "Unloved/World/World.h"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <limits>
+#include <string>
 
 namespace Unloved::HeightMap {
 
@@ -25,17 +25,58 @@ namespace Unloved::HeightMap {
         std::vector<uint32_t> g_worldTerrainControlData;
         uint32_t g_worldTextureWidth = 0;
         uint32_t g_worldTextureHeight = 0;
+        std::vector<HeightMapChunk> g_chunks;
+        uint32_t g_chunkCountX = 0;
+        uint32_t g_chunkCountZ = 0;
+
+        std::vector<Vertex> CreateHeightMapChunkVertices(int chunkX, int chunkZ) {
+            std::vector<Vertex> vertices(VERTICES_PER_CHUNK);
+
+            for (int z = 0; z <= HEIGHT_MAP_CHUNK_PIXEL_SIZE; z++) {
+                for (int x = 0; x <= HEIGHT_MAP_CHUNK_PIXEL_SIZE; x++) {
+                    int vertexIndex = z * (HEIGHT_MAP_CHUNK_PIXEL_SIZE + 1) + x;
+                    Vertex& vertex = vertices[vertexIndex];
+                    vertex.position = glm::vec3(chunkX * HEIGHT_MAP_CHUNK_PIXEL_SIZE + x, 0.0f, chunkZ * HEIGHT_MAP_CHUNK_PIXEL_SIZE + z);
+                    vertex.normal = glm::vec3(0.0f, 1.0f, 0.0f);
+                    vertex.tangent = glm::vec3(1.0f, 0.0f, 0.0f);
+                }
+            }
+
+            return vertices;
+        }
+
+        std::vector<uint32_t> CreateHeightMapChunkIndices() {
+            std::vector<uint32_t> indices;
+            indices.reserve(INDICES_PER_CHUNK);
+
+            for (int z = 0; z < HEIGHT_MAP_CHUNK_PIXEL_SIZE; z++) {
+                for (int x = 0; x < HEIGHT_MAP_CHUNK_PIXEL_SIZE; x++) {
+                    uint32_t v00 = z * (HEIGHT_MAP_CHUNK_PIXEL_SIZE + 1) + x;
+                    uint32_t v10 = v00 + 1;
+                    uint32_t v01 = (z + 1) * (HEIGHT_MAP_CHUNK_PIXEL_SIZE + 1) + x;
+                    uint32_t v11 = v01 + 1;
+
+                    indices.push_back(v00);
+                    indices.push_back(v01);
+                    indices.push_back(v10);
+                    indices.push_back(v10);
+                    indices.push_back(v01);
+                    indices.push_back(v11);
+                }
+            }
+
+            return indices;
+        }
 
         bool RebuildCollision() {
             ProfilerCPUZoneFunction();
             constexpr size_t chunkSize = HEIGHT_MAP_CHUNK_PIXEL_SIZE;
             constexpr size_t samplesPerSide = chunkSize + 1;
-            auto& chunks = LegacyWorld::GetHeightMapChunks();
             if (g_worldHeightData.size() != static_cast<size_t>(g_worldTextureWidth) * g_worldTextureHeight) {
                 Logging::Error() << "Height map dimensions do not match the collision samples\n";
                 return false;
             }
-            for (const HeightMapChunk& chunk : chunks) {
+            for (const HeightMapChunk& chunk : g_chunks) {
                 if (chunk.coord.x < 0 || chunk.coord.z < 0 ||
                     (static_cast<size_t>(chunk.coord.x) + 1) * chunkSize >= g_worldTextureWidth ||
                     (static_cast<size_t>(chunk.coord.z) + 1) * chunkSize >= g_worldTextureHeight) {
@@ -49,7 +90,7 @@ namespace Unloved::HeightMap {
 
             std::array<float, samplesPerSide * samplesPerSide> samples;
             const glm::vec3 displacementMargin(TERRAIN_DISPLACEMENT_MAX_OFFSET);
-            for (HeightMapChunk& chunk : chunks) {
+            for (HeightMapChunk& chunk : g_chunks) {
                 const size_t baseX = static_cast<size_t>(chunk.coord.x) * chunkSize;
                 const size_t baseZ = static_cast<size_t>(chunk.coord.z) * chunkSize;
                 float minimumHeight = std::numeric_limits<float>::max();
@@ -80,13 +121,50 @@ namespace Unloved::HeightMap {
         }
     }
 
-    void BuildWorldHeightData(uint32_t chunkCountX, uint32_t chunkCountZ) {
-        g_worldTextureWidth = chunkCountX * HEIGHT_MAP_CHUNK_PIXEL_SIZE + 1;
-        g_worldTextureHeight = chunkCountZ * HEIGHT_MAP_CHUNK_PIXEL_SIZE + 1;
+    void Rebuild(const std::vector<Map>& maps) {
+        g_chunkCountX = 0;
+        g_chunkCountZ = 0;
+        for (const Map& map : maps) {
+            const MapData* mapData = MapManager::GetMapDataByIndex(map.m_mapIndex);
+            if (!mapData) continue;
+
+            const auto reachX = static_cast<uint32_t>(map.spawnOffsetChunkX + mapData->GetChunkCountX());
+            const auto reachZ = static_cast<uint32_t>(map.spawnOffsetChunkZ + mapData->GetChunkCountZ());
+            g_chunkCountX = std::max(g_chunkCountX, reachX);
+            g_chunkCountZ = std::max(g_chunkCountZ, reachZ);
+        }
+        UpdateWorldHeightData(maps);
+
+        g_chunks.clear();
+        Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("HeightMapGeometry");
+        meshBuffer.Reset();
+
+        const size_t chunkCount = static_cast<size_t>(g_chunkCountX) * g_chunkCountZ;
+        g_chunks.reserve(chunkCount);
+        if (chunkCount > 0) {
+            meshBuffer.PreAllocate(chunkCount * VERTICES_PER_CHUNK, chunkCount * INDICES_PER_CHUNK);
+            const std::vector<uint32_t> indices = CreateHeightMapChunkIndices();
+            // Keep X as the outer axis so GetChunk can index the dense array directly.
+            for (uint32_t x = 0; x < g_chunkCountX; ++x) {
+                for (uint32_t z = 0; z < g_chunkCountZ; ++z) {
+                    HeightMapChunk& chunk = g_chunks.emplace_back();
+                    chunk.coord.x = x;
+                    chunk.coord.z = z;
+                    chunk.meshId = meshBuffer.AddMesh(CreateHeightMapChunkVertices(x, z), indices,
+                        "HeightMapChunk_" + std::to_string(x) + "_" + std::to_string(z));
+                }
+            }
+        }
+        RefreshRuntimeData(true, true);
+    }
+
+    void UpdateWorldHeightData(const std::vector<Map>& maps) {
+        g_worldTextureWidth = g_chunkCountX * HEIGHT_MAP_CHUNK_PIXEL_SIZE + 1;
+        g_worldTextureHeight = g_chunkCountZ * HEIGHT_MAP_CHUNK_PIXEL_SIZE + 1;
         g_worldHeightData.assign(static_cast<size_t>(g_worldTextureWidth) * static_cast<size_t>(g_worldTextureHeight), 0.0f);
         g_worldTerrainControlData.assign(static_cast<size_t>(g_worldTextureWidth) * static_cast<size_t>(g_worldTextureHeight), TerrainControl::DEFAULT_VALUE);
 
-        for (const Map& map : World::GetMaps()) {
+        for (const Map& map : maps) {
             const MapData* mapData = MapManager::GetMapDataByIndex(map.m_mapIndex);
             if (!mapData) continue;
 
@@ -99,15 +177,15 @@ namespace Unloved::HeightMap {
             const size_t sourcePixelCount = static_cast<size_t>(sourceWidth) * static_cast<size_t>(sourceHeight);
 
             if (sourceData.size() < sourcePixelCount) {
-                Logging::Error() << "HeightMap::BuildWorldHeightData() failed coz map '" << mapData->GetFilename() << "' has " << sourceData.size() << " height values but needs " << sourcePixelCount;
+                Logging::Error() << "HeightMap::UpdateWorldHeightData() failed coz map '" << mapData->GetFilename() << "' has " << sourceData.size() << " height values but needs " << sourcePixelCount;
                 continue;
             }
             if (sourceControlData.size() < sourcePixelCount) {
-                Logging::Error() << "HeightMap::BuildWorldHeightData() failed coz map '" << mapData->GetFilename() << "' has " << sourceControlData.size() << " terrain control values but needs " << sourcePixelCount;
+                Logging::Error() << "HeightMap::UpdateWorldHeightData() failed coz map '" << mapData->GetFilename() << "' has " << sourceControlData.size() << " terrain control values but needs " << sourcePixelCount;
                 continue;
             }
             if (offsetX < 0 || offsetZ < 0 || static_cast<uint32_t>(offsetX) + sourceWidth > g_worldTextureWidth || static_cast<uint32_t>(offsetZ) + sourceHeight > g_worldTextureHeight) {
-                Logging::Error() << "HeightMap::BuildWorldHeightData() failed coz map '" << mapData->GetFilename() << "' is outside the world height map";
+                Logging::Error() << "HeightMap::UpdateWorldHeightData() failed coz map '" << mapData->GetFilename() << "' is outside the world height map";
                 continue;
             }
 
@@ -142,10 +220,40 @@ namespace Unloved::HeightMap {
     }
 
     void Clear() {
+        g_chunks.clear();
+        g_chunkCountX = 0;
+        g_chunkCountZ = 0;
         g_worldHeightData.clear();
         g_worldTerrainControlData.clear();
         g_worldTextureWidth = 0;
         g_worldTextureHeight = 0;
+        Hell::Physics::MarkAllHeightFieldsForRemoval();
+        Hell::ResourceManager::GetMeshBuffer("HeightMapGeometry").Reset();
+    }
+
+    std::span<const HeightMapChunk> GetChunks() {
+        return g_chunks;
+    }
+
+    const HeightMapChunk* GetChunk(int x, int z) {
+        if (x < 0 || z < 0 || static_cast<uint32_t>(x) >= g_chunkCountX || static_cast<uint32_t>(z) >= g_chunkCountZ) return nullptr;
+        return &g_chunks[static_cast<size_t>(x) * g_chunkCountZ + z];
+    }
+
+    uint32_t GetChunkCountX() {
+        return g_chunkCountX;
+    }
+
+    uint32_t GetChunkCountZ() {
+        return g_chunkCountZ;
+    }
+
+    float GetWorldSpaceWidth() {
+        return g_chunkCountX * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
+    }
+
+    float GetWorldSpaceDepth() {
+        return g_chunkCountZ * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
     }
 
     const std::vector<float>& GetWorldHeightData() {

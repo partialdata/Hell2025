@@ -48,7 +48,7 @@
 
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
-#include "World/LegacyWorld.h"
+#include "Unloved/Systems/HeightMap/HeightMap.h"
 
 namespace Unloved::World {
 
@@ -125,7 +125,7 @@ void SubmitRenderItems() {
         RenderDataManager::SubmitSpotLight(light);
     }
 
-    for (const HeightMapChunk& chunk : LegacyWorld::GetHeightMapChunks()) {
+    for (const HeightMapChunk& chunk : HeightMap::GetChunks()) {
         RenderDataManager::SubmitTerrainChunk(chunk.meshId, chunk.aabbMin, chunk.aabbMax);
     }
 

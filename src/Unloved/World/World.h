@@ -92,6 +92,7 @@ namespace Unloved::World {
 
     void LoadMap(const std::string& mapName);
     void LoadMaps(const std::vector<MapCreateInfo>& mapCreateInfoSet);
+    bool LoadMapTerrain(const std::vector<MapCreateInfo>& mapCreateInfoSet);
     void LoadMap(const MapData& mapData, SpawnOffset spawnOffset);
     void LoadMapObjects(const MapData& mapData, SpawnOffset spawnOffset);
     void LoadSingleHouse(const std::string& houseName);
@@ -216,7 +217,7 @@ namespace Unloved::World {
     Hell::SlotMap<LadderDismount>& GetLadderDismounts();
     Hell::SlotMap<Light>& GetLights();
     Hell::SlotMap<SpotLight>& GetSpotLights();
-    std::vector<Map>& GetMaps();
+    const std::vector<Map>& GetMaps();
     Hell::SlotMap<Mermaid>& GetMermaids();
     Hell::SlotMap<Piano>& GetPianos();
     Hell::SlotMap<PickUp>& GetPickUps();

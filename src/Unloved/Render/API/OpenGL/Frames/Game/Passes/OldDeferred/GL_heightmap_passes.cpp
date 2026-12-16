@@ -8,7 +8,6 @@
 #include "Unloved/Systems/Map/MapManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Unloved/World/World.h"
-#include "World/LegacyWorld.h"
 
 #include "Hell/ResourceManagement/ResourceManager.h"
 
@@ -198,7 +197,7 @@ namespace OpenGL::Renderer {
     }
 
     void GenerateHeightMapVertexData() {
-        std::vector<HeightMapChunk>& chunks = LegacyWorld::GetHeightMapChunks();
+        const auto chunks = HeightMap::GetChunks();
         if (chunks.empty()) return;
 
         OpenGLFrameBuffer* worldFramebuffer = OpenGL::ResourceManager::GetFrameBufferPtr("World");
@@ -216,7 +215,7 @@ namespace OpenGL::Renderer {
 
         glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT);
 
-        for (HeightMapChunk& chunk : chunks) {
+        for (const HeightMapChunk& chunk : chunks) {
             Mesh* mesh = heightMapMeshBuffer.GetMeshById(chunk.meshId);
             if (!mesh) continue;
 

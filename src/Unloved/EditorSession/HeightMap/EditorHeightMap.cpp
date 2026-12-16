@@ -11,6 +11,7 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
 #include "Unloved/Systems/Map/MapManager.h"
+#include "Unloved/World/World.h"
 
 #include <algorithm>
 #include <array>
@@ -479,8 +480,8 @@ namespace Unloved::EditorSession::HeightMapEditor {
             });
         }
 
-        void RefreshHeightMap(MapData& mapData) {
-            HeightMap::BuildWorldHeightData(mapData.GetChunkCountX(), mapData.GetChunkCountZ());
+        void RefreshHeightMap() {
+            HeightMap::UpdateWorldHeightData(World::GetMaps());
             HeightMap::RefreshRuntimeData(true, false);
         }
 
@@ -683,7 +684,7 @@ namespace Unloved::EditorSession::HeightMapEditor {
             g_strokeChangesHeight = g_strokeChangesHeight || heightPainted;
         }
         if (heightPainted) {
-            RefreshHeightMap(*mapData);
+            RefreshHeightMap();
         }
         if (terrainControlPaintBounds.Changed()) {
             OpenGL::Renderer::UploadTerrainControlData(mapData, terrainControlPaintBounds.minimumX, terrainControlPaintBounds.minimumZ, terrainControlPaintBounds.maximumX, terrainControlPaintBounds.maximumZ);

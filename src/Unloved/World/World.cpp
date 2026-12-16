@@ -17,9 +17,11 @@
 #include "Unloved/Systems/Mirrors/MirrorManager.h"
 
 #include <iostream>
+#include <utility>
 
 namespace {
     uint64_t g_generation = 0;
+    std::vector<Unloved::Map> g_maps;
 }
 
 namespace Unloved::World {
@@ -56,18 +58,41 @@ namespace Unloved::World {
         CleanUpAll();
     }
 
+    bool LoadMapTerrain(const std::vector<MapCreateInfo>& mapCreateInfoSet) {
+        std::vector<Map> maps;
+        maps.reserve(mapCreateInfoSet.size());
+        for (const MapCreateInfo& info : mapCreateInfoSet) {
+            const int32_t index = MapManager::GetMapDataIndexByName(info.mapName);
+            if (index < 0) return false;
+
+            maps.push_back({
+                .m_mapIndex = static_cast<uint32_t>(index),
+                .spawnOffsetChunkX = static_cast<int32_t>(info.spawnOffsetChunkX),
+                .spawnOffsetChunkZ = static_cast<int32_t>(info.spawnOffsetChunkZ),
+            });
+        }
+
+        g_maps.clear();
+        RefreshOceanPhysics();
+        g_maps = std::move(maps);
+        RefreshOceanPhysics();
+        HeightMap::Rebuild(g_maps);
+        return true;
+    }
+
+    const std::vector<Map>& GetMaps() {
+        return g_maps;
+    }
+
     void ResetWorld() {
         Renderer::WaitIdle();
         std::cout << "Reset world()\n";
 
-        LegacyWorld::ClearHeightMapChunks();
-        GetMaps().clear();
+        g_maps.clear();
         RefreshOceanPhysics();
-        HeightMap::Clear();
-        Hell::Physics::MarkAllHeightFieldsForRemoval();
 
         Hell::ResourceManager::GetMeshBuffer("Procedural").Reset();
-        Hell::ResourceManager::GetMeshBuffer("HeightMapGeometry").Reset();
+        HeightMap::Clear();
 
         HouseBuilder::RemoveAllWeatherBoards();
         MirrorManager::CleanUp();

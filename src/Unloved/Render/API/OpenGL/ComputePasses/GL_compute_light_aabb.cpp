@@ -11,7 +11,8 @@
 #include "Unloved/World/World.h"
 
 #include "Unloved/Render/RenderDataManager.h"
-#include "World/LegacyWorld.h"
+#include "Unloved/Objects/Lighting/Light.h"
+#include "Unloved/Systems/HeightMap/HeightMap.h"
 
 namespace OpenGL::Renderer {
     using namespace Unloved;
@@ -106,7 +107,7 @@ namespace OpenGL::Renderer {
     }
 
     void DrawHeightMap(OpenGLShader* shader, Light* light) {
-        std::vector<HeightMapChunk>& chunks = LegacyWorld::GetHeightMapChunks();
+        const auto chunks = HeightMap::GetChunks();
         if (chunks.empty()) return;
 
         Hell::MeshBuffer& heightMapMeshBuffer = Hell::ResourceManager::GetMeshBuffer("HeightMapGeometry");
@@ -121,7 +122,7 @@ namespace OpenGL::Renderer {
 
         glBindVertexArray(glHeightMapMeshBuffer.GetVAO());
 
-        for (HeightMapChunk& chunk : chunks) {
+        for (const HeightMapChunk& chunk : chunks) {
 
             // Skip any chunks that don't intersect the light radius
             AABB chunkAABB(chunk.aabbMin, chunk.aabbMax);

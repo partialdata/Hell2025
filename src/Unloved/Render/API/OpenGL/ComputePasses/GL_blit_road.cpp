@@ -1,5 +1,6 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "World/LegacyWorld.h"
+#include "Unloved/Systems/HeightMap/HeightMap.h"
 
 namespace OpenGL::Renderer {
     using namespace Unloved;
@@ -36,7 +37,7 @@ namespace OpenGL::Renderer {
         int textureWidthInPixels = roadFramebuffer->GetWidth();
         int textureHeightInPixels = roadFramebuffer->GetHeight();
 
-        glm::vec2 u_worldSpanXZ = glm::vec2(LegacyWorld::GetWorldSpaceWidth(), LegacyWorld::GetWorldSpaceDepth());
+        glm::vec2 u_worldSpanXZ = glm::vec2(HeightMap::GetWorldSpaceWidth(), HeightMap::GetWorldSpaceDepth());
 
         float u_roadWidthInMeters = 4.3f;
         float u_roadEdgeFeatherInMeters = 0.3f;

@@ -4,6 +4,7 @@
 #include "Hell/Math/Math.h"
 #include "Hell/Math/VecXZ.h"
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
+#include "Hell/ResourceManagement/ResourceManager.h"
 
 #include "Unloved/Config/Config.h"
 #include "Unloved/Debug/Scratch.h"
@@ -16,7 +17,7 @@
 
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
-#include "World/LegacyWorld.h"
+#include "Unloved/Systems/HeightMap/HeightMap.h"
 
 #include <algorithm>
 #include <array>
@@ -157,8 +158,7 @@ namespace OpenGL::Renderer {
     GLuint g_newGrassCachedHeightMapHandle = 0;
     GLuint g_newGrassCachedTerrainControlHandle = 0;
     GLuint g_newGrassCachedRoadMaskHandle = 0;
-    const HeightMapChunk* g_newGrassCachedChunkData = nullptr;
-    size_t g_newGrassCachedChunkCount = 0;
+    uint64_t g_newGrassCachedTerrainMeshVersion = 0;
     float g_newGrassCachedSpacing = -1.0f;
     bool g_newGrassCacheExhaustedWarningShown = false;
     int g_grassGeneratedSegmentCount = 0;
@@ -277,7 +277,7 @@ namespace OpenGL::Renderer {
                 const NewGrassChunkSlot& slot = g_newGrassChunkSlots[slotIndex];
                 if (!slot.occupied) continue;
 
-                const HeightMapChunk* chunk = LegacyWorld::GetChunk(slot.chunkX, slot.chunkZ);
+                const HeightMapChunk* chunk = HeightMap::GetChunk(slot.chunkX, slot.chunkZ);
                 if (!chunk) continue;
 
                 const AABB bounds = GetNewGrassChunkBounds(*chunk);
@@ -331,7 +331,8 @@ namespace OpenGL::Renderer {
         const GLuint heightMapHandle = worldFramebuffer->GetColorAttachmentHandleByName("HeightMap");
         const GLuint terrainControlHandle = worldFramebuffer->GetColorAttachmentHandleByName("TerrainControl");
         const GLuint roadMaskHandle = roadFramebuffer->GetColorAttachmentHandleByName("RoadMask");
-        std::vector<HeightMapChunk>& heightMapChunks = LegacyWorld::GetHeightMapChunks();
+        const auto heightMapChunks = HeightMap::GetChunks();
+        const uint64_t terrainMeshVersion = Hell::ResourceManager::GetMeshBuffer("HeightMapGeometry").GetVersion();
 
         // Allocate the persistent cache on first use. A cached point is only
         // an exact local grid index and its undisplaced base height: 8 bytes.
@@ -356,14 +357,12 @@ namespace OpenGL::Renderer {
             Logging::Init() << "Allocated 128-slot persistent grass cache (182.25 MiB)\n";
         }
 
-        // A recreated world texture or chunk array represents different
-        // source data, so its old cache keys must not be reused.
+        // A terrain rebuild can reuse the same chunk storage and textures.
         const bool sourceDataChanged =
             heightMapHandle != g_newGrassCachedHeightMapHandle ||
             terrainControlHandle != g_newGrassCachedTerrainControlHandle ||
             roadMaskHandle != g_newGrassCachedRoadMaskHandle ||
-            heightMapChunks.data() != g_newGrassCachedChunkData ||
-            heightMapChunks.size() != g_newGrassCachedChunkCount ||
+            terrainMeshVersion != g_newGrassCachedTerrainMeshVersion ||
             Config::Grass::GetSettings().spacing != g_newGrassCachedSpacing ||
             EditorSession::IsHeightMapEditorActive();
         if (sourceDataChanged) {
@@ -372,8 +371,7 @@ namespace OpenGL::Renderer {
             g_newGrassCachedHeightMapHandle = heightMapHandle;
             g_newGrassCachedTerrainControlHandle = terrainControlHandle;
             g_newGrassCachedRoadMaskHandle = roadMaskHandle;
-            g_newGrassCachedChunkData = heightMapChunks.data();
-            g_newGrassCachedChunkCount = heightMapChunks.size();
+            g_newGrassCachedTerrainMeshVersion = terrainMeshVersion;
             g_newGrassCachedSpacing = Config::Grass::GetSettings().spacing;
             g_newGrassCacheExhaustedWarningShown = false;
         }
@@ -407,7 +405,7 @@ namespace OpenGL::Renderer {
             Unloved::Frustum& frustum = viewport->GetFrustum();
             activeViewPositions.push_back(viewPosition);
 
-            for (HeightMapChunk& chunk : heightMapChunks) {
+            for (const HeightMapChunk& chunk : heightMapChunks) {
                 const AABB chunkAABB = GetNewGrassChunkBounds(chunk);
                 const glm::vec3 boundsMin = chunkAABB.GetBoundsMin();
                 const glm::vec3 boundsMax = chunkAABB.GetBoundsMax();
@@ -569,7 +567,7 @@ namespace OpenGL::Renderer {
 
             const int32_t chunkX = GetNewGrassChunkX(chunkKey);
             const int32_t chunkZ = GetNewGrassChunkZ(chunkKey);
-            const HeightMapChunk* sourceChunk = LegacyWorld::GetChunk(chunkX, chunkZ);
+            const HeightMapChunk* sourceChunk = HeightMap::GetChunk(chunkX, chunkZ);
             if (!sourceChunk) continue;
 
             NewGrassChunkSlot& slot = g_newGrassChunkSlots[selectedSlot];
@@ -776,14 +774,14 @@ namespace OpenGL::Renderer {
             if (EditorSession::IsActive()) {
                 xBegin = 0;
                 zBegin = 0;
-                xEnd = LegacyWorld::GetChunkCountX();
-                zEnd = LegacyWorld::GetChunkCountZ();
+                xEnd = HeightMap::GetChunkCountX();
+                zEnd = HeightMap::GetChunkCountZ();
             }
 
             xBegin = std::max(xBegin, 0);
             zBegin = std::max(zBegin, 0);
-            xEnd = std::min(xEnd, (int32_t)LegacyWorld::GetChunkCountX());
-            zEnd = std::min(zEnd, (int32_t)LegacyWorld::GetChunkCountZ());
+            xEnd = std::min(xEnd, (int32_t)HeightMap::GetChunkCountX());
+            zEnd = std::min(zEnd, (int32_t)HeightMap::GetChunkCountZ());
 
             std::vector<Hell::vecXZ> chunkOffsets;
             AABB chunkAABB;
@@ -795,7 +793,7 @@ namespace OpenGL::Renderer {
                 for (int z = zBegin; z < zEnd; z++) {
 
                     // Skip chunks that don't exist
-                    const HeightMapChunk* chunk = LegacyWorld::GetChunk(x, z);
+                    const HeightMapChunk* chunk = HeightMap::GetChunk(x, z);
                     if (!chunk) continue;
 
                     chunkAABB = AABB(chunk->aabbMin, chunk->aabbMax);
@@ -820,7 +818,7 @@ namespace OpenGL::Renderer {
             }
             */
 
-            for (HeightMapChunk& chunk : LegacyWorld::GetHeightMapChunks()) {
+            for (const HeightMapChunk& chunk : HeightMap::GetChunks()) {
                 chunkAABB = AABB(chunk.aabbMin, chunk.aabbMax);
 
                 // Check if within threshold to camera

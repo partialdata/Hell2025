@@ -1,10 +1,10 @@
 #include "World.h"
 
-#include "Legacy/World/LegacyWorld.h"
 #include "Hell/Common/Constants.h"
 #include "Hell/Common/Random.h"
 #include "Hell/File/File.h"
 #include "Hell/Logging.h"
+#include "Hell/Math/GLM.h"
 
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Maps/Map.h"
@@ -66,7 +66,7 @@ namespace Unloved::World {
     }
 
     void LoadMaps(const std::vector<MapCreateInfo>& mapCreateInfoSet) {
-        LegacyWorld::LoadMapsHeightMapData(mapCreateInfoSet);
+        if (!LoadMapTerrain(mapCreateInfoSet)) return;
         std::vector<std::string> loadedHouseNames;
 
         // Load map objects and fixed houses first

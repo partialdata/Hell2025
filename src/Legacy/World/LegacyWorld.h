@@ -45,29 +45,12 @@ namespace Unloved::LegacyWorld {
     void BeginFrame();
     void EndFrame();
 
-    void ClearHeightMapChunks();
-
     DDGIVolume& GetTestDDGIVolume();
-
-    void LoadMapsHeightMapData(const std::vector<MapCreateInfo>& mapCreateInfoSet);
-
-    bool ChunkExists(int x, int z);
-    const uint32_t GetChunkCountX();
-    const uint32_t GetChunkCountZ();
-    const uint32_t GetChunkCount();
-    const HeightMapChunk* GetChunk(int x, int z);
 
     void PrintObjectCounts();
 
     // Creation
     void CreateGameObject();
 
-    const float GetWorldSpaceWidth();
-    const float GetWorldSpaceDepth();
-
-    // Map
-    const std::string& GetCurrentMapName();
-
-    std::vector<HeightMapChunk>& GetHeightMapChunks();
     std::vector<Road>& GetRoads();
 }

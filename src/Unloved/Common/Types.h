@@ -37,13 +37,6 @@ struct SpawnOffset {
     float yRotation = 0;
 };
 
-struct HeightMapChunk {
-    Hell::ivecXZ coord;
-    uint32_t meshId = 0;
-    glm::vec3 aabbMin;
-    glm::vec3 aabbMax;
-};
-
 struct OceanReadbackData {
     float heightPlayer0 = 0.0f;
     float heightPlayer1 = 0.0f;

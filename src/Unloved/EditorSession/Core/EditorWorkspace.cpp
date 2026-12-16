@@ -9,7 +9,6 @@
 #include "Hell/Common/String.h"
 #include "Hell/File/File.h"
 
-#include "Legacy/World/LegacyWorld.h"
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Debug/Debug.h"
 #include "Unloved/Maps/Map.h"
@@ -77,9 +76,7 @@ namespace Unloved::EditorSession::Workspace {
             mapCreateInfo.mapName = mapName;
 
             World::ResetWorld();
-
-            // Load terrain through the legacy path
-            LegacyWorld::LoadMapsHeightMapData({ mapCreateInfo });
+            if (!World::LoadMapTerrain({ mapCreateInfo })) return false;
             World::LoadMapObjects(*mapData, SpawnOffset());
 
             return true;
@@ -358,7 +355,7 @@ namespace Unloved::EditorSession::Workspace {
         MapCreateInfo mapCreateInfo;
         mapCreateInfo.mapName = g_mapName;
         World::ResetWorld();
-        LegacyWorld::LoadMapsHeightMapData({ mapCreateInfo });
+        if (!World::LoadMapTerrain({ mapCreateInfo })) return false;
         World::LoadMapObjects(*mapData, SpawnOffset());
         g_worldGeneration = World::GetGeneration();
 
@@ -378,7 +375,7 @@ namespace Unloved::EditorSession::Workspace {
         MapCreateInfo mapCreateInfo;
         mapCreateInfo.mapName = g_mapName;
 
-        LegacyWorld::LoadMapsHeightMapData({ mapCreateInfo });
+        if (!World::LoadMapTerrain({ mapCreateInfo })) return false;
 
         Debug::BlitQuickDebugMessage("Height map reset");
         Hell::Audio::PlayAudio(AUDIO_SELECT, 1.0f);
@@ -478,7 +475,7 @@ namespace Unloved::EditorSession::Workspace {
 
         MapCreateInfo mapCreateInfo;
         mapCreateInfo.mapName = g_mapName;
-        LegacyWorld::LoadMapsHeightMapData({ mapCreateInfo });
+        if (!World::LoadMapTerrain({ mapCreateInfo })) return false;
         return true;
     }
 }

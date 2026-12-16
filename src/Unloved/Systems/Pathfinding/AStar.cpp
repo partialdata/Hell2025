@@ -1,7 +1,7 @@
 #include "AStar.h"
 #include "AStarMap.h"
 #include "Hell/Backend/BackEnd.h"
-#include "Timer.hpp"
+#include "Hell/Time/Timer.hpp"
 
 void AStar::InitGrid() {
     ClearData();

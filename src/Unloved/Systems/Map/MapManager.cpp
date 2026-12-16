@@ -2,7 +2,7 @@
 
 #include "Hell/Logging.h"
 
-#include "Legacy/File/JSON.h"
+#include "Unloved/Serialization/JSON.h"
 
 #include "Unloved/Maps/MapFile.h"
 #include "Unloved/World/World.h"

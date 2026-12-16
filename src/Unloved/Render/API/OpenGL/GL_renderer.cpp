@@ -20,7 +20,7 @@
 #include "Hell/UI/TextBlitter.h"
 #include "Unloved/Objects/Props/GameObject.h"
 #include "Unloved/Objects/Props/Christmas/ChristmasLights.h"
-#include "Legacy/Timer.hpp"
+#include "Hell/Time/Timer.hpp"
 
 #include "Unloved/EditorSession/Gizmo/Gizmo.h"
 #include "Unloved/Systems/ShadowMaps/ShadowMapManager.h"

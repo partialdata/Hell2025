@@ -84,7 +84,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;GLM_FORCE_DEPTH_ZERO_TO_ONE;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir);src;src\Legacy;vendor\compressonator\include\;vendor\gli\include;src\Legacy\Common;vendor\glad\include;vendor\GLFW\include;vendor\glm;vendor\stb_image;vendor\assimp\include;vendor;vendor\fmod\include;vendor\tinyexr;vendor\Vulkan\include;vendor\VulkanMemoryAllocator\include;vendor\nlohmann_json\include;vendor\lodepng\include;vendor\bvh\include;vendor\openmesh\include;vendor\magic_enum\include;vendor\SDL3\include;vendor\tinyies\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);src;vendor\compressonator\include\;vendor\gli\include;vendor\glad\include;vendor\GLFW\include;vendor\glm;vendor\stb_image;vendor\assimp\include;vendor;vendor\fmod\include;vendor\tinyexr;vendor\Vulkan\include;vendor\VulkanMemoryAllocator\include;vendor\nlohmann_json\include;vendor\lodepng\include;vendor\bvh\include;vendor\openmesh\include;vendor\magic_enum\include;vendor\SDL3\include;vendor\tinyies\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
@@ -123,7 +123,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;TRACY_ENABLE;GLM_FORCE_DEPTH_ZERO_TO_ONE;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir);vendor\earcut\include;vendor\clipper\include;src;src\Legacy;vendor\compressonator\include\;vendor\gli\include;src\Legacy\Common;vendor\glad\include;vendor\GLFW\include;vendor\glm;vendor\stb_image;vendor\assimp\include;vendor;vendor\fmod\include;vendor\tinyexr;vendor\Vulkan\include;vendor\VulkanMemoryAllocator\include;vendor\nlohmann_json\include;vendor\lodepng\include;vendor\bvh\include;vendor\fluidsynth\include;vendor\midifile\include;vendor\openmesh\include;vendor\magic_enum\include;vendor\SDL3\include;vendor\tinyies\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);vendor\earcut\include;vendor\clipper\include;src;vendor\compressonator\include\;vendor\gli\include;vendor\glad\include;vendor\GLFW\include;vendor\glm;vendor\stb_image;vendor\assimp\include;vendor;vendor\fmod\include;vendor\tinyexr;vendor\Vulkan\include;vendor\VulkanMemoryAllocator\include;vendor\nlohmann_json\include;vendor\lodepng\include;vendor\bvh\include;vendor\fluidsynth\include;vendor\midifile\include;vendor\openmesh\include;vendor\magic_enum\include;vendor\SDL3\include;vendor\tinyies\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
@@ -169,7 +169,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;TRACY_ENABLE;GLM_FORCE_DEPTH_ZERO_TO_ONE;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir);vendor\earcut\include;vendor\clipper\include;src;src\Legacy;vendor\compressonator\include\;vendor\gli\include;src\Legacy\Common;vendor\glad\include;vendor\GLFW\include;vendor\glm;vendor\stb_image;vendor\assimp\include;vendor;vendor\fmod\include;vendor\tinyexr;vendor\Vulkan\include;vendor\VulkanMemoryAllocator\include;vendor\nlohmann_json\include;vendor\lodepng\include;vendor\bvh\include;vendor\fluidsynth\include;vendor\midifile\include;vendor\openmesh\include;vendor\magic_enum\include;vendor\SDL3\include;vendor\tinyies\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);vendor\earcut\include;vendor\clipper\include;src;vendor\compressonator\include\;vendor\gli\include;vendor\glad\include;vendor\GLFW\include;vendor\glm;vendor\stb_image;vendor\assimp\include;vendor;vendor\fmod\include;vendor\tinyexr;vendor\Vulkan\include;vendor\VulkanMemoryAllocator\include;vendor\nlohmann_json\include;vendor\lodepng\include;vendor\bvh\include;vendor\fluidsynth\include;vendor\midifile\include;vendor\openmesh\include;vendor\magic_enum\include;vendor\SDL3\include;vendor\tinyies\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -548,7 +548,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Characters\Mermaids\Mermaid\Mermaid.cpp" />
     <ClCompile Include="src\Unloved\Characters\Enemies\Shark\Shark.cpp" />
     <ClCompile Include="src\Unloved\Maps\MapFile.cpp" />
-    <ClCompile Include="src\Legacy\File\JSON.cpp" />
+    <ClCompile Include="src\Unloved\Serialization\JSON.cpp" />
     <ClCompile Include="src\Hell\Math\AABB.cpp" />
     <ClCompile Include="src\Unloved\Systems\Ocean\Ocean.cpp" />
     <ClCompile Include="src\Hell\Physics\Types\D6Joint.cpp" />
@@ -960,7 +960,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Common\CreateInfo.h" />
     <ClInclude Include="src\Hell\Common.h" />
     <ClInclude Include="src\Hell\Common\Constants.h" />
-    <ClInclude Include="src\Legacy\Common\HellFunctionTypes.h" />
     <ClInclude Include="src\Unloved\Config\Config.h" />
     <ClInclude Include="src\Unloved\Config\FlashlightConfig.h" />
     <ClInclude Include="src\Unloved\Config\PhysicsConfig.h" />
@@ -1023,7 +1022,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Objects\Traversal\Ladder.h" />
     <ClInclude Include="src\Unloved\Objects\Traversal\LadderDismount.h" />
     <ClInclude Include="src\Unloved\Objects\Traversal\Staircase.h" />
-    <ClInclude Include="src\Legacy\Types\Game\Stairs.h" />
     <ClInclude Include="src\Unloved\Systems\TypeWriter\TypeWriter.h" />
     <ClInclude Include="src\Unloved\Objects\House\DeadLock.h" />
     <ClInclude Include="src\Unloved\Objects\House\Fireplace.h" />
@@ -1037,7 +1035,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Characters\Enemies\Shark\Shark.h" />
     <ClInclude Include="src\Unloved\Systems\Openables\Openable.h" />
     <ClInclude Include="src\Hell\Math\LineMath.h" />
-    <ClInclude Include="src\Legacy\File\JSON.h" />
+    <ClInclude Include="src\Unloved\Serialization\JSON.h" />
     <ClInclude Include="src\Hell\Math\AABB.h" />
     <ClInclude Include="src\Unloved\Systems\Ocean\Ocean.h" />
     <ClInclude Include="src\Hell\Physics\CollisionReports.h" />
@@ -1085,7 +1083,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Objects\House\Wall.h" />
     <ClInclude Include="src\Unloved\Objects\House\Window.h" />
     <ClInclude Include="src\Hell\Render\VertexAttributes.h" />
-    <ClInclude Include="src\Legacy\Types\Game\Map.h" />
     <ClInclude Include="src\Hell\Physics\Physics.h" />
     <ClInclude Include="src\Unloved\Objects\Exterior\GrassMesh.h" />
     <ClInclude Include="src\Hell\ResourceManagement\Types\SpriteSheetTexture.h" />
@@ -1132,7 +1129,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Render\RenderView.h" />
     <ClInclude Include="src\Unloved\Render\Renderer.h" />
     <ClInclude Include="src\Hell\ResourceManagement\Types\SkinnedModel.h" />
-    <ClInclude Include="src\Legacy\Timer.hpp" />
+    <ClInclude Include="src\Hell\Time\Timer.hpp" />
     <ClInclude Include="src\Unloved\Camera\Camera.h" />
     <ClInclude Include="src\Unloved\Objects\Renderables\SkinnedGameObject.h" />
     <ClInclude Include="src\Unloved\Objects\Props\GameObject.h" />
@@ -1140,16 +1137,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Hell\Math\Primtives.h" />
     <ClInclude Include="src\Hell\Input\Input.h" />
     <ClInclude Include="src\Hell\Input\keycodes.h" />
-    <ClInclude Include="src\Legacy\learnopengl\animation.h" />
-    <ClInclude Include="src\Legacy\learnopengl\animator.h" />
-    <ClInclude Include="src\Legacy\learnopengl\animdata.h" />
-    <ClInclude Include="src\Legacy\learnopengl\assimp_glm_helpers.h" />
-    <ClInclude Include="src\Legacy\learnopengl\bone.h" />
-    <ClInclude Include="src\Legacy\learnopengl\camera.h" />
-    <ClInclude Include="src\Legacy\learnopengl\entity.h" />
-    <ClInclude Include="src\Legacy\learnopengl\mesh.h" />
-    <ClInclude Include="src\Legacy\learnopengl\model.h" />
-    <ClInclude Include="src\Legacy\learnopengl\model_animation.h" />
     <ClInclude Include="src\Unloved\Viewport\Viewport.h" />
     <ClInclude Include="src\Hell\UI\FontSpriteSheet.h" />
     <ClInclude Include="src\Hell\ResourceManagement\Types\GenericMesh.h" />

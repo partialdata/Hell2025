@@ -5,7 +5,7 @@
 #include "Hell/ResourceManagement/ResourceManager.h"
 #include "Hell/Input.h"
 #include "Hell/Time.h"
-#include "Legacy/Timer.hpp"
+#include "Hell/Time/Timer.hpp"
 
 #include "Unloved/Config/Config.h"
 #include "Unloved/EditorSession/EditorSession.h"

@@ -1,11 +1,9 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
-#include "Unloved/Viewport/ViewportManager.h"
+#include "Hell/ResourceManagement/ResourceManager.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/RenderView.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RendererConstants.h"
-
-#include "Unloved/EditorSession/Gizmo/Gizmo.h"
 
 namespace OpenGL::Renderer {
     using namespace Unloved;
@@ -56,15 +54,9 @@ namespace OpenGL::Renderer {
     }
 
     void EditorPass() {
-        const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
-
-        std::string gBufferName = (Unloved::Renderer::GetRendererMode() == RendererMode::RE_STYLE) ? "GBuffer" : "GBuffer";
-        OpenGLFrameBuffer& gBuffer = OpenGL::ResourceManager::GetFrameBuffer(gBufferName);
-
-        OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("SolidColor");
-
-        if (!shader) return;
         if (!RenderDataManager::GetEditorRenderMode()) return;
+        if (!OpenGL::ResourceManager::GetShaderPtr("SolidColor")) return;
+        OpenGLFrameBuffer& gBuffer = OpenGL::ResourceManager::GetFrameBuffer("GBuffer");
 
         OpenGLRasterizerState state;
         state.depthMask = true;
@@ -78,27 +70,27 @@ namespace OpenGL::Renderer {
         gBuffer.SetViewport();
         gBuffer.ClearDepthAttachment(0.0f);
 
-        for (int i = 0; i < 4; i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            if (viewport->IsVisible()) {
+        auto& geometry = Hell::ResourceManager::GetMeshBuffer("GizmoGeometry");
+        auto& glGeometry = OpenGL::ResourceManager::GetMeshBuffer("GizmoGeometry");
+        for (uint32_t i = 0; i < MAX_VIEWPORT_COUNT; ++i) {
+            const RenderView* view = RenderDataManager::GetSubmittedView(i);
+            if (!view || view->gizmoItems.empty()) continue;
 
-                OpenGL::Renderer::SetViewport(&gBuffer, viewport);
+            const BlitRect rect = BlitRectFromFrameBufferViewport(&gBuffer, view->position, view->size);
+            glViewport(rect.x0, rect.y0, rect.x1 - rect.x0, rect.y1 - rect.y0);
+            OpenGL::BindShader("SolidColor");
+            OpenGL::SetUniformMat4("projection", view->projectionReverseZ);
+            OpenGL::SetUniformMat4("view", view->view);
+            OpenGL::SetUniformBool("useUniformColor", true);
+            glBindVertexArray(glGeometry.GetVAO());
 
-                OpenGL::BindShader("SolidColor");
-                OpenGL::SetUniformMat4("projection", viewportData[i].projectionReverseZ);
-                OpenGL::SetUniformMat4("view", viewportData[i].view);
-                OpenGL::SetUniformBool("useUniformColor", true);
-
-                for (GizmoRenderItem& renderItem : Gizmo::GetRenderItemsByViewportIndex(i)) {
-                    MeshBufferOLD* mesh = Gizmo::GetMeshBufferByIndex(renderItem.meshIndex);
-                    if (mesh) {
-                        OpenGLMeshBufferOLD glMesh = mesh->GetGLMeshBuffer();
-                        OpenGL::SetUniformMat4("model", renderItem.modelMatrix);
-                        OpenGL::SetUniformVec4("uniformColor", renderItem.color);
-                        glBindVertexArray(glMesh.GetVAO());
-                        glDrawElements(GL_TRIANGLES, glMesh.GetIndexCount(), GL_UNSIGNED_INT, 0);
-                    }
-                }
+            for (const GizmoDrawItem& item : view->gizmoItems) {
+                const Mesh* mesh = geometry.GetMeshById(item.meshId);
+                if (!mesh) continue;
+                OpenGL::SetUniformMat4("model", item.modelMatrix);
+                OpenGL::SetUniformVec4("uniformColor", item.color);
+                const auto* indexOffset = reinterpret_cast<const void*>(sizeof(uint32_t) * mesh->baseIndex);
+                glDrawElementsBaseVertex(GL_TRIANGLES, mesh->indexCount, GL_UNSIGNED_INT, indexOffset, mesh->baseVertex);
             }
         }
 

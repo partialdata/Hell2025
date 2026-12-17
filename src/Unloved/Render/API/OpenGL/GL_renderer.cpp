@@ -22,7 +22,6 @@
 #include "Unloved/Objects/Props/Christmas/ChristmasLights.h"
 #include "Hell/Time/Timer.hpp"
 
-#include "Unloved/EditorSession/Gizmo/Gizmo.h"
 #include "Unloved/Systems/ShadowMaps/ShadowMapManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
 

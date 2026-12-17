@@ -8,6 +8,12 @@
 
 namespace Unloved {
 
+struct GizmoDrawItem {
+    uint32_t meshId;
+    glm::mat4 modelMatrix;
+    glm::vec4 color;
+};
+
 struct RenderView {
     glm::mat4 view{1.0f};
     glm::mat4 projection{1.0f};
@@ -25,6 +31,7 @@ struct RenderView {
     bool blurInventoryBackground = false;
     std::vector<RenderItem> inventoryExamineItems;
     std::vector<RenderItem> pickupHighlightItems;
+    std::vector<GizmoDrawItem> gizmoItems;
     glm::vec4 colorTint{1.0f};
     float colorContrast = 1.0f;
     glm::vec4 vignetteColor{0.0f};

@@ -1,10 +1,11 @@
 #pragma once
 
-#include "Unloved/Objects/Renderables/MeshBufferOLD.h"
-
 #include <glm/gtc/quaternion.hpp>
 
-#include <vector>
+#include <cstdint>
+#include <string>
+
+namespace Unloved { struct RenderView; }
 
 enum class GizmoMode {
     TRANSLATE,
@@ -31,16 +32,7 @@ enum class GizmoAction {
     DRAGGING
 };
 
-struct GizmoRenderItem {
-    glm::mat4 modelMatrix;
-    glm::vec4 color;
-    GizmoFlag flag;
-    int meshIndex;
-};
-
 namespace Gizmo {
-    using namespace Unloved;
-
     void Init();
     void Update(bool allowInput = true, bool allowModeSwitching = true);
     void CancelInteraction();
@@ -52,10 +44,7 @@ namespace Gizmo {
     void SetWorldRotationAxes(bool enabled);
     void SetSourceObjectOffeset(const glm::vec3& offset);
     void SetVisible(bool visible);
-    void UpdateRenderItems();
-
-    std::vector<GizmoRenderItem>& GetRenderItemsByViewportIndex(int index);
-    MeshBufferOLD* GetMeshBufferByIndex(int index);
+    void SubmitRenderItems(uint32_t viewportIndex, Unloved::RenderView& view);
     const std::string GizmoFlagToString(const GizmoFlag& flag);
     const glm::vec3 GetPosition();
     const glm::vec3 GetRotation();

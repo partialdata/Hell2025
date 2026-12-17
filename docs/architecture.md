@@ -57,6 +57,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
    - [x] Count DDGI point lights from the uploaded frame list. Refresh each volume on its next scheduled update after the list changes so removed or hidden lights clear their old contribution.
    - [x] Use the submitted editor state to skip wound decal painting in both OpenGL renderer modes.
    - [x] Resolve terrain control-map brush updates in HeightMap. Keep the assembled CPU data in sync and pass only the changed texture region to the renderer.
+   - [x] Submit gizmo meshes, transforms, and colors per editor view. The editor uses the same mesh data for hit testing that OpenGL uses for drawing.
    - [ ] Review the remaining OpenGL reads from World, Session, and the editor. Move inputs one pass at a time and preserve their frame timing.
 2. **Separate engine and game startup.** Pass window and graphics settings into Hell. Keep campaign and session startup in Unloved.
 3. **Pass game-specific policy into engine services.** Start by passing physics settings into Hell from Unloved.

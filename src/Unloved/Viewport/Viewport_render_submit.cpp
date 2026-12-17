@@ -2,6 +2,7 @@
 
 #include "Unloved/EditorSession/Core/EditorViewports.h"
 #include "Unloved/EditorSession/EditorSession.h"
+#include "Unloved/EditorSession/Gizmo/Gizmo.h"
 #include "Unloved/EditorSession/HeightMap/EditorHeightMap.h"
 #include "Unloved/Objects/Props/PickUp.h"
 #include "Unloved/Render/RenderDataManager.h"
@@ -53,6 +54,7 @@ void SubmitRenderViews() {
             view.isOrtho = viewport.IsOrthographic();
             view.orthoSize = viewport.GetOrthoSize();
             view.fov = viewport.GetPerspectiveFOV();
+            Gizmo::SubmitRenderItems(index, view);
         }
         else if (player) {
             view.view = player->IsDead()

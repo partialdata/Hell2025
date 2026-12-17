@@ -1,15 +1,18 @@
 ﻿#include "Gizmo.h"
 
 #include "Hell/Audio.h"
+#include "Hell/Backend/BackEnd.h"
 #include "Hell/Geometry/PrimitiveMesh.h"
 #include "Hell/Input.h"
 #include "Hell/Logging.h"
 #include "Hell/Math/Ray.h"
 #include "Hell/Math/Rotation.h"
 #include "Hell/Projection/Projection.h"
+#include "Hell/ResourceManagement/ResourceManager.h"
 
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Common/Enums.h"
+#include "Unloved/Render/RenderView.h"
 #include "Unloved/Viewport/ViewportManager.h"
 
 #include "Unloved/Config/Config.h"
@@ -20,6 +23,8 @@
     #define GLM_ENABLE_EXPERIMENTAL
 #endif
 #include <glm/gtx/intersect.hpp>
+
+#include <array>
 
 namespace Audio = Hell::Audio;
 namespace Gizmo {
@@ -36,6 +41,13 @@ namespace Gizmo {
         CYLINDER,
         CUBE,
         MESH_COUNT
+    };
+
+    struct GizmoRenderItem {
+        glm::mat4 modelMatrix;
+        glm::vec4 color;
+        GizmoFlag flag;
+        int meshIndex;
     };
 
     struct RotationDragState {
@@ -94,8 +106,8 @@ namespace Gizmo {
     glm::vec3 g_gizmoRotationEuler = glm::vec3(0.0f);
     bool g_localAxes = false;
     bool g_worldRotationAxes = false;
-    std::vector<GizmoRenderItem> g_renderItems[4];
-    std::vector<MeshBufferOLD> g_meshBuffers;
+    std::array<std::vector<GizmoRenderItem>, MAX_VIEWPORT_COUNT> g_renderItems;
+    std::array<uint32_t, MESH_COUNT> g_meshIds;
     GizmoFlag g_hoverFlag = GizmoFlag::NONE;
     GizmoFlag g_actionFlag = GizmoFlag::NONE;
     GizmoAction g_action = GizmoAction::IDLE;
@@ -114,11 +126,13 @@ namespace Gizmo {
     
     void UpdateInput(bool allowInput, bool allowModeSwitching);
     void UpdateLocalAxes();
+    void UpdateRenderItems();
 
     void Init() {
         Logging::Init() << "Initialized editor gizmo";
 
-        g_meshBuffers.resize(MESH_COUNT);
+        auto& geometry = Hell::ResourceManager::CreateMeshBuffer("GizmoGeometry");
+        geometry.SetCreateVulkanBlasForNewMeshes(false);
 
         // Generate ring mesh
         float ringThickness = 0.03f;
@@ -126,16 +140,14 @@ namespace Gizmo {
         int ringThicknessSegments = 5;
         std::vector<Vertex> ringVertices = Hell::PrimitiveMesh::GenerateRingVertices(g_gizmoSize, ringThickness, ringSegments, ringThicknessSegments);
         std::vector<uint32_t> ringIndices = Hell::PrimitiveMesh::GenerateRingIndices(ringSegments, ringThicknessSegments);
-        g_meshBuffers[RING].AddMesh(ringVertices, ringIndices);
-        g_meshBuffers[RING].UpdateBuffers();
+        g_meshIds[RING] = geometry.AddMesh(ringVertices, ringIndices, "Ring");
 
         // Generate sphere mesh
         float sphereRadius = g_gizmoSize - (ringThickness * 2);
         int sphereSegments = 32;
         std::vector<Vertex> sphereVerices = Hell::PrimitiveMesh::GenerateSphereVertices(sphereRadius, sphereSegments);
         std::vector<uint32_t> sphereIndices = Hell::PrimitiveMesh::GenerateSphereIndices(sphereSegments);
-        g_meshBuffers[SPHERE].AddMesh(sphereVerices, sphereIndices);
-        g_meshBuffers[SPHERE].UpdateBuffers();
+        g_meshIds[SPHERE] = geometry.AddMesh(sphereVerices, sphereIndices, "Sphere");
 
         // Generate cone mesh
         int coneSegments = 12;
@@ -143,8 +155,7 @@ namespace Gizmo {
         float coneHeight = 0.6f;
         std::vector<Vertex> coneVertices = Hell::PrimitiveMesh::GenerateConeVertices(coneRadius, coneHeight, coneSegments);
         std::vector<uint32_t> coneIndices = Hell::PrimitiveMesh::GenerateConeIndices(coneSegments);
-        g_meshBuffers[CONE].AddMesh(coneVertices, coneIndices);
-        g_meshBuffers[CONE].UpdateBuffers();
+        g_meshIds[CONE] = geometry.AddMesh(coneVertices, coneIndices, "Cone");
 
         // Generate cone mesh
         float cylinderRadius = 0.015f;
@@ -152,23 +163,12 @@ namespace Gizmo {
         int cylinderSegments = 5;
         std::vector<Vertex> cylinderVertices = Hell::PrimitiveMesh::GenerateCylinderVertices(cylinderRadius, cylinderHeight, cylinderSegments);
         std::vector<uint32_t> cylinderIndices = Hell::PrimitiveMesh::GenerateCylinderIndices(cylinderSegments);
-        g_meshBuffers[CYLINDER].AddMesh(cylinderVertices, cylinderIndices);
-        g_meshBuffers[CYLINDER].UpdateBuffers();
+        g_meshIds[CYLINDER] = geometry.AddMesh(cylinderVertices, cylinderIndices, "Cylinder");
 
         // Generate cube one mesh
         std::vector<Vertex> cubeVertices = Hell::PrimitiveMesh::GenerateCubeVertices();
         std::vector<uint32_t> cubeIndices = Hell::PrimitiveMesh::GenerateCubeIndices();
-        g_meshBuffers[CUBE].AddMesh(cubeVertices, cubeIndices);
-        g_meshBuffers[CUBE].UpdateBuffers();
-    }
-
-    MeshBufferOLD* GetMeshBufferByIndex(int index) {
-        if (index >= 0 && index < static_cast<int>(g_meshBuffers.size())) {
-            return g_meshBuffers.data() + index;
-        }
-        else {
-            return nullptr;
-        }
+        g_meshIds[CUBE] = geometry.AddMesh(cubeVertices, cubeIndices, "Cube");
     }
 
     void Update(bool allowInput, bool allowModeSwitching) {
@@ -309,30 +309,23 @@ namespace Gizmo {
             float closestDistance = 9999;
             g_gizmoHasHover = false;
             g_hoverFlag = GizmoFlag::NONE;
-            for (GizmoRenderItem& renderItem : g_renderItems[viewportIndex]) {
+            auto& geometry = Hell::ResourceManager::GetMeshBuffer("GizmoGeometry");
+            for (const GizmoRenderItem& renderItem : g_renderItems[viewportIndex]) {
                 if (renderItem.flag == GizmoFlag::NONE) continue;
 
-                MeshBufferOLD* mesh = Gizmo::GetMeshBufferByIndex(renderItem.meshIndex);
-                if (mesh) {
-                    std::vector<Vertex>& vertices = mesh->GetVertices();
-                    std::vector<uint32_t>& indices = mesh->GetIndices();
+                const uint32_t meshId = g_meshIds[renderItem.meshIndex];
+                const std::span<const Vertex> vertices = geometry.GetMeshVertexSpan(meshId);
+                const std::span<const uint32_t> indices = geometry.GetMeshIndexSpan(meshId);
+                for (size_t i = 0; i + 2 < indices.size(); i += 3) {
+                    const glm::vec3 pos0 = renderItem.modelMatrix * glm::vec4(vertices[indices[i]].position, 1.0f);
+                    const glm::vec3 pos1 = renderItem.modelMatrix * glm::vec4(vertices[indices[i + 1]].position, 1.0f);
+                    const glm::vec3 pos2 = renderItem.modelMatrix * glm::vec4(vertices[indices[i + 2]].position, 1.0f);
 
-                    for (int i = 0; i < indices.size(); i += 3) {
-                        Vertex& v0 = vertices[mesh->GetIndices()[i + 0]];
-                        Vertex& v1 = vertices[mesh->GetIndices()[i + 1]];
-                        Vertex& v2 = vertices[mesh->GetIndices()[i + 2]];
-                        glm::vec3 pos0 = renderItem.modelMatrix * glm::vec4(v0.position, 1.0f);
-                        glm::vec3 pos1 = renderItem.modelMatrix * glm::vec4(v1.position, 1.0f);
-                        glm::vec3 pos2 = renderItem.modelMatrix * glm::vec4(v2.position, 1.0f);
-
-                        float t = 0;
-                        if (Hell::Ray::IntersectTriangle(rayOrigin, rayDir, pos0, pos1, pos2, t)) {
-                            if (t < closestDistance) {
-                                closestDistance = t;
-                                g_hoverFlag = renderItem.flag;
-                                g_gizmoHasHover = true;
-                            }
-                        }
+                    float t = 0;
+                    if (Hell::Ray::IntersectTriangle(rayOrigin, rayDir, pos0, pos1, pos2, t) && t < closestDistance) {
+                        closestDistance = t;
+                        g_hoverFlag = renderItem.flag;
+                        g_gizmoHasHover = true;
                     }
                 }
             }
@@ -694,8 +687,14 @@ namespace Gizmo {
         }
     }
 
-    std::vector<GizmoRenderItem>& GetRenderItemsByViewportIndex(int index) {
-        return g_renderItems[index];
+    void SubmitRenderItems(uint32_t viewportIndex, RenderView& view) {
+        if (!g_visible || viewportIndex >= g_renderItems.size()) return;
+
+        const auto& items = g_renderItems[viewportIndex];
+        view.gizmoItems.reserve(items.size());
+        for (const GizmoRenderItem& item : items) {
+            view.gizmoItems.push_back({g_meshIds[item.meshIndex], item.modelMatrix, item.color});
+        }
     }
 
     void SetPosition(const glm::vec3& position) {

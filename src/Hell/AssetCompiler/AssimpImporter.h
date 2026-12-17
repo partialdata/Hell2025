@@ -2,9 +2,12 @@
 
 #include "Hell/AssetFormats/AssetData.h"
 #include "Hell/Render/TextureTypes.h"
+#include "Hell/ResourceManagement/Types/Animation.h"
 
 #include <string>
 #include <unordered_set>
+
+struct aiAnimation;
 
 namespace Hell::AssetCompiler {
 
@@ -27,16 +30,29 @@ namespace Hell::AssetCompiler {
         int occlusionTexture = -1;
     };
 
-    struct GlbModel {
-        ModelData model;
+    struct GlbMaterialData {
         std::vector<GlbMaterial> materials;
         std::vector<uint32_t> meshMaterials;
         std::vector<GlbTexture> textures;
     };
 
+    struct GlbModel {
+        ModelData model;
+        GlbMaterialData materialData;
+    };
+
+    struct GlbSkin {
+        SkinnedModelData model;
+        GlbMaterialData materialData;
+        Animation animation;
+        std::string clipName;
+    };
+
     ModelData ImportModel(const std::string& path);
     // Static, opaque glTF 2.0 binary models with embedded images and TEXCOORD_0.
     bool ImportGlb(const std::string& path, GlbModel& result);
+    bool ImportSkinnedGlb(const std::string& path, GlbSkin& result);
+    Animation ReadAssimpAnimation(const aiAnimation& sourceAnimation);
     ModelData ImportVatCarrierModel(const std::string& path);
     SkinnedModelData ImportSkinnedModel(const std::string& path, const std::unordered_set<std::string>& requestedMorphTargets = {});
 }

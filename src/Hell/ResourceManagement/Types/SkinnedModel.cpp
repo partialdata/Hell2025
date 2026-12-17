@@ -108,6 +108,14 @@ void SkinnedModel::BuildRuntimeData() {
     }
 }
 
+void SkinnedModel::SetMeshMaterials(std::vector<int32_t> materialIndices) {
+    m_meshMaterialIndices = std::move(materialIndices);
+}
+
+int32_t SkinnedModel::GetMeshMaterialIndex(size_t meshIndex) const {
+    return meshIndex < m_meshMaterialIndices.size() ? m_meshMaterialIndices[meshIndex] : -1;
+}
+
 void SkinnedModel::PrintNodeInfo() {
     std::cout << "\n" << m_fileInfo.name.c_str() << " nodes\n";
     for (size_t i = 0; i < m_nodes.size(); ++i) {
@@ -209,6 +217,7 @@ size_t SkinnedModel::GetCPUAllocatedByteCount() const {
     byteCount += m_globalBindPoseMatrices.capacity() * sizeof(glm::mat4);
     byteCount += m_bindPoseBoneSkinningMatrices.capacity() * sizeof(glm::mat4);
     byteCount += m_meshIndices.capacity() * sizeof(uint32_t);
+    byteCount += m_meshMaterialIndices.capacity() * sizeof(int32_t);
     byteCount += SkinnedModelDataAllocatedByteCount(m_skinnedModelData);
 
     for (const Node& node : m_nodes) {

@@ -111,6 +111,12 @@ Put a static, opaque `.glb` in `res/models/glb`. The campaign loader registers i
 
 Export with embedded images and UV0. The campaign packs roughness, metallic, and occlusion into its runtime RMA texture. If the GLB supplies separate metallic-roughness and occlusion images, give them the same wrap modes.
 
+### Rigged GLB assets
+
+Put a rigged `.glb` in `res/skinned_models/glb`. The campaign registers the model by filename and the embedded clip as `ModelName/ClipName`. The example [snake](res/skinned_models/glb/SnakeGltf.glb) registers as `SnakeGltf` with the clip `SnakeGltf/slither`.
+
+Export one skin and one animation with baked linear translation, rotation, and scale keys. Use opaque, weighted triangle meshes and UV0 for any embedded maps. This import supports skeletal motion. Shape keys and physics ragdolls have their own paths.
+
 ### Unit tests
 
 In VS Code, open **Tasks: Run Task** and select **Test Hell2025**. You can run the same tests from PowerShell in the workspace root.

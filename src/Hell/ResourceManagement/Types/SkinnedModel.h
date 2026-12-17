@@ -19,6 +19,8 @@ struct SkinnedModel {
     void SetName(std::string name);
     void SetSkinnedModelId(uint32_t skinnedModelId);
     void SetVertexCount(uint32_t vertexCount);
+    void SetMeshMaterials(std::vector<int32_t> materialIndices);
+    int32_t GetMeshMaterialIndex(size_t meshIndex) const;
 
     bool BoneExists(const std::string& boneName);
     bool MorphTargetExists(const std::string& morphTargetName) const;
@@ -59,5 +61,6 @@ private:
     uint32_t m_vertexCount = 0;
     uint32_t m_indexCount = 0;
     std::vector<uint32_t> m_meshIndices;
+    std::vector<int32_t> m_meshMaterialIndices;
     std::unordered_set<std::string> m_morphTargetNames;
 };

@@ -3,6 +3,7 @@
 #include "Hell/Common/String.h"
 #include "Hell/File.h"
 #include "Hell/Math/Math.h"
+#include "Hell/Serialization/Json.h"
 
 #include <assimp/matrix4x4.h>
 #include <assimp/GltfMaterial.h>
@@ -13,9 +14,11 @@
 #include <stb_image.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <unordered_map>
@@ -203,16 +206,16 @@ namespace Hell::AssetCompiler {
             return true;
         }
 
-        void GrabSkeleton(std::vector<Node>& nodes, const aiNode* node, int parentIndex, const std::unordered_set<const aiNode*>& retainedNodes) {
+        void GrabSkeleton(std::vector<Node>& nodes, const aiNode* node, int parentIndex, const std::unordered_set<const aiNode*>& retainedNodes, bool skipMeshNodes) {
             if (retainedNodes.find(node) == retainedNodes.end()) {
                 return;
             }
 
             // Skip mesh nodes so they cannot collide with bone names
             // Keep processing children so the retained hierarchy stays intact
-            if (node->mNumMeshes > 0) {
+            if (skipMeshNodes && node->mNumMeshes > 0) {
                 for (unsigned int i = 0; i < node->mNumChildren; i++) {
-                    GrabSkeleton(nodes, node->mChildren[i], parentIndex, retainedNodes);
+                    GrabSkeleton(nodes, node->mChildren[i], parentIndex, retainedNodes, skipMeshNodes);
                 }
                 return;
             }
@@ -226,7 +229,7 @@ namespace Hell::AssetCompiler {
             nodes.push_back(outputNode);
 
             for (unsigned int i = 0; i < node->mNumChildren; i++) {
-                GrabSkeleton(nodes, node->mChildren[i], currentIndex, retainedNodes);
+                GrabSkeleton(nodes, node->mChildren[i], currentIndex, retainedNodes, skipMeshNodes);
             }
         }
     }
@@ -342,29 +345,7 @@ namespace Hell::AssetCompiler {
         }
     }
 
-    bool ImportGlb(const std::string& path, GlbModel& result) {
-        if (File::GetExtension(path) != "glb") return false;
-
-        Assimp::Importer importer;
-        // Assimp flips glTF V on import. Restore glTF UVs for top-row-first image data.
-        const aiScene* scene = importer.ReadFile(path, aiProcess_Triangulate | aiProcess_ValidateDataStructure |
-            aiProcess_GenSmoothNormals | aiProcess_FlipUVs);
-        if (!scene || !scene->HasMeshes()) {
-            std::cerr << "Could not import GLB '" << path << "': " << importer.GetErrorString() << '\n';
-            return false;
-        }
-        if (scene->HasAnimations() || std::any_of(scene->mMeshes, scene->mMeshes + scene->mNumMeshes,
-            [](const aiMesh* mesh) { return mesh->HasBones() || mesh->mNumAnimMeshes > 0; })) {
-            std::cerr << "GLB preview currently supports static meshes: " << path << '\n';
-            return false;
-        }
-        scene = importer.ApplyPostProcessing(aiProcess_PreTransformVertices);
-        if (!scene) {
-            std::cerr << "Could not apply GLB node transforms in '" << path << "': " << importer.GetErrorString() << '\n';
-            return false;
-        }
-
-        GlbModel model;
+    static bool ReadGlbMaterialData(const aiScene* scene, const std::string& path, GlbMaterialData& model) {
         std::map<std::tuple<std::string, bool, aiTextureMapMode, aiTextureMapMode>, int> textureIndices;
         const auto readTexture = [&](const aiMaterial& material, aiTextureType type, bool srgb, int& output) {
             aiString reference;
@@ -416,7 +397,7 @@ namespace Hell::AssetCompiler {
             const aiMesh& mesh = *scene->mMeshes[i];
             if (mesh.mPrimitiveTypes != aiPrimitiveType_TRIANGLE || !mesh.HasNormals() ||
                 mesh.mMaterialIndex >= model.materials.size()) {
-                std::cerr << "GLB preview needs triangle meshes with normals and valid material indices: " << path << '\n';
+                std::cerr << "GLB import needs triangle meshes with normals and valid material indices: " << path << '\n';
                 return false;
             }
 
@@ -427,7 +408,7 @@ namespace Hell::AssetCompiler {
                 aiString alphaMode;
                 if (material.Get(AI_MATKEY_GLTF_ALPHAMODE, alphaMode) == AI_SUCCESS &&
                     std::string_view(alphaMode.C_Str()) != "OPAQUE") {
-                    std::cerr << "GLB preview currently supports opaque materials: " << path << '\n';
+                    std::cerr << "GLB import currently supports opaque materials: " << path << '\n';
                     return false;
                 }
 
@@ -455,6 +436,35 @@ namespace Hell::AssetCompiler {
             }
         }
 
+        return true;
+    }
+
+    // Assimp flips glTF V on import. Restore glTF UVs for top-row-first image data.
+    static constexpr unsigned int GLB_IMPORT_FLAGS = aiProcess_Triangulate | aiProcess_ValidateDataStructure |
+        aiProcess_GenSmoothNormals | aiProcess_FlipUVs;
+
+    bool ImportGlb(const std::string& path, GlbModel& result) {
+        if (File::GetExtension(path) != "glb") return false;
+
+        Assimp::Importer importer;
+        const aiScene* scene = importer.ReadFile(path, GLB_IMPORT_FLAGS);
+        if (!scene || !scene->HasMeshes()) {
+            std::cerr << "Could not import GLB '" << path << "': " << importer.GetErrorString() << '\n';
+            return false;
+        }
+        if (scene->HasAnimations() || std::any_of(scene->mMeshes, scene->mMeshes + scene->mNumMeshes,
+            [](const aiMesh* mesh) { return mesh->HasBones() || mesh->mNumAnimMeshes > 0; })) {
+            std::cerr << "GLB static import needs static meshes: " << path << '\n';
+            return false;
+        }
+        scene = importer.ApplyPostProcessing(aiProcess_PreTransformVertices);
+        if (!scene) {
+            std::cerr << "Could not apply GLB node transforms in '" << path << "': " << importer.GetErrorString() << '\n';
+            return false;
+        }
+
+        GlbModel model;
+        if (!ReadGlbMaterialData(scene, path, model.materialData)) return false;
         model.model = ReadStaticMeshes(scene, path, false);
         result = std::move(model);
         return true;
@@ -494,41 +504,9 @@ namespace Hell::AssetCompiler {
         }
     }
 
-    SkinnedModelData ImportSkinnedModel(const std::string& filepath, const std::unordered_set<std::string>& requestedMorphTargets) {
+    static SkinnedModelData ReadSkinnedMeshes(const aiScene* scene, const std::string& filepath,
+                                            const std::unordered_set<std::string>& requestedMorphTargets, bool skipMeshNodes) {
         SkinnedModelData modelData;
-
-        unsigned int flags =
-            aiProcess_Triangulate |
-            aiProcess_GenSmoothNormals |
-            aiProcess_FlipUVs |
-            aiProcess_CalcTangentSpace;
-
-        // NEW_RIG_FILE
-        const std::string modelName = File::GetName(filepath);
-        if (modelName == "Knife" ||
-            modelName == "Tokarev" ||
-            modelName == "GoldenGlock" ||
-            modelName == "SPAS" ||
-            modelName == "P90" ||
-            modelName == "AKS74U" ||
-            modelName == "Remington870") {
-            flags =
-                aiProcess_Triangulate |
-                aiProcess_GenSmoothNormals |
-                aiProcess_FlipUVs |
-                aiProcess_CalcTangentSpace |
-                aiProcess_GlobalScale; // This list adds this flag
-        }
-
-        Assimp::Importer importer;
-        const aiScene* scene = importer.ReadFile(filepath.c_str(), flags);
-
-        if (!scene) {
-            std::cout << "Something fucked up loading your skinned model: " << filepath << "\n";
-            std::cout << "Error: " << importer.GetErrorString() << "\n";
-            return modelData;
-        }
-
         modelData.name = File::GetName(filepath);
         modelData.meshes.resize(scene->mNumMeshes);
         modelData.timestamp = File::GetLastModifiedTime(filepath);
@@ -537,7 +515,6 @@ namespace Hell::AssetCompiler {
 
         SkeletonPruneData skeletonPruneData;
         if (!BuildSkeletonPruneData(scene, filepath, skeletonPruneData)) {
-            importer.FreeScene();
             return {};
         }
 
@@ -552,7 +529,7 @@ namespace Hell::AssetCompiler {
             modelData.boneOffsets.push_back(skeletonPruneData.boneOffsets.at(boneName));
         }
 
-        GrabSkeleton(modelData.nodes, scene->mRootNode, -1, skeletonPruneData.retainedNodes);
+        GrabSkeleton(modelData.nodes, scene->mRootNode, -1, skeletonPruneData.retainedNodes, skipMeshNodes);
 
         // Get vertex data
         std::unordered_map<std::string, int> meshNameCounts;
@@ -624,7 +601,6 @@ namespace Hell::AssetCompiler {
                     std::cout << "ImportSkinnedModel() found morph target '" << morphTargetName
                               << "' with a mismatched vertex count in mesh '" << meshData.name
                               << "' from '" << filepath << "'\n";
-                    importer.FreeScene();
                     return {};
                 }
 
@@ -709,7 +685,6 @@ namespace Hell::AssetCompiler {
                 const auto mappedBone = modelData.boneMapping.find(boneName);
                 if (mappedBone == modelData.boneMapping.end()) {
                     std::cout << "ImportSkinnedModel() found weights for pruned bone '" << boneName << "' in '" << filepath << "'\n";
-                    importer.FreeScene();
                     return {};
                 }
                 const unsigned int boneIndex = mappedBone->second;
@@ -720,7 +695,6 @@ namespace Hell::AssetCompiler {
 
                     if (vertexIndex >= vertexInfluences.size()) {
                         std::cout << "ImportSkinnedModel() found an out-of-range vertex weight in '" << filepath << "'\n";
-                        importer.FreeScene();
                         return {};
                     }
 
@@ -748,7 +722,6 @@ namespace Hell::AssetCompiler {
 
                 if (weightSum <= BONE_WEIGHT_EPSILON) {
                     std::cout << "ImportSkinnedModel() found an unweighted vertex " << vertexIndex << " in mesh '" << meshData.name << "' from '" << filepath << "'\n";
-                    importer.FreeScene();
                     return {};
                 }
 
@@ -815,9 +788,171 @@ namespace Hell::AssetCompiler {
                       << " tangent deltas from '" << filepath << "'\n";
         }
 
-        // Cleanup
-        importer.FreeScene();
-
         return modelData;
+    }
+
+    SkinnedModelData ImportSkinnedModel(const std::string& filepath, const std::unordered_set<std::string>& requestedMorphTargets) {
+        unsigned int flags = aiProcess_Triangulate | aiProcess_GenSmoothNormals | aiProcess_FlipUVs | aiProcess_CalcTangentSpace;
+        const std::string modelName = File::GetName(filepath);
+        if (modelName == "Knife" || modelName == "Tokarev" || modelName == "GoldenGlock" ||
+            modelName == "SPAS" || modelName == "P90" || modelName == "AKS74U" || modelName == "Remington870") {
+            flags |= aiProcess_GlobalScale;
+        }
+
+        Assimp::Importer importer;
+        const aiScene* scene = importer.ReadFile(filepath, flags);
+        if (!scene) {
+            std::cerr << "Could not import skinned model '" << filepath << "': " << importer.GetErrorString() << '\n';
+            return {};
+        }
+        return ReadSkinnedMeshes(scene, filepath, requestedMorphTargets, true);
+    }
+
+    static bool CheckGlbSkinProfile(const std::string& path, std::string& clipName) {
+        // Assimp's animation keys do not retain the glTF sampler interpolation mode.
+        // Read the JSON chunk before passing the supported linear tracks to the animator.
+        std::ifstream file(path, std::ios::binary | std::ios::ate);
+        const std::streamoff fileSize = file.tellg();
+        file.seekg(0);
+        std::array<unsigned char, 20> header{};
+        if (!file.read(reinterpret_cast<char*>(header.data()), header.size())) return false;
+
+        const auto readU32 = [&header](size_t offset) -> uint32_t {
+            return uint32_t(header[offset]) | (uint32_t(header[offset + 1]) << 8) |
+                   (uint32_t(header[offset + 2]) << 16) | (uint32_t(header[offset + 3]) << 24);
+        };
+        const uint32_t jsonLength = readU32(12);
+        if (std::memcmp(header.data(), "glTF", 4) != 0 || readU32(4) != 2 || readU32(8) != fileSize ||
+            std::memcmp(header.data() + 16, "JSON", 4) != 0 || jsonLength > fileSize - static_cast<std::streamoff>(header.size())) {
+            return false;
+        }
+
+        std::string jsonChunk(jsonLength, '\0');
+        if (!file.read(jsonChunk.data(), jsonLength)) return false;
+
+        try {
+            const auto document = nlohmann::json::parse(jsonChunk);
+            const auto& skins = document.at("skins");
+            const auto& animations = document.at("animations");
+            if (!skins.is_array() || skins.size() != 1 || !animations.is_array() || animations.size() != 1) return false;
+            const auto& clip = animations[0];
+            const auto& samplers = clip.at("samplers");
+            const auto& channels = clip.at("channels");
+            if (!samplers.is_array() || samplers.empty() || !channels.is_array() || channels.empty()) return false;
+            for (const auto& sampler : samplers) {
+                if (sampler.value("interpolation", "LINEAR") != "LINEAR") return false;
+            }
+            for (const auto& channel : channels) {
+                const auto target = channel.at("target").at("path").get<std::string>();
+                if (target != "translation" && target != "rotation" && target != "scale") return false;
+            }
+            clipName = clip.value("name", "clip");
+            if (clipName.empty()) clipName = "clip";
+            return true;
+        }
+        catch (const nlohmann::json::exception&) {
+            return false;
+        }
+    }
+
+    bool ImportSkinnedGlb(const std::string& path, GlbSkin& result) {
+        GlbSkin asset;
+        if (File::GetExtension(path) != "glb" || !CheckGlbSkinProfile(path, asset.clipName)) {
+            std::cerr << "Skinned GLB import needs one skin and one linear TRS animation: " << path << '\n';
+            return false;
+        }
+
+        Assimp::Importer importer;
+        const aiScene* scene = importer.ReadFile(path, GLB_IMPORT_FLAGS | aiProcess_CalcTangentSpace);
+        if (!scene || !scene->HasMeshes() || scene->mNumAnimations != 1 || !scene->mAnimations[0]) {
+            std::cerr << "Could not import skinned GLB '" << path << "': " << importer.GetErrorString() << '\n';
+            return false;
+        }
+        for (uint32_t i = 0; i < scene->mNumMeshes; ++i) {
+            if (!scene->mMeshes[i]->HasBones() || scene->mMeshes[i]->mNumAnimMeshes != 0) {
+                std::cerr << "Skinned GLB import needs weighted meshes without morph targets: " << path << '\n';
+                return false;
+            }
+        }
+
+        if (!ReadGlbMaterialData(scene, path, asset.materialData)) return false;
+        asset.model = ReadSkinnedMeshes(scene, path, {}, false);
+        if (asset.model.meshes.empty()) return false;
+
+        std::unordered_set<std::string> nodeNames;
+        for (const Node& node : asset.model.nodes) {
+            if (!nodeNames.insert(node.name).second) {
+                std::cerr << "Duplicate skeleton node '" << node.name << "' in skinned GLB: " << path << '\n';
+                return false;
+            }
+        }
+
+        asset.animation = ReadAssimpAnimation(*scene->mAnimations[0]);
+        std::erase_if(asset.animation.m_channels, [&](const AnimationChannel& channel) {
+            return !nodeNames.contains(channel.nodeName);
+        });
+        if (asset.animation.m_channels.empty() || !std::isfinite(asset.animation.m_duration) || asset.animation.m_duration <= 0.0f) {
+            std::cerr << "Skinned GLB has no playable skeleton animation: " << path << '\n';
+            return false;
+        }
+
+        result = std::move(asset);
+        return true;
+    }
+
+    Animation ReadAssimpAnimation(const aiAnimation& sourceAnimation) {
+        const double ticksPerSecond = sourceAnimation.mTicksPerSecond > 0.0 ? sourceAnimation.mTicksPerSecond : 25.0;
+        const double tickToSeconds = 1.0 / ticksPerSecond;
+
+        Animation loadedAnimation;
+        loadedAnimation.m_duration = static_cast<float>(sourceAnimation.mDuration * tickToSeconds);
+        loadedAnimation.m_ticksPerSecond = static_cast<float>(ticksPerSecond);
+        loadedAnimation.m_channels.reserve(sourceAnimation.mNumChannels);
+
+        for (uint32_t channelIndex = 0; channelIndex < sourceAnimation.mNumChannels; channelIndex++) {
+            const aiNodeAnim* sourceChannel = sourceAnimation.mChannels[channelIndex];
+            if (!sourceChannel) {
+                continue;
+            }
+
+            AnimationChannel channel;
+            channel.nodeName = sourceChannel->mNodeName.C_Str();
+            channel.translationKeys.resize(sourceChannel->mNumPositionKeys);
+            channel.rotationKeys.resize(sourceChannel->mNumRotationKeys);
+            channel.scaleKeys.resize(sourceChannel->mNumScalingKeys);
+
+            // Position keys
+            for (uint32_t keyIndex = 0; keyIndex < sourceChannel->mNumPositionKeys; keyIndex++) {
+                const aiVectorKey& sourceKey = sourceChannel->mPositionKeys[keyIndex];
+
+                AnimationVectorKey& key = channel.translationKeys[keyIndex];
+                key.value = glm::vec3(sourceKey.mValue.x, sourceKey.mValue.y, sourceKey.mValue.z);
+                key.time = static_cast<float>(sourceKey.mTime * tickToSeconds);
+            }
+
+            // Rotation keys
+            for (uint32_t keyIndex = 0; keyIndex < sourceChannel->mNumRotationKeys; keyIndex++) {
+                const aiQuatKey& sourceKey = sourceChannel->mRotationKeys[keyIndex];
+
+                AnimationQuaternionKey& key = channel.rotationKeys[keyIndex];
+                key.value = glm::quat(sourceKey.mValue.w, sourceKey.mValue.x, sourceKey.mValue.y, sourceKey.mValue.z);
+                key.time = static_cast<float>(sourceKey.mTime * tickToSeconds);
+            }
+
+            // Scale keys
+            for (uint32_t keyIndex = 0; keyIndex < sourceChannel->mNumScalingKeys; keyIndex++) {
+                const aiVectorKey& sourceKey = sourceChannel->mScalingKeys[keyIndex];
+
+                AnimationVectorKey& key = channel.scaleKeys[keyIndex];
+                key.value = glm::vec3(sourceKey.mValue.x, sourceKey.mValue.y, sourceKey.mValue.z);
+                key.time = static_cast<float>(sourceKey.mTime * tickToSeconds);
+            }
+
+            if (!channel.translationKeys.empty() || !channel.rotationKeys.empty() || !channel.scaleKeys.empty()) {
+                loadedAnimation.m_channels.push_back(std::move(channel));
+            }
+        }
+
+        return loadedAnimation;
     }
 }

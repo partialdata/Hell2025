@@ -123,7 +123,7 @@ namespace {
     bool UploadRoomModel(const GlbModel& asset, Hell::MeshBuffer& geometry, RoomModel& model) {
         GLint maxSize = 0;
         glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxSize);
-        for (const GlbTexture& source : asset.textures) {
+        for (const GlbTexture& source : asset.materialData.textures) {
             const TextureMip& pixels = source.pixels;
             if (pixels.width > static_cast<uint32_t>(maxSize) || pixels.height > static_cast<uint32_t>(maxSize)) {
                 std::cerr << "A GLB texture exceeds the OpenGL size limit\n";
@@ -197,7 +197,7 @@ namespace {
             OpenGL::SetUniformMat4("u_model", glm::translate(glm::mat4(1.0f), room.modelPosition));
             OpenGL::SetUniformVec3("u_cameraPosition", cameraPosition);
             for (size_t i = 0; i < model.meshIds.size(); ++i) {
-                BindGlbMaterial(asset.materials[asset.meshMaterials[i]], model);
+                BindGlbMaterial(asset.materialData.materials[asset.materialData.meshMaterials[i]], model);
                 DrawMesh(*geometry.GetMeshById(model.meshIds[i]));
             }
         }
@@ -216,7 +216,7 @@ namespace {
             std::cout << "Loaded GLB '" << room.modelPath << "' with " << model.meshIds.size()
                       << " meshes and " << model.textures.size() << " textures\n";
             asset.model = {};
-            asset.textures.clear();
+            asset.materialData.textures.clear();
         }
         const Mesh* cube = geometry.GetMeshById(cubeId);
         if (!cube) return 1;

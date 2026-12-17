@@ -22,7 +22,7 @@ namespace Hell::AssetCompiler {
             return value <= 0.0031308f ? 12.92f * value : 1.055f * std::pow(value, 1.0f / 2.4f) - 0.055f;
         }
 
-        const GlbTexture* GetTexture(const GlbModel& model, int index) {
+        const GlbTexture* GetTexture(const GlbMaterialData& model, int index) {
             return index < 0 ? nullptr : &model.textures[index];
         }
 
@@ -111,7 +111,7 @@ namespace Hell::AssetCompiler {
         }
     }
 
-    bool BakeGlbMaterials(const GlbModel& model, std::vector<BakedGlbMaterial>& materials) {
+    bool BakeGlbMaterials(const GlbMaterialData& model, std::vector<BakedGlbMaterial>& materials) {
         std::vector<BakedGlbMaterial> baked(model.materials.size());
         std::vector<bool> prepared(model.materials.size());
         for (uint32_t index : model.meshMaterials) {

@@ -34,6 +34,9 @@ void AnimatedMeshNodes::SetSkinnedModel(uint64_t parentId, std::string name) {
             if (!mesh || !metadata) continue;
 
             AnimatedMeshNode& node = m_nodes.emplace_back();
+            if (const int32_t materialIndex = m_skinnedModel->GetMeshMaterialIndex(i); materialIndex >= 0) {
+                node.materialIndex = materialIndex;
+            }
             node.meshId = meshId;
             node.meshName = mesh->name;
             node.deforming = metadata->requiresSkinning;

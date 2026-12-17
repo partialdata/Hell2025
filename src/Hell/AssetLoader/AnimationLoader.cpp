@@ -1,4 +1,5 @@
 #include "AssetLoader.h"
+#include "Hell/AssetCompiler/AssimpImporter.h"
 
 #include "Hell/File.h"
 #include "Hell/Logging.h"
@@ -174,59 +175,7 @@ namespace Hell::AssetLoader {
             return false;
         }
 
-        const aiAnimation& sourceAnimation = *scene->mAnimations[0];
-        const double ticksPerSecond = sourceAnimation.mTicksPerSecond > 0.0 ? sourceAnimation.mTicksPerSecond : 25.0;
-        const double tickToSeconds = 1.0 / ticksPerSecond;
-
-        Animation loadedAnimation;
-        loadedAnimation.m_duration = static_cast<float>(sourceAnimation.mDuration * tickToSeconds);
-        loadedAnimation.m_ticksPerSecond = static_cast<float>(ticksPerSecond);
-        loadedAnimation.m_channels.reserve(sourceAnimation.mNumChannels);
-
-        for (uint32_t channelIndex = 0; channelIndex < sourceAnimation.mNumChannels; channelIndex++) {
-            const aiNodeAnim* sourceChannel = sourceAnimation.mChannels[channelIndex];
-            if (!sourceChannel) {
-                continue;
-            }
-
-            AnimationChannel channel;
-            channel.nodeName = sourceChannel->mNodeName.C_Str();
-            channel.translationKeys.resize(sourceChannel->mNumPositionKeys);
-            channel.rotationKeys.resize(sourceChannel->mNumRotationKeys);
-            channel.scaleKeys.resize(sourceChannel->mNumScalingKeys);
-
-            // Position keys
-            for (uint32_t keyIndex = 0; keyIndex < sourceChannel->mNumPositionKeys; keyIndex++) {
-                const aiVectorKey& sourceKey = sourceChannel->mPositionKeys[keyIndex];
-
-                AnimationVectorKey& key = channel.translationKeys[keyIndex];
-                key.value = glm::vec3(sourceKey.mValue.x, sourceKey.mValue.y, sourceKey.mValue.z);
-                key.time = static_cast<float>(sourceKey.mTime * tickToSeconds);
-            }
-
-            // Rotation keys
-            for (uint32_t keyIndex = 0; keyIndex < sourceChannel->mNumRotationKeys; keyIndex++) {
-                const aiQuatKey& sourceKey = sourceChannel->mRotationKeys[keyIndex];
-
-                AnimationQuaternionKey& key = channel.rotationKeys[keyIndex];
-                key.value = glm::quat(sourceKey.mValue.w, sourceKey.mValue.x, sourceKey.mValue.y, sourceKey.mValue.z);
-                key.time = static_cast<float>(sourceKey.mTime * tickToSeconds);
-            }
-
-            // Scale keys
-            for (uint32_t keyIndex = 0; keyIndex < sourceChannel->mNumScalingKeys; keyIndex++) {
-                const aiVectorKey& sourceKey = sourceChannel->mScalingKeys[keyIndex];
-
-                AnimationVectorKey& key = channel.scaleKeys[keyIndex];
-                key.value = glm::vec3(sourceKey.mValue.x, sourceKey.mValue.y, sourceKey.mValue.z);
-                key.time = static_cast<float>(sourceKey.mTime * tickToSeconds);
-            }
-
-            if (!channel.translationKeys.empty() || !channel.rotationKeys.empty() || !channel.scaleKeys.empty()) {
-                loadedAnimation.m_channels.push_back(std::move(channel));
-            }
-        }
-
+        Animation loadedAnimation = AssetCompiler::ReadAssimpAnimation(*scene->mAnimations[0]);
         if (loadedAnimation.m_channels.empty()) {
             Logging::Warning() << "AssetLoader::LoadAnimation(..) found no animation channels in '" << fileInfo.path << "'\n";
             return false;

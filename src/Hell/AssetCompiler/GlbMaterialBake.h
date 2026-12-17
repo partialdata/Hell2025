@@ -18,5 +18,5 @@ namespace Hell::AssetCompiler {
     };
 
     // Convert GLB material bindings to the runtime's ALB, NRM and RMA inputs.
-    bool BakeGlbMaterials(const GlbModel& model, std::vector<BakedGlbMaterial>& materials);
+    bool BakeGlbMaterials(const GlbMaterialData& model, std::vector<BakedGlbMaterial>& materials);
 }

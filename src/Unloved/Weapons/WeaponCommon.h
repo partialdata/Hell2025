@@ -79,6 +79,7 @@ struct WeaponInfo {
     Bible::SkinnedModelPreset viewSkinnedModelPreset = Bible::SkinnedModelPreset::UNDEFINED;
     Bible::SkinnedModelPreset characterSkinnedModelPreset = Bible::SkinnedModelPreset::UNDEFINED;
     const char* handAttachedWeaponNode = nullptr;
+    bool animateHandAttachedWeapon = false;
     std::string muzzleFlashBoneName = UNDEFINED_STRING;
     std::string casingEjectionBoneName = UNDEFINED_STRING;
     std::string pistolSlideBoneName = UNDEFINED_STRING;

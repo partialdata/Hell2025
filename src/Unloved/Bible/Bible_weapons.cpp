@@ -289,6 +289,7 @@ namespace Unloved::Bible {
         WeaponInfo& remington870 = CreateWeaponInfo("Remington870");
         remington870.viewSkinnedModelPreset = SkinnedModelPreset::VIEW_WEAPON_REMINGTON_870;
         remington870.handAttachedWeaponNode = "weapon";
+        remington870.animateHandAttachedWeapon = true;
         remington870.weapon = Weapon::REMINGTON_870;
         remington870.viewWeaponAnimationProfile = AnimationProfile::VIEW_WEAPON_REMINGTON870;
         remington870.animationSpeeds.melee = 1.25f;

@@ -40,7 +40,7 @@ struct AnimatedHumanoid {
     void SetMovementBlend(float movementBlend);
     void SetJumpBlend(float jumpBlend);
     void SetWeapon(Bible::Weapon weapon);
-    void UpdateWeaponAttachment();
+    void UpdateWeaponAttachment(SkinnedGameObject* viewWeapon = nullptr);
     void SetWeaponAnimation(Bible::AnimationSlot animationSlot);
     void SetDebugDraw(bool debugDraw);
     void SetDebugDrawEjectionPort(bool debugDrawEjectionPort);

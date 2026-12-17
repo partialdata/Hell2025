@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <vector>
 
 namespace Unloved {
@@ -281,6 +282,7 @@ bool AnimatedHumanoid::SetHandAttachedWeapon(const WeaponInfo& weaponInfo) {
 
     m_handAttachedWeapon = Bible::Weapon::UNDEFINED;
     if (!Bible::ConfigureSkinnedModel(*weapon, weaponInfo.viewSkinnedModelPreset)) return false;
+    weapon->SetAnimationModeToBindPose();
     weapon->SetBlendingModeByMeshName("ArmsMale", BlendingMode::DO_NOT_RENDER);
     if (weaponInfo.weapon == Bible::Weapon::P90) {
         weapon->SetBlendingModeByMeshName("P90_Magazine", BlendingMode::DEFAULT);
@@ -343,7 +345,7 @@ bool AnimatedHumanoid::SetHandAttachedWeapon(const WeaponInfo& weaponInfo) {
     return true;
 }
 
-void AnimatedHumanoid::UpdateWeaponAttachment() {
+void AnimatedHumanoid::UpdateWeaponAttachment(SkinnedGameObject* viewWeapon) {
     if (m_equippedWeapon == Bible::Weapon::UNDEFINED || m_equippedWeapon != m_handAttachedWeapon || !m_weaponRenderingEnabled) return;
 
     SkinnedGameObject* body = GetBodySkinnedGameObject();
@@ -352,7 +354,33 @@ void AnimatedHumanoid::UpdateWeaponAttachment() {
 
     glm::mat4 worldFromWrist = body->GetModelMatrix();
     worldFromWrist[3] = body->GetNodeWorldMatrix(RIGHT_HAND_NODE)[3];
-    weapon->SetModelMatrixOverride(worldFromWrist * m_weaponModelAtWrist);
+    const glm::mat4 worldFromBindPose = worldFromWrist * m_weaponModelAtWrist;
+    weapon->SetAnimationModeToBindPose();
+    weapon->SetModelMatrixOverride(worldFromBindPose);
+
+    const WeaponInfo* info = Bible::GetWeaponInfo(m_handAttachedWeapon);
+    const SkinnedModel* model = weapon->GetSkinnedModel();
+    if (!info || !info->animateHandAttachedWeapon || !viewWeapon || !model || viewWeapon->GetSkinnedModel() != model) return;
+
+    const uint64_t viewAnimatorId = viewWeapon->GetAnimatorInstanceId();
+    AnimatorInstance* viewAnimator = Animator::GetAnimatorInstanceByObjectId(viewAnimatorId);
+    if (!viewAnimator) return;
+
+    const int32_t bindIndex = weapon->GetNodeIndex(info->handAttachedWeaponNode);
+    const int32_t poseIndex = viewAnimator->GetSkeleton().GetNodeIndex(info->handAttachedWeaponNode);
+    const auto& bindPose = model->GetGlobalBindPoseMatrices();
+    const auto& animatedPose = viewAnimator->GetGlobalPose();
+    if (bindIndex < 0 || static_cast<size_t>(bindIndex) >= bindPose.size() ||
+        poseIndex < 0 || static_cast<size_t>(poseIndex) >= animatedPose.size()) return;
+
+    const glm::mat4& animatedReceiver = animatedPose[poseIndex];
+    const float determinant = glm::determinant(glm::mat3(animatedReceiver));
+    if (!std::isfinite(determinant) || determinant == 0.0f) return;
+
+    // Pin the receiver to the world grip and keep the movement of parts relative to it.
+    weapon->SetAnimatorInstanceId(viewAnimatorId);
+    weapon->SetAnimationModeToAnimated();
+    weapon->SetModelMatrixOverride(worldFromBindPose * bindPose[bindIndex] * glm::inverse(animatedReceiver));
 }
 
 SkinnedGameObject* AnimatedHumanoid::GetHandAttachedWeapon() {

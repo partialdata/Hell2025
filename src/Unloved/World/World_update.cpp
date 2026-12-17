@@ -131,7 +131,7 @@ namespace Unloved::World {
             if (!player) continue;
 
             player->Update(deltaTime);
-            player->GetAnimatedHumanoid().UpdateWeaponAttachment(player->GetViewWeaponSkinnedGameObject());
+            player->UpdateWorldWeaponPose();
         }
     }
 }

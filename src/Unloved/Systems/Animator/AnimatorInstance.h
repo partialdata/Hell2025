@@ -27,12 +27,14 @@ namespace Unloved {
         void SetNodeRotationOffset(const std::string& nodeName, const glm::quat& rotation);
         void RestartAnimation();
         void Update(float deltaTime);
+        void ApplyTwoBoneReach(const std::string& wristNodeName, const glm::vec3& target);
 
         uint32_t CreateAnimationLayer();
         uint32_t AddBlendAnimation(uint32_t layerIndex, const std::string& animationName, float speed);
 
         const Skeleton& GetSkeleton() const;
         uint32_t GetAnimationFrameNumber(uint32_t layerIndex) const;
+        float GetAnimationPhase(uint32_t layerIndex) const;
         bool IsAnimationComplete(uint32_t layerIndex) const;
         bool PoseChangedThisFrame() const;
         const std::vector<Hell::QuatTransform>& GetLocalPose() const;

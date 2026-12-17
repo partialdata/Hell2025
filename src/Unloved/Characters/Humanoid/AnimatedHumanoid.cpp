@@ -18,6 +18,8 @@
 namespace Unloved {
 namespace {
     constexpr const char* RIGHT_HAND_NODE = "hand_R";
+    constexpr const char* LEFT_HAND_NODE = "hand_L";
+    constexpr const char* SHOTGUN_PUMP_NODE = "Pumpslide";
     constexpr std::array<Bible::AnimationSlot, 5> REQUIRED_LOCOMOTION_ANIMATION_SLOTS = {
         Bible::AnimationSlot::IDLE,
         Bible::AnimationSlot::WALK,
@@ -117,6 +119,7 @@ void AnimatedHumanoid::CleanUp() {
     m_weaponSkinnedGameObjectId = 0;
     m_handAttachedWeaponId = 0;
     m_handAttachedWeapon = Bible::Weapon::UNDEFINED;
+    m_supportWristAtPump.reset();
     m_ignoredViewportIndex = -1;
     m_weaponRenderingEnabled = true;
     m_animatorInstanceId = 0;
@@ -281,6 +284,7 @@ bool AnimatedHumanoid::SetHandAttachedWeapon(const WeaponInfo& weaponInfo) {
     }
 
     m_handAttachedWeapon = Bible::Weapon::UNDEFINED;
+    m_supportWristAtPump.reset();
     if (!Bible::ConfigureSkinnedModel(*weapon, weaponInfo.viewSkinnedModelPreset)) return false;
     weapon->SetAnimationModeToBindPose();
     weapon->SetBlendingModeByMeshName("ArmsMale", BlendingMode::DO_NOT_RENDER);
@@ -326,6 +330,13 @@ bool AnimatedHumanoid::SetHandAttachedWeapon(const WeaponInfo& weaponInfo) {
     referencePose.PlayAnimation(layer, idleClip, 1.0f);
     referencePose.Update(0.0f);
     const auto& pose = referencePose.GetGlobalPose();
+    if (weaponInfo.weapon == Bible::Weapon::REMINGTON_870) {
+        const int32_t supportIndex = skeleton.GetNodeIndex(LEFT_HAND_NODE);
+        const int32_t pumpIndex = skeleton.GetNodeIndex(SHOTGUN_PUMP_NODE);
+        if (supportIndex >= 0 && pumpIndex >= 0) {
+            m_supportWristAtPump = glm::inverse(pose[pumpIndex]) * pose[supportIndex][3];
+        }
+    }
     const glm::mat4 idleFromModel = pose[weaponIndex] *
                                     glm::inverse(weapon->GetNodeModelSpaceMatrix(weaponInfo.handAttachedWeaponNode));
     const glm::vec4 wristInModel = glm::inverse(idleFromModel) * pose[handIndex][3];
@@ -345,7 +356,7 @@ bool AnimatedHumanoid::SetHandAttachedWeapon(const WeaponInfo& weaponInfo) {
     return true;
 }
 
-void AnimatedHumanoid::UpdateWeaponAttachment(SkinnedGameObject* viewWeapon) {
+void AnimatedHumanoid::UpdateWeaponAttachment(SkinnedGameObject* viewWeapon, float pumpPoseWeight) {
     if (m_equippedWeapon == Bible::Weapon::UNDEFINED || m_equippedWeapon != m_handAttachedWeapon || !m_weaponRenderingEnabled) return;
 
     SkinnedGameObject* body = GetBodySkinnedGameObject();
@@ -354,9 +365,8 @@ void AnimatedHumanoid::UpdateWeaponAttachment(SkinnedGameObject* viewWeapon) {
 
     glm::mat4 worldFromWrist = body->GetModelMatrix();
     worldFromWrist[3] = body->GetNodeWorldMatrix(RIGHT_HAND_NODE)[3];
-    const glm::mat4 worldFromBindPose = worldFromWrist * m_weaponModelAtWrist;
     weapon->SetAnimationModeToBindPose();
-    weapon->SetModelMatrixOverride(worldFromBindPose);
+    weapon->SetModelMatrixOverride(worldFromWrist * m_weaponModelAtWrist);
 
     const WeaponInfo* info = Bible::GetWeaponInfo(m_handAttachedWeapon);
     const SkinnedModel* model = weapon->GetSkinnedModel();
@@ -377,10 +387,28 @@ void AnimatedHumanoid::UpdateWeaponAttachment(SkinnedGameObject* viewWeapon) {
     const float determinant = glm::determinant(glm::mat3(animatedReceiver));
     if (!std::isfinite(determinant) || determinant == 0.0f) return;
 
+    const bool usePumpPose = pumpPoseWeight > 0.0f && m_supportWristAtPump &&
+        m_bodySkinnedModelPreset == Bible::SkinnedModelPreset::RAT_KING;
+    AnimatorInstance* bodyAnimator = usePumpPose ? GetAnimatorInstance() : nullptr;
+    if (bodyAnimator) {
+        // Bring the long shotgun back toward the torso for the pump action.
+        constexpr glm::vec3 PUMP_BRACE_OFFSET(0.04f, -0.10f, -0.31f);
+        const glm::vec3 wrist = body->GetNodeModelSpaceMatrix(RIGHT_HAND_NODE)[3];
+        bodyAnimator->ApplyTwoBoneReach(RIGHT_HAND_NODE, wrist + PUMP_BRACE_OFFSET * pumpPoseWeight);
+        worldFromWrist[3] = body->GetNodeWorldMatrix(RIGHT_HAND_NODE)[3];
+    }
+
     // Pin the receiver to the world grip and keep the movement of parts relative to it.
     weapon->SetAnimatorInstanceId(viewAnimatorId);
     weapon->SetAnimationModeToAnimated();
-    weapon->SetModelMatrixOverride(worldFromBindPose * bindPose[bindIndex] * glm::inverse(animatedReceiver));
+    weapon->SetModelMatrixOverride(worldFromWrist * m_weaponModelAtWrist * bindPose[bindIndex] * glm::inverse(animatedReceiver));
+
+    if (bodyAnimator) {
+        const glm::mat4 bodyFromPump = glm::inverse(body->GetModelMatrix()) * weapon->GetNodeWorldMatrix(SHOTGUN_PUMP_NODE);
+        const glm::vec3 pumpGrip = bodyFromPump * m_supportWristAtPump.value();
+        const glm::vec3 wrist = body->GetNodeModelSpaceMatrix(LEFT_HAND_NODE)[3];
+        bodyAnimator->ApplyTwoBoneReach(LEFT_HAND_NODE, glm::mix(wrist, pumpGrip, pumpPoseWeight));
+    }
 }
 
 SkinnedGameObject* AnimatedHumanoid::GetHandAttachedWeapon() {
@@ -453,6 +481,7 @@ void AnimatedHumanoid::UpdateWeaponVisibility() {
         }
         else {
             weapon->DisableRendering();
+            weapon->SetAnimationModeToBindPose();
         }
     }
 }

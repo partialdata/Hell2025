@@ -536,6 +536,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Systems\Animator\Animator.cpp" />
     <ClCompile Include="src\Unloved\Systems\Animator\AnimationPlayback.cpp" />
     <ClCompile Include="src\Unloved\Systems\Animator\AnimatorInstance.cpp" />
+    <ClCompile Include="src\Unloved\Systems\Animator\AnimatorInstance_ik.cpp" />
     <ClCompile Include="src\Unloved\Systems\Animator\AnimationLayer.cpp" />
     <ClCompile Include="src\Unloved\Systems\Animator\SkeletonCache.cpp" />
     <ClCompile Include="src\Unloved\Systems\Animator\Skeleton.cpp" />

@@ -33,6 +33,7 @@ namespace Unloved {
         bool HasRotation(uint32_t nodeIndex) const;
         bool HasScale(uint32_t nodeIndex) const;
         uint32_t GetAnimationFrameNumber() const;
+        float GetNormalizedTime() const { return m_normalizedTime; }
         bool IsAnimationComplete() const;
         bool AnimationAdvancedThisFrame() const;
         const std::vector<Hell::QuatTransform>& GetLocalPose() const;

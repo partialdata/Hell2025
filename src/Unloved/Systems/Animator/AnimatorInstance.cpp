@@ -539,6 +539,10 @@ namespace Unloved {
         return m_animationLayers[layerIndex].GetAnimationFrameNumber();
     }
 
+    float AnimatorInstance::GetAnimationPhase(uint32_t layerIndex) const {
+        return layerIndex < m_animationLayers.size() ? m_animationLayers[layerIndex].GetNormalizedTime() : 0.0f;
+    }
+
     bool AnimatorInstance::IsAnimationComplete(uint32_t layerIndex) const {
         if (layerIndex >= m_animationLayers.size()) {
             Logging::Error() << "AnimatorInstance::IsAnimationComplete(..) received invalid animation layer index " << layerIndex << "\n";

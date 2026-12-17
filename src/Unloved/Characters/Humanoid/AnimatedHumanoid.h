@@ -4,8 +4,10 @@
 
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 struct Ragdoll;
@@ -40,7 +42,7 @@ struct AnimatedHumanoid {
     void SetMovementBlend(float movementBlend);
     void SetJumpBlend(float jumpBlend);
     void SetWeapon(Bible::Weapon weapon);
-    void UpdateWeaponAttachment(SkinnedGameObject* viewWeapon = nullptr);
+    void UpdateWeaponAttachment(SkinnedGameObject* viewWeapon = nullptr, float pumpPoseWeight = 0.0f);
     void SetWeaponAnimation(Bible::AnimationSlot animationSlot);
     void SetDebugDraw(bool debugDraw);
     void SetDebugDrawEjectionPort(bool debugDrawEjectionPort);
@@ -98,6 +100,7 @@ private:
     uint64_t m_handAttachedWeaponId = 0;
     Bible::Weapon m_handAttachedWeapon = Bible::Weapon::UNDEFINED;
     glm::mat4 m_weaponModelAtWrist{1.0f};
+    std::optional<glm::vec4> m_supportWristAtPump;
     int32_t m_ignoredViewportIndex = -1;
     bool m_weaponRenderingEnabled = true;
     uint64_t m_animatorInstanceId = 0;

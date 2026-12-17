@@ -79,6 +79,7 @@ public:
     void UpdateWeaponLogic(float deltaTime);
     void UpdateWeaponSlide();
     void UpdateWeaponAttachments();
+    void UpdateWorldWeaponPose();
     void UpdateViewWeaponVisibility();
     void UpdateHeadBob(float deltaTime);
     void UpdateBreatheBob(float deltaTime);

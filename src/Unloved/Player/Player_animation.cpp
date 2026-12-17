@@ -6,6 +6,18 @@
 
 namespace Unloved {
 
+    void Player::UpdateWorldWeaponPose() {
+        float pumpPoseWeight = 0.0f;
+        if (GetCurrentWeaponAction() == WeaponAction::DRAWING_WITH_SHOTGUN_PUMP) {
+            if (const auto* animator = GetViewWeaponAnimatorInstance()) {
+                const float phase = animator->GetAnimationPhase(m_viewWeaponAnimationLayerIndex);
+                // Establish the grip before the pump moves and release once it rests.
+                pumpPoseWeight = glm::smoothstep(0.04f, 0.28f, phase) * (1.0f - glm::smoothstep(0.72f, 0.98f, phase));
+            }
+        }
+        m_animatedHumanoid.UpdateWeaponAttachment(GetViewWeaponSkinnedGameObject(), pumpPoseWeight);
+    }
+
     void Player::PlayViewWeaponAnimation(Bible::AnimationSlot animationSlot, float speed) {
         WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
         SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject();

@@ -53,6 +53,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
    - [x] Submit inventory blur and examine meshes with each view. OpenGL draws the preview using that view's rectangle and projection.
    - [x] Submit editor shading mode with the frame. Skybox and fog use its presence to distinguish editor frames, and RE-style deferred lighting uses it to select PBR or debug shading.
    - [x] Submit terrain editing state and the optional brush preview with the frame. Terrain materials, grass, and the preview pass use those inputs.
+   - [x] Submit pickup highlight meshes for each view. OpenGL draws the submitted target without looking up a player or pickup.
    - [ ] Review the remaining OpenGL reads from World, Session, and the editor. Move inputs one pass at a time and preserve their frame timing.
 2. **Separate engine and game startup.** Pass window and graphics settings into Hell. Keep campaign and session startup in Unloved.
 3. **Pass game-specific policy into engine services.** Start by passing physics settings into Hell from Unloved.
@@ -85,6 +86,7 @@ Use these regression checks when moving work between systems:
 ## Deferred fixes
 
 - Add dedicated third-person action animations for weapons that use the shared wrist attachment. Verify that aim, firing, and reload poses match the equipped weapon's world mesh and shadow.
+- Revisit editor tool boundaries after the current renderer work. Keep the shared editor shell, gizmo, and viewport controls. Start by routing terrain material edits through a renderer upload interface so the terrain editor owns the edit and the backend owns the upload. Review the House and Map workspaces for similar direct dependencies before splitting more code.
 
 ## OpenGL render benchmark
 

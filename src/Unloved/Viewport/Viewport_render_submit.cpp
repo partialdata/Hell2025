@@ -3,10 +3,12 @@
 #include "Unloved/EditorSession/Core/EditorViewports.h"
 #include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/EditorSession/HeightMap/EditorHeightMap.h"
+#include "Unloved/Objects/Props/PickUp.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/RenderView.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Mirrors/MirrorManager.h"
+#include "Unloved/World/World.h"
 
 #include <utility>
 
@@ -37,6 +39,12 @@ void SubmitRenderViews() {
             view.blurInventoryBackground = !editorActive && player->InventoryIsOpen();
             if (player->GetInventoryState() == InventoryState::EXAMINE_ITEM) {
                 view.inventoryExamineItems = player->GetInventoryExamineRenderItems();
+            }
+            if (player->InteractFound()) {
+                auto* pickup = World::GetPickUpByObjectId(player->GetInteractObjectId());
+                if (pickup && !pickup->IsDespawned()) {
+                    view.pickupHighlightItems = pickup->GetRenderItems();
+                }
             }
         }
 

@@ -1,14 +1,8 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
-#include "Hell/Render/API/OpenGL/GL_back_end.h"
-#include "Unloved/Session/Session.h"
 #include "Unloved/Render/RenderDataManager.h"
-#include "Unloved/Viewport/ViewportManager.h"
-#include "Unloved/ObjectId.h"
-#include "Unloved/Config/Config.h"
-#include "Unloved/World/World.h"
+#include "Unloved/Render/RenderView.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 #include "Hell/Time.h"
-#include "Unloved/Objects/Props/PickUp.h"
 
 namespace OpenGL::Renderer {
     using namespace Unloved;
@@ -18,9 +12,11 @@ namespace OpenGL::Renderer {
         ProfilerOpenGLZoneFunction();
 
         const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
+        const RendererData& rendererData = Unloved::RenderDataManager::GetRendererData();
 
         OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("Winston");
         OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
+        if (!shader || !gBuffer) return;
 
         static float time = 0.0f;
         time += Hell::Time::DeltaTime();
@@ -29,8 +25,8 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformVec3("color", { 0, 0.9f, 1 });
         OpenGL::SetUniformFloat("alpha", 0.01f);
         OpenGL::SetUniformVec2("screensize", gBuffer->GetWidth(), gBuffer->GetHeight());
-        OpenGL::SetUniformFloat("near", Config::GetNearPlane());
-        OpenGL::SetUniformFloat("far", Config::GetFarPlane());
+        OpenGL::SetUniformFloat("near", rendererData.nearPlane);
+        OpenGL::SetUniformFloat("far", rendererData.farPlane);
         OpenGL::SetUniformFloat("u_time", time);
 
         gBuffer->Bind();
@@ -50,12 +46,14 @@ namespace OpenGL::Renderer {
 
         glBindTextureUnit(0, gBuffer->GetDepthAttachmentHandle());
         glBindVertexArray(OpenGL::ResourceManager::GetMeshBuffer("AssetGeometry").GetVAO());
+        auto& meshBuffer = Hell::ResourceManager::GetMeshBuffer("AssetGeometry");
 
-        for (int i = 0; i < 4; i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            if (!viewport->IsVisible()) continue;
+        for (uint32_t i = 0; i < MAX_VIEWPORT_COUNT; i++) {
+            const auto* view = RenderDataManager::GetSubmittedView(i);
+            if (!view || view->pickupHighlightItems.empty()) continue;
 
-            OpenGL::Renderer::SetViewport(gBuffer, viewport);
+            const BlitRect rect = BlitRectFromFrameBufferViewport(gBuffer, view->position, view->size);
+            glViewport(rect.x0, rect.y0, rect.x1 - rect.x0, rect.y1 - rect.y0);
 
             glm::mat4 projectionViewMatrix = viewportData[i].jitteredProjectionViewReverseZ;
             glm::mat4 viewMatrix = viewportData[i].view;
@@ -64,30 +62,11 @@ namespace OpenGL::Renderer {
             OpenGL::SetUniformMat4("view", viewMatrix);
             OpenGL::SetUniformBool("useUniformColor", false);
 
-            Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
-            if (!player) continue;
-
-            if (player->InteractFound()) {
-
-                uint64_t interactObjectId = player->GetInteractObjectId();
-                ObjectType interactObjectType = Unloved::GetObjectIdType(interactObjectId);
-
-                if (interactObjectType == ObjectType::PICK_UP) {
-                    PickUp* pickUp = Unloved::World::GetPickUpByObjectId(interactObjectId);
-                    if (pickUp) {
-                        const std::vector<RenderItem>& renderItems = pickUp->GetRenderItems();
-
-                        for (const RenderItem& renderItem : renderItems) {
-
-                            OpenGL::SetUniformMat4("model", renderItem.modelMatrix);
-
-                            Mesh* mesh = Hell::ResourceManager::GetMeshBuffer("AssetGeometry").GetMeshById(renderItem.meshId);
-                            if (!mesh) continue;
-
-                            glDrawElementsBaseVertex(GL_TRIANGLES, mesh->indexCount, GL_UNSIGNED_INT, (void*)(sizeof(unsigned int) * mesh->baseIndex), mesh->baseVertex);
-                        }
-                    }
-                }
+            for (const RenderItem& renderItem : view->pickupHighlightItems) {
+                Mesh* mesh = meshBuffer.GetMeshById(renderItem.meshId);
+                if (!mesh) continue;
+                OpenGL::SetUniformMat4("model", renderItem.modelMatrix);
+                glDrawElementsBaseVertex(GL_TRIANGLES, mesh->indexCount, GL_UNSIGNED_INT, (void*)(sizeof(unsigned int) * mesh->baseIndex), mesh->baseVertex);
             }
         }
 

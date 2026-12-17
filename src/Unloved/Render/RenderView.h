@@ -24,6 +24,7 @@ struct RenderView {
     bool isInShop = false;
     bool blurInventoryBackground = false;
     std::vector<RenderItem> inventoryExamineItems;
+    std::vector<RenderItem> pickupHighlightItems;
     glm::vec4 colorTint{1.0f};
     float colorContrast = 1.0f;
     glm::vec4 vignetteColor{0.0f};

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Unloved/Render/RendererEnums.h"
+
 #include <cstdint>
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>
@@ -13,11 +15,7 @@ namespace Unloved::EditorSession {
         BONE_MASK
     };
 
-    enum class EditorRenderMode : uint8_t {
-        PBR,
-        SOLID_COLOR,
-        NORMALS
-    };
+    using ::EditorRenderMode;
 
     enum class EditorSelectionMode : uint8_t {
         OBJECT,

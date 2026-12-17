@@ -106,6 +106,7 @@ namespace Unloved::RenderDataManager {
     std::vector<uint32_t> g_glassSpotLightIndices;
     std::vector<ViewportData> g_viewportData;
     std::array<RenderView, MAX_VIEWPORT_COUNT> g_submittedViews;
+    static std::optional<EditorRenderMode> g_editorRenderMode;
     uint32_t g_submittedViewMask = 0;
 
     std::vector<DecalPaintingInfo> g_decalPaintingInfo;
@@ -197,6 +198,7 @@ namespace Unloved::RenderDataManager {
     void BeginFrame() {
         BeginFramePointLights();
         g_submittedViewMask = 0;
+        g_editorRenderMode.reset();
         g_sceneRenderItems.clear();
         g_skinnedBoundsByObject.clear();
         g_submittedSpotLights.clear();
@@ -293,6 +295,14 @@ namespace Unloved::RenderDataManager {
     const RenderView* GetSubmittedView(uint32_t viewportIndex) {
         if (viewportIndex >= g_submittedViews.size() || !IsViewSubmitted(viewportIndex)) return nullptr;
         return &g_submittedViews[viewportIndex];
+    }
+
+    void SubmitEditorRenderMode(EditorRenderMode mode) {
+        g_editorRenderMode = mode;
+    }
+
+    std::optional<EditorRenderMode> GetEditorRenderMode() {
+        return g_editorRenderMode;
     }
 
     void Update(float sessionTime) {

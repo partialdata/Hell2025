@@ -1,6 +1,5 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
-#include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
@@ -8,7 +7,7 @@
 namespace OpenGL::Renderer {
 
     void SkyBoxPass() {
-        if (Unloved::EditorSession::IsActive()) return;
+        if (Unloved::RenderDataManager::GetEditorRenderMode()) return;
 
         ProfilerOpenGLZoneFunction();
 

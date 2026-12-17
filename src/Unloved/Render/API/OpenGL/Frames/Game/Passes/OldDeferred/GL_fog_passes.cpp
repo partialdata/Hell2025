@@ -3,7 +3,6 @@
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
 #include "Hell/Render/API/OpenGL/GL_util.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
-#include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Viewport/ViewportManager.h"
@@ -40,7 +39,7 @@ namespace OpenGL::Renderer {
         OpenGL::Util::ScopedDebugGroup debugGroup("Volumetric fog");
         ProfilerOpenGLZoneFunction();
 
-        if (Unloved::EditorSession::IsActive()) return;
+        if (Unloved::RenderDataManager::GetEditorRenderMode()) return;
 
         const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
 

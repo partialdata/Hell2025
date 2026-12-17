@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 enum class BlendingMode {
     ALPHA_DISCARD,
     BLENDED,
@@ -29,6 +31,12 @@ enum struct RendererMode {
     OLD_DEFERRED,
     RE_STYLE,
     RENDERER_MODE_COUNT
+};
+
+enum class EditorRenderMode : std::uint8_t {
+    PBR = 0,
+    SOLID_COLOR = 1,
+    NORMALS = 2
 };
 
 enum class ViewportLayout {

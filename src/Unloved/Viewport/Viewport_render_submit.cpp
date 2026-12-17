@@ -13,6 +13,9 @@ namespace Unloved::ViewportManager {
 
 void SubmitRenderViews() {
     const bool editorActive = EditorSession::IsActive();
+    if (editorActive) {
+        RenderDataManager::SubmitEditorRenderMode(EditorSession::GetRenderMode());
+    }
     for (Viewport& viewport : GetViewports()) {
         if (!viewport.IsVisible()) continue;
 

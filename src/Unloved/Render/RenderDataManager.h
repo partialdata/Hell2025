@@ -66,6 +66,7 @@ namespace Unloved::RenderDataManager {
 
     // Submissions
     void SubmitView(uint32_t viewportIndex, RenderView view);
+    void SubmitEditorRenderMode(EditorRenderMode mode);
     void SubmitMoonlightDirection(const glm::vec3& direction);
     void SubmitOceanSurfaceHeight(float height);
     void SubmitOceanReadbackPosition(uint32_t viewportIndex, const glm::vec3& position);
@@ -97,6 +98,7 @@ namespace Unloved::RenderDataManager {
 
     const RendererData& GetRendererData();
     const RenderView* GetSubmittedView(uint32_t viewportIndex);
+    std::optional<EditorRenderMode> GetEditorRenderMode();
     std::optional<float> GetOceanSurfaceHeight();
     const std::array<glm::vec3, MAX_VIEWPORT_COUNT>& GetOceanReadbackPositions();
     const std::vector<glm::mat4>& GetSkinningTransforms();

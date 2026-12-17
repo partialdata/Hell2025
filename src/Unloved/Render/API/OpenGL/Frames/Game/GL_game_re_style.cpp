@@ -8,7 +8,6 @@
 #include "Hell/Time/Timer.hpp"
 
 #include "Unloved/Config/Config.h"
-#include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Render/RendererConstants.h"
 #include "Unloved/Render/RendererTypes.h"
 #include "Unloved/Systems/Particles/ParticleManager.h"
@@ -337,13 +336,14 @@ namespace OpenGL::Renderer {
         OpenGLFrameBuffer& gBuffer = OpenGL::ResourceManager::GetFrameBuffer("GBuffer");
         OpenGLFrameBuffer& indirectDiffuseFbo = OpenGL::ResourceManager::GetFrameBuffer("IndirectDiffuse");
 
-        const bool useEditorRenderMode = Unloved::EditorSession::IsActive() && Unloved::EditorSession::GetRenderMode() != Unloved::EditorSession::EditorRenderMode::PBR;
+        const auto editorRenderMode = Unloved::RenderDataManager::GetEditorRenderMode();
+        const bool useEditorRenderMode = editorRenderMode && *editorRenderMode != EditorRenderMode::PBR;
 
         OpenGL::BindShader("LightingDeferred");
 
         if (useEditorRenderMode) {
             OpenGL::BindShader("LightingDeferredEditorRenderMode");
-            OpenGL::SetUniformInt("u_editorRenderMode", static_cast<uint32_t>(Unloved::EditorSession::GetRenderMode()));
+            OpenGL::SetUniformInt("u_editorRenderMode", static_cast<int>(*editorRenderMode));
         }
 
         OpenGL::BindSSBO(SSBO_IDX_SAMPLERS, "Samplers");
@@ -476,7 +476,7 @@ namespace OpenGL::Renderer {
 	}
 
     void SkyboxPassRE() {
-        if (Unloved::EditorSession::IsActive()) return;
+        if (Unloved::RenderDataManager::GetEditorRenderMode()) return;
 
         ProfilerOpenGLZoneFunction();
 

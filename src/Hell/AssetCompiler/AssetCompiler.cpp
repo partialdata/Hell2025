@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <unordered_set>
 #include <utility>
@@ -98,12 +100,76 @@ namespace Hell::AssetCompiler {
             return result;
         }
 
+        bool PublishCompiledTexture(const std::string& sourcePath, std::filesystem::file_time_type sourceTime,
+                                    const std::filesystem::path& temporaryPath, const std::filesystem::path& outputPath) {
+            if (!ImageTools::CreateAndExportDDS(sourcePath, temporaryPath.string(), true) ||
+                ImageTools::LoadDDS(temporaryPath.string()).mips.empty()) {
+                return false;
+            }
+
+            std::error_code error;
+            if (std::filesystem::last_write_time(sourcePath, error) != sourceTime || error) {
+                Logging::Warning() << "Texture source changed or became unreadable during compression: '" << sourcePath << "'\n";
+                return false;
+            }
+
+            std::filesystem::last_write_time(temporaryPath, sourceTime, error);
+            if (!error) {
+                std::filesystem::rename(temporaryPath, outputPath, error);
+            }
+            if (error) {
+                Logging::Error() << "Failed to publish texture '" << outputPath.string() << "': " << error.message() << "\n";
+                return false;
+            }
+
+            return true;
+        }
+
         void CompileTextures() {
-            for (FileInfo& fileInfo : File::IterateDirectory("res/textures/compress_me", { "png", "jpg", "tga" })) {
-                const std::string outputPath = "res/textures/compressed/" + fileInfo.name + ".dds";
-                if (!File::Exists(outputPath)) {
-                    ImageTools::CreateAndExportDDS(fileInfo.path, outputPath, true);
-                    Logging::Debug() << "Exported " << outputPath << "\n";
+            const std::filesystem::path outputDirectory = "res/textures/compressed";
+            for (const FileInfo& fileInfo : File::IterateDirectory("res/textures/compress_me", { "png", "jpg", "tga" })) {
+                const auto outputPath = outputDirectory / (fileInfo.name + ".dds");
+                std::error_code error;
+                const auto sourceTime = std::filesystem::last_write_time(fileInfo.path, error);
+                if (error) {
+                    Logging::Error() << "Failed to check texture source '" << fileInfo.path << "': " << error.message() << "\n";
+                    continue;
+                }
+
+                const auto outputTime = std::filesystem::last_write_time(outputPath, error);
+                if (error && error != std::errc::no_such_file_or_directory) {
+                    Logging::Error() << "Failed to check compiled texture '" << outputPath.string() << "': " << error.message() << "\n";
+                    continue;
+                }
+                if (!error && outputTime >= sourceTime) continue;
+
+                std::filesystem::create_directories(outputDirectory, error);
+                if (error) {
+                    Logging::Error() << "Failed to create texture output directory: " << error.message() << "\n";
+                    continue;
+                }
+
+                // Keep the DDS on the destination filesystem and outside the loader's directory scan.
+                const auto nonce = std::chrono::steady_clock::now().time_since_epoch().count();
+                const auto temporaryDirectory = outputDirectory / (".texture-compile-" + std::to_string(nonce));
+                if (!std::filesystem::create_directory(temporaryDirectory, error)) {
+                    Logging::Error() << "Failed to create texture work directory '" << temporaryDirectory.string()
+                                     << "': " << (error ? error.message() : "directory already exists") << "\n";
+                    continue;
+                }
+
+                const auto temporaryPath = temporaryDirectory / outputPath.filename();
+                if (PublishCompiledTexture(fileInfo.path, sourceTime, temporaryPath, outputPath)) {
+                    Logging::Debug() << "Exported " << outputPath.string() << "\n";
+                }
+
+                std::filesystem::remove(temporaryPath, error);
+                if (!error) {
+                    std::filesystem::remove(temporaryDirectory, error);
+                }
+                if (error) {
+                    Logging::Warning() << "Failed to clean texture work directory '" << temporaryDirectory.string()
+                                       << "': " << error.message() << "\n";
                 }
             }
         }

@@ -8,7 +8,7 @@
 
 namespace Hell::ImageTools {
     // Offline compression
-    void CreateAndExportDDS(const std::string& inputFilepath, const std::string& outputFilepath, bool createMipMaps);
+    bool CreateAndExportDDS(const std::string& inputFilepath, const std::string& outputFilepath, bool createMipMaps);
 
     // Loading
     ImageData LoadImageData(const std::string& path, ImageDataType type, uint32_t maxCompressedTextureResolution = 0);

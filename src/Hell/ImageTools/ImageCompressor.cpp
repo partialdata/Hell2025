@@ -64,7 +64,7 @@ namespace Hell::ImageTools {
 
     }
 
-    void CreateAndExportDDS(const std::string& inputFilepath, const std::string& outputFilepath, bool generateMipMaps) {
+    bool CreateAndExportDDS(const std::string& inputFilepath, const std::string& outputFilepath, bool generateMipMaps) {
         std::lock_guard<std::mutex> lock(g_cmpMutex);
         EnsureCMPFrameworkInitialized();
 
@@ -85,7 +85,7 @@ namespace Hell::ImageTools {
         CMP_ERROR status = CMP_LoadTexture(inputFilepath.c_str(), &mipSetIn);
         if (status != CMP_OK) {
             std::cout << "Failed to load texture " << inputFilepath << ": " << CMPErrorToString(status) << "\n";
-            return;
+            return false;
         }
         inputLoaded = true;
 
@@ -94,7 +94,11 @@ namespace Hell::ImageTools {
                 static_cast<CMP_INT>(std::log2(std::max(mipSetIn.m_nWidth, mipSetIn.m_nHeight))) + 1;
             const CMP_INT minimumMipSize =
                 CMP_CalcMinMipSize(mipSetIn.m_nHeight, mipSetIn.m_nWidth, mipLevelCount);
-            CMP_GenerateMIPLevels(&mipSetIn, minimumMipSize);
+            if (CMP_GenerateMIPLevels(&mipSetIn, minimumMipSize) != CMP_OK) {
+                std::cout << "Failed to generate mipmaps for " << inputFilepath << "\n";
+                cleanup();
+                return false;
+            }
         }
 
         KernelOptions options = {};
@@ -110,7 +114,7 @@ namespace Hell::ImageTools {
         if (status != CMP_OK) {
             std::cout << "Failed to compress texture " << inputFilepath << ": " << CMPErrorToString(status) << "\n";
             cleanup();
-            return;
+            return false;
         }
 
         status = CMP_SaveTexture(outputFilepath.c_str(), &mipSetOut);
@@ -119,5 +123,6 @@ namespace Hell::ImageTools {
         }
 
         cleanup();
+        return status == CMP_OK;
     }
 }

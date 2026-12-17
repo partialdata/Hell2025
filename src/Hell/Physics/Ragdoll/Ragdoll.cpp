@@ -8,7 +8,6 @@
 #include "Hell/Math/Matrix.h"
 #include "Hell/Physics/PhysicsIds.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
-#include "Unloved/Config/PhysicsConfig.h"
 
 #pragma warning(push, 0)
 #include <physx/foundation/PxMathUtils.h>
@@ -168,7 +167,7 @@ inline void ApplyAngularLimits(PxD6Joint* joint, const std::array<RagdollAxisLim
 bool Ragdoll::Init(const glm::vec3& spawnPosition, const glm::vec3& spawnEulerRotation, const RagdollAsset& asset, uint64_t ragdollId, uint64_t parentObjectId, PhysicsFilterData filterData) {
     CleanUp();
 
-    const Config::Physics::Settings& physicsSettings = Config::Physics::GetSettings();
+    const auto& physicsSettings = Hell::Physics::GetSettings();
 
     m_ragdollId = ragdollId;
     m_ragdollName = asset.name;

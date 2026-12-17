@@ -60,7 +60,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
    - [x] Submit gizmo meshes, transforms, and colors per editor view. The editor uses the same mesh data for hit testing that OpenGL uses for drawing.
    - [x] Retire the unused light-bounds, test decal, and metaball experiments. OpenGL has no direct reads from World, Session, or the editor.
 2. **Separate engine and game startup.** Hell accepts window and graphics settings from its caller. Unloved owns loading its configuration and starting the campaign and session.
-3. **Pass game-specific policy into engine services.** Start by passing physics settings into Hell from Unloved.
+3. **Pass game-specific policy into engine services.** Unloved loads and saves its physics configuration and retains gameplay impulse values. Hell consumes simulation and material settings at startup and receives live changes from the physics debug menu. Solver iteration changes apply when ragdolls spawn.
 4. **Load a small standalone scene.** Use a room, a light, a camera, and collision to identify campaign assumptions in scene loading.
 5. **Run a second project on the engine.** Use a small OpenGL sandbox to verify scene loading, camera movement, and clean shutdown. Decide where a separate engine build target belongs once the sandbox runs.
 

@@ -14,6 +14,7 @@
 
 #include "Unloved/Bible/Bible.h"
 #include "Unloved/Config/Config.h"
+#include "Unloved/Config/PhysicsConfig.h"
 #include "Unloved/Debug/Debug.h"
 #include "Unloved/Debug/DebugDraw.h"
 #include "Unloved/EditorSession/Gizmo/Gizmo.h"
@@ -65,7 +66,7 @@ namespace Unloved {
         Gizmo::Init();
         Unloved::ViewportManager::Init();
         EditorSession::Init();
-        Hell::Physics::Init();
+        Hell::Physics::Init(Config::Physics::GetSettings().simulation);
         CoarseWorldBVH::Init();
         Systems::Init();
 

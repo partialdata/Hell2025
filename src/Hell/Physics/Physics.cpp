@@ -1,7 +1,7 @@
 #include "Physics.h"
 #include "Hell/Physics/PhysicsTypes.h"
 #include "Hell/Logging.h"
-#include "Unloved/Config/PhysicsConfig.h"
+#include <algorithm>
 #include <iostream>
 
 PxFilterFlags contactReportFilterShader(PxFilterObjectAttributes /*attributes0*/, PxFilterData filterData0, PxFilterObjectAttributes /*attributes1*/, PxFilterData filterData1, PxPairFlags& pairFlags, const void* /*constantBlock*/, PxU32 /*constantBlockSize*/) {
@@ -32,6 +32,9 @@ public:
 } gErrorCallback;
 
 namespace Hell::Physics {
+    namespace {
+        Settings g_settings;
+    }
 
     PxPhysics* g_physics = NULL;
     PxScene* g_scene = NULL;
@@ -58,8 +61,9 @@ namespace Hell::Physics {
 
     #define PVD_HOST "127.0.0.1"
 
-    void Init() {
+    void Init(const Settings& settings) {
         Logging::Init() << "Hell::Physics::Init()";
+        SetSettings(settings);
 
         g_foundation = PxCreateFoundation(PX_PHYSICS_VERSION, g_allocator, gErrorCallback);
         if (g_enablePvdDebugger) {
@@ -72,7 +76,7 @@ namespace Hell::Physics {
         g_dispatcher = physx::PxDefaultCpuDispatcherCreate(2);
 
         physx::PxSceneDesc sceneDesc(g_physics->getTolerancesScale());
-        sceneDesc.gravity = physx::PxVec3(0.0f, -9.81f, 0.0f);
+        sceneDesc.gravity = PxVec3(0.0f, g_settings.gravityEnabled ? -9.81f : 0.0f, 0.0f);
         sceneDesc.solverType = PxSolverType::eTGS;
         sceneDesc.sceneQueryUpdateMode = PxSceneQueryUpdateMode::eBUILD_ENABLED_COMMIT_ENABLED; // forces automatic query updates for raycasts
         sceneDesc.cpuDispatcher = g_dispatcher;
@@ -91,11 +95,10 @@ namespace Hell::Physics {
                 pvdClient->setScenePvdFlag(physx::PxPvdSceneFlag::eTRANSMIT_SCENEQUERIES, true);
             }
         }
-        const Config::Physics::Settings& physicsSettings = Config::Physics::GetSettings();
         g_defaultMaterial = g_physics->createMaterial(
-            physicsSettings.defaultMaterialStaticFriction,
-            physicsSettings.defaultMaterialDynamicFriction,
-            physicsSettings.defaultMaterialRestitution
+            g_settings.defaultMaterialStaticFriction,
+            g_settings.defaultMaterialDynamicFriction,
+            g_settings.defaultMaterialRestitution
         );
         g_grassMaterial = g_physics->createMaterial(0.5f, 0.5f, 0.6f);
         //g_grassMaterial = g_physics->createMaterial(0.8f, 0.7f, 0.05f);
@@ -157,12 +160,25 @@ namespace Hell::Physics {
         return g_grassMaterial;
     }
 
-    void SetDefaultMaterialProperties(float staticFriction, float dynamicFriction, float restitution) {
-        if (!g_defaultMaterial) return;
+    const Settings& GetSettings() {
+        return g_settings;
+    }
 
-        g_defaultMaterial->setStaticFriction(staticFriction);
-        g_defaultMaterial->setDynamicFriction(dynamicFriction);
-        g_defaultMaterial->setRestitution(restitution);
+    Settings SetSettings(Settings settings) {
+        settings.substeps = std::clamp(settings.substeps, 1u, 16u);
+        settings.positionIterations = std::clamp(settings.positionIterations, 1u, 255u);
+        settings.velocityIterations = std::clamp(settings.velocityIterations, 1u, 255u);
+        settings.defaultMaterialStaticFriction = std::clamp(settings.defaultMaterialStaticFriction, 0.0f, 10.0f);
+        settings.defaultMaterialDynamicFriction = std::clamp(settings.defaultMaterialDynamicFriction, 0.0f, 10.0f);
+        settings.defaultMaterialRestitution = std::clamp(settings.defaultMaterialRestitution, 0.0f, 1.0f);
+        g_settings = settings;
+
+        if (g_defaultMaterial) {
+            g_defaultMaterial->setStaticFriction(settings.defaultMaterialStaticFriction);
+            g_defaultMaterial->setDynamicFriction(settings.defaultMaterialDynamicFriction);
+            g_defaultMaterial->setRestitution(settings.defaultMaterialRestitution);
+        }
+        return settings;
     }
 
     PxPhysics* GetPxPhysics() {

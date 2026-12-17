@@ -3,6 +3,7 @@
 #include "Hell/Math/VecXZ.h"
 #include "Hell/Physics/PhysicsIds.h"
 #include "Hell/Physics/PhysicsTypes.h"
+#include "Hell/Physics/PhysicsSettings.h"
 #include "Hell/Physics/PhysicsDebug.h"
 #include "Hell/Physics/PhysicsResourceManagement.h"
 #include "Hell/Physics/PhysicsIdWrappers.h"
@@ -32,7 +33,9 @@
 using namespace physx;
 
 namespace Hell::Physics {
-    void Init();
+    void Init(const Settings& settings = {});
+    const Settings& GetSettings();
+    Settings SetSettings(Settings settings);
     void BeginFrame();
     void FlushPendingRemovals();
     void StepSimulation();
@@ -51,7 +54,6 @@ namespace Hell::Physics {
     // Materials
     PxMaterial* GetDefaultMaterial();
     PxMaterial* GetGrassMaterial();
-    void SetDefaultMaterialProperties(float staticFriction, float dynamicFriction, float restitution);
 
     // Height fields
     void ActivateAllHeightFields();

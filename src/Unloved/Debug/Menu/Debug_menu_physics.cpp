@@ -35,12 +35,12 @@ namespace Debug::Menu::PhysicsMenu {
     void BuildMenu() {
         const Config::Physics::Settings& settings = Config::Physics::GetSettings();
 
-        AddBool(static_cast<uint32_t>(Setting::GRAVITY_ENABLED), "Gravity Enabled", settings.gravityEnabled);
-        AddUInt(static_cast<uint32_t>(Setting::SUBSTEPS), "Substeps", settings.substeps, 1, 16, 1);
+        AddBool(static_cast<uint32_t>(Setting::GRAVITY_ENABLED), "Gravity Enabled", settings.simulation.gravityEnabled);
+        AddUInt(static_cast<uint32_t>(Setting::SUBSTEPS), "Substeps", settings.simulation.substeps, 1, 16, 1);
 
         AddLineBreak();
-        AddUInt(static_cast<uint32_t>(Setting::POSITION_ITERATIONS), "Position Iteration Multiplier (respawn required)", settings.positionIterations, 1, 255, 1);
-        AddUInt(static_cast<uint32_t>(Setting::VELOCITY_ITERATIONS), "Velocity Iteration Multiplier (respawn required)", settings.velocityIterations, 1, 255, 1);
+        AddUInt(static_cast<uint32_t>(Setting::POSITION_ITERATIONS), "Position Iteration Multiplier (respawn required)", settings.simulation.positionIterations, 1, 255, 1);
+        AddUInt(static_cast<uint32_t>(Setting::VELOCITY_ITERATIONS), "Velocity Iteration Multiplier (respawn required)", settings.simulation.velocityIterations, 1, 255, 1);
 
         AddLineBreak();
         AddFloat(static_cast<uint32_t>(Setting::BULLET_IMPACT_IMPULSE), "Bullet Impact Impulse", settings.bulletImpactImpulse, 0.0f, 100.0f, 0.5f, 2);
@@ -50,9 +50,9 @@ namespace Debug::Menu::PhysicsMenu {
         AddFloat(static_cast<uint32_t>(Setting::RAGDOLL_IMPACT_ROTATION), "Ragdoll Impact Rotation (%)", settings.ragdollImpactRotationScale * 100.0f, 0.0f, 1000.0f, 5.0f, 0);
 
         AddLineBreak();
-        AddFloat(static_cast<uint32_t>(Setting::DEFAULT_MATERIAL_STATIC_FRICTION), "Default Material Static Friction", settings.defaultMaterialStaticFriction, 0.0f, 10.0f, 0.05f, 2);
-        AddFloat(static_cast<uint32_t>(Setting::DEFAULT_MATERIAL_DYNAMIC_FRICTION), "Default Material Dynamic Friction", settings.defaultMaterialDynamicFriction, 0.0f, 10.0f, 0.05f, 2);
-        AddFloat(static_cast<uint32_t>(Setting::DEFAULT_MATERIAL_RESTITUTION), "Default Material Restitution", settings.defaultMaterialRestitution, 0.0f, 1.0f, 0.05f, 2);
+        AddFloat(static_cast<uint32_t>(Setting::DEFAULT_MATERIAL_STATIC_FRICTION), "Default Material Static Friction", settings.simulation.defaultMaterialStaticFriction, 0.0f, 10.0f, 0.05f, 2);
+        AddFloat(static_cast<uint32_t>(Setting::DEFAULT_MATERIAL_DYNAMIC_FRICTION), "Default Material Dynamic Friction", settings.simulation.defaultMaterialDynamicFriction, 0.0f, 10.0f, 0.05f, 2);
+        AddFloat(static_cast<uint32_t>(Setting::DEFAULT_MATERIAL_RESTITUTION), "Default Material Restitution", settings.simulation.defaultMaterialRestitution, 0.0f, 1.0f, 0.05f, 2);
 
         AddLineBreak();
         AddAction(static_cast<uint32_t>(Setting::RESET_DEFAULTS), "Reset defaults");
@@ -83,18 +83,18 @@ namespace Debug::Menu::PhysicsMenu {
 
         Config::Physics::Settings settings = Config::Physics::GetSettings();
         switch (setting) {
-            case Setting::GRAVITY_ENABLED:        settings.gravityEnabled = value.boolValue;                                      break;
-            case Setting::SUBSTEPS:              settings.substeps = value.uintValue;                                            break;
-            case Setting::POSITION_ITERATIONS:   settings.positionIterations = value.uintValue;                                 break;
-            case Setting::VELOCITY_ITERATIONS:   settings.velocityIterations = value.uintValue;                                 break;
+            case Setting::GRAVITY_ENABLED:        settings.simulation.gravityEnabled = value.boolValue;                                      break;
+            case Setting::SUBSTEPS:              settings.simulation.substeps = value.uintValue;                                            break;
+            case Setting::POSITION_ITERATIONS:   settings.simulation.positionIterations = value.uintValue;                                 break;
+            case Setting::VELOCITY_ITERATIONS:   settings.simulation.velocityIterations = value.uintValue;                                 break;
             case Setting::BULLET_IMPACT_IMPULSE: settings.bulletImpactImpulse = value.floatValue;                                break;
             case Setting::SHOTGUN_PELLET_IMPACT_IMPULSE: settings.shotgunPelletImpactImpulse = value.floatValue;                  break;
             case Setting::MELEE_IMPACT_IMPULSE: settings.meleeImpactImpulse = value.floatValue;                                  break;
             case Setting::RAGDOLL_IMPACT_TRANSLATION: settings.ragdollImpactTranslationScale = value.floatValue * 0.01f;          break;
             case Setting::RAGDOLL_IMPACT_ROTATION:    settings.ragdollImpactRotationScale = value.floatValue * 0.01f;             break;
-            case Setting::DEFAULT_MATERIAL_STATIC_FRICTION:  settings.defaultMaterialStaticFriction = value.floatValue;          break;
-            case Setting::DEFAULT_MATERIAL_DYNAMIC_FRICTION: settings.defaultMaterialDynamicFriction = value.floatValue;         break;
-            case Setting::DEFAULT_MATERIAL_RESTITUTION:      settings.defaultMaterialRestitution = value.floatValue;             break;
+            case Setting::DEFAULT_MATERIAL_STATIC_FRICTION:  settings.simulation.defaultMaterialStaticFriction = value.floatValue;          break;
+            case Setting::DEFAULT_MATERIAL_DYNAMIC_FRICTION: settings.simulation.defaultMaterialDynamicFriction = value.floatValue;         break;
+            case Setting::DEFAULT_MATERIAL_RESTITUTION:      settings.simulation.defaultMaterialRestitution = value.floatValue;             break;
             default: return;
         }
 

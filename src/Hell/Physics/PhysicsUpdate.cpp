@@ -1,7 +1,6 @@
 #include "Physics.h"
 #include "Hell/Profiling/CPUProfiler.h"
 #include "Hell/Time.h"
-#include "Unloved/Config/PhysicsConfig.h"
 
 #include <unordered_map>
 #include <vector>
@@ -29,8 +28,8 @@ namespace Hell::Physics {
     void StepSimulation() {
         ProfilerCPUZoneFunction();
 
-        const Config::Physics::Settings& settings = Config::Physics::GetSettings();
-        GetPxScene()->setGravity(settings.gravityEnabled ? PxVec3(0.0f, -9.81f, 0.0f) : PxVec3(0.0f));
+        const Settings& settings = GetSettings();
+        GetPxScene()->setGravity(PxVec3(0.0f, settings.gravityEnabled ? -9.81f : 0.0f, 0.0f));
 
         ClearCollisionReports();
 

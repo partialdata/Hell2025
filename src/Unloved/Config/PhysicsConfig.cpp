@@ -14,17 +14,11 @@ namespace Config::Physics {
         Settings g_settings;
 
         void Sanitize(Settings& settings) {
-            settings.substeps = std::clamp(settings.substeps, 1u, 16u);
-            settings.positionIterations = std::clamp(settings.positionIterations, 1u, 255u);
-            settings.velocityIterations = std::clamp(settings.velocityIterations, 1u, 255u);
             settings.bulletImpactImpulse = std::clamp(settings.bulletImpactImpulse, 0.0f, 100.0f);
             settings.shotgunPelletImpactImpulse = std::clamp(settings.shotgunPelletImpactImpulse, 0.0f, 100.0f);
             settings.meleeImpactImpulse = std::clamp(settings.meleeImpactImpulse, 0.0f, 100.0f);
             settings.ragdollImpactTranslationScale = std::clamp(settings.ragdollImpactTranslationScale, 0.0f, 10.0f);
             settings.ragdollImpactRotationScale = std::clamp(settings.ragdollImpactRotationScale, 0.0f, 10.0f);
-            settings.defaultMaterialStaticFriction = std::clamp(settings.defaultMaterialStaticFriction, 0.0f, 10.0f);
-            settings.defaultMaterialDynamicFriction = std::clamp(settings.defaultMaterialDynamicFriction, 0.0f, 10.0f);
-            settings.defaultMaterialRestitution = std::clamp(settings.defaultMaterialRestitution, 0.0f, 1.0f);
         }
 
         template<typename T>
@@ -41,11 +35,7 @@ namespace Config::Physics {
     void SetSettings(const Settings& settings) {
         g_settings = settings;
         Sanitize(g_settings);
-        Hell::Physics::SetDefaultMaterialProperties(
-            g_settings.defaultMaterialStaticFriction,
-            g_settings.defaultMaterialDynamicFriction,
-            g_settings.defaultMaterialRestitution
-        );
+        g_settings.simulation = Hell::Physics::SetSettings(g_settings.simulation);
     }
 
     void ResetSettings() {
@@ -58,18 +48,18 @@ namespace Config::Physics {
 
         Settings loadedSettings;
         try {
-            ReadIfPresent(json, "gravityEnabled", loadedSettings.gravityEnabled);
-            ReadIfPresent(json, "substeps", loadedSettings.substeps);
-            ReadIfPresent(json, "positionIterations", loadedSettings.positionIterations);
-            ReadIfPresent(json, "velocityIterations", loadedSettings.velocityIterations);
+            ReadIfPresent(json, "gravityEnabled", loadedSettings.simulation.gravityEnabled);
+            ReadIfPresent(json, "substeps", loadedSettings.simulation.substeps);
+            ReadIfPresent(json, "positionIterations", loadedSettings.simulation.positionIterations);
+            ReadIfPresent(json, "velocityIterations", loadedSettings.simulation.velocityIterations);
             ReadIfPresent(json, "bulletImpactImpulse", loadedSettings.bulletImpactImpulse);
             ReadIfPresent(json, "shotgunPelletImpactImpulse", loadedSettings.shotgunPelletImpactImpulse);
             ReadIfPresent(json, "meleeImpactImpulse", loadedSettings.meleeImpactImpulse);
             ReadIfPresent(json, "ragdollImpactTranslationScale", loadedSettings.ragdollImpactTranslationScale);
             ReadIfPresent(json, "ragdollImpactRotationScale", loadedSettings.ragdollImpactRotationScale);
-            ReadIfPresent(json, "defaultMaterialStaticFriction", loadedSettings.defaultMaterialStaticFriction);
-            ReadIfPresent(json, "defaultMaterialDynamicFriction", loadedSettings.defaultMaterialDynamicFriction);
-            ReadIfPresent(json, "defaultMaterialRestitution", loadedSettings.defaultMaterialRestitution);
+            ReadIfPresent(json, "defaultMaterialStaticFriction", loadedSettings.simulation.defaultMaterialStaticFriction);
+            ReadIfPresent(json, "defaultMaterialDynamicFriction", loadedSettings.simulation.defaultMaterialDynamicFriction);
+            ReadIfPresent(json, "defaultMaterialRestitution", loadedSettings.simulation.defaultMaterialRestitution);
         }
         catch (const nlohmann::json::exception& e) {
             Logging::Error() << "Config::Physics::LoadFromDisk() failed to read '" << CONFIG_FILE_PATH << "': " << e.what() << "\n";
@@ -90,18 +80,18 @@ namespace Config::Physics {
         }
 
         const nlohmann::json json = {
-            { "gravityEnabled", g_settings.gravityEnabled },
-            { "substeps", g_settings.substeps },
-            { "positionIterations", g_settings.positionIterations },
-            { "velocityIterations", g_settings.velocityIterations },
+            { "gravityEnabled", g_settings.simulation.gravityEnabled },
+            { "substeps", g_settings.simulation.substeps },
+            { "positionIterations", g_settings.simulation.positionIterations },
+            { "velocityIterations", g_settings.simulation.velocityIterations },
             { "bulletImpactImpulse", g_settings.bulletImpactImpulse },
             { "shotgunPelletImpactImpulse", g_settings.shotgunPelletImpactImpulse },
             { "meleeImpactImpulse", g_settings.meleeImpactImpulse },
             { "ragdollImpactTranslationScale", g_settings.ragdollImpactTranslationScale },
             { "ragdollImpactRotationScale", g_settings.ragdollImpactRotationScale },
-            { "defaultMaterialStaticFriction", g_settings.defaultMaterialStaticFriction },
-            { "defaultMaterialDynamicFriction", g_settings.defaultMaterialDynamicFriction },
-            { "defaultMaterialRestitution", g_settings.defaultMaterialRestitution }
+            { "defaultMaterialStaticFriction", g_settings.simulation.defaultMaterialStaticFriction },
+            { "defaultMaterialDynamicFriction", g_settings.simulation.defaultMaterialDynamicFriction },
+            { "defaultMaterialRestitution", g_settings.simulation.defaultMaterialRestitution }
         };
 
         return Hell::Json::SaveToFile(json, CONFIG_FILE_PATH);

@@ -84,6 +84,14 @@ void Model::SetAABB(glm::vec3 aabbMin, glm::vec3 aabbMax) {
     m_aabbMax = aabbMax;
 }
 
+void Model::SetMeshMaterials(std::vector<int32_t> materialIndices) {
+    m_meshMaterialIndices = std::move(materialIndices);
+}
+
+int32_t Model::GetMeshMaterialIndex(size_t meshIndex) const {
+    return meshIndex < m_meshMaterialIndices.size() ? m_meshMaterialIndices[meshIndex] : -1;
+}
+
 int32_t Model::GetGlobalMeshIndexByMeshName(const std::string& meshName) const {
     auto it = m_meshNameToGlobalMeshIndexMap.find(meshName);
     if (it == m_meshNameToGlobalMeshIndexMap.end()) return -1;
@@ -92,6 +100,7 @@ int32_t Model::GetGlobalMeshIndexByMeshName(const std::string& meshName) const {
 
 size_t Model::GetCPUAllocatedByteCount() const {
     size_t byteCount = FileInfoAllocatedByteCount(m_fileInfo);
+    byteCount += m_meshMaterialIndices.capacity() * sizeof(int32_t);
     byteCount += StringAllocatedByteCount(m_name);
     byteCount += m_meshIndices.capacity() * sizeof(uint32_t);
     byteCount += m_meshNameToGlobalMeshIndexMap.size() * sizeof(std::pair<const std::string, uint32_t>);

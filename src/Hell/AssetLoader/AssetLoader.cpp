@@ -1,7 +1,9 @@
 #include "AssetLoader.h"
 
+#include "Hell/AssetCompiler/GlbMaterialBake.h"
 #include "Hell/AssetFormats/AssetFormats.h"
 #include "Hell/Bvh/BVH.h"
+#include "Hell/Common/String.h"
 #include "Hell/File.h"
 #include "Hell/ImageTools/ImageTools.h"
 #include "Hell/Logging.h"
@@ -44,6 +46,8 @@ namespace Hell::AssetLoader {
         struct LoadedModelData {
             ModelData modelData;
             ModelBvhData modelBvhData;
+            std::vector<AssetCompiler::BakedGlbMaterial> materials;
+            std::vector<uint32_t> meshMaterials;
         };
 
         struct ModelDataLoadJob {
@@ -115,11 +119,68 @@ namespace Hell::AssetLoader {
 
         LoadedModelData LoadModelData(FileInfo fileInfo) {
             LoadedModelData loadedData;
-            const std::string modelPath = "res/models/" + fileInfo.name + "." + fileInfo.ext;
+            if (fileInfo.ext == "glb") {
+                AssetCompiler::GlbModel asset;
+                if (!AssetCompiler::ImportGlb(fileInfo.path, asset)) return {};
+                if (!AssetCompiler::BakeGlbMaterials(asset, loadedData.materials)) {
+                    Logging::Error() << "GLB roughness/metallic and occlusion textures need matching wrap modes in '" << fileInfo.path << "'\n";
+                    return {};
+                }
+                loadedData.modelData = std::move(asset.model);
+                loadedData.meshMaterials = std::move(asset.meshMaterials);
+                loadedData.modelBvhData.timestamp = loadedData.modelData.timestamp;
+                for (const MeshData& mesh : loadedData.modelData.meshes) {
+                    loadedData.modelBvhData.bvhs.push_back(Bvh::BuildMeshBvh(mesh.vertices, mesh.indices));
+                }
+                return loadedData;
+            }
             const std::string bvhPath = "res/models/bvh/" + fileInfo.name + ".bvh";
-            AssetFormats::LoadModel(modelPath, loadedData.modelData);
+            AssetFormats::LoadModel(fileInfo.path, loadedData.modelData);
             AssetFormats::LoadModelBvh(bvhPath, loadedData.modelBvhData);
             return loadedData;
+        }
+
+        int32_t UploadGlbTexture(AssetCompiler::BakedGlbTexture& source, const FileInfo& fileInfo, const std::string& name) {
+            Texture& texture = ResourceManager::CreateTexture(name);
+            texture.SetFileInfo({fileInfo.path, name, fileInfo.ext, fileInfo.dir});
+            texture.SetImageData(std::move(source.image));
+            texture.SetTextureWrapModeS(source.wrapS);
+            texture.SetTextureWrapModeT(source.wrapT);
+            texture.SetMinFilter(TextureFilter::LINEAR_MIPMAP);
+            texture.SetMagFilter(TextureFilter::LINEAR);
+            texture.RequestMipmaps();
+            if (!TextureUploader::ImmediateUpload(texture)) {
+                Logging::Error() << "Could not upload GLB material texture '" << name << "'\n";
+                return -1;
+            }
+            return texture.GetBindlessIndex();
+        }
+
+        bool RegisterGlbMaterials(LoadedModelData& asset, const FileInfo& fileInfo, std::vector<int32_t>& meshMaterials) {
+            std::vector<int32_t> materialIndices(asset.materials.size(), -1);
+            meshMaterials.reserve(asset.meshMaterials.size());
+            for (uint32_t sourceIndex : asset.meshMaterials) {
+                int32_t& index = materialIndices[sourceIndex];
+                if (index < 0) {
+                    auto& source = asset.materials[sourceIndex];
+                    const std::string name = "glb/" + fileInfo.name + "/" + std::to_string(sourceIndex);
+                    const int32_t baseColor = UploadGlbTexture(source.baseColor, fileInfo, name + "/basecolor");
+                    const int32_t rma = UploadGlbTexture(source.rma, fileInfo, name + "/rma");
+                    const bool hasNormal = !source.normal.image.mips.empty();
+                    const int32_t normal = hasNormal ? UploadGlbTexture(source.normal, fileInfo, name + "/normal") : -1;
+                    if (baseColor < 0 || rma < 0 || (hasNormal && normal < 0)) return false;
+
+                    Material& material = ResourceManager::CreateMaterial(name);
+                    material.m_basecolor = baseColor;
+                    material.m_rma = rma;
+                    if (hasNormal) material.m_normal = normal;
+                    material.m_usesGlbNormals = 1;
+                    material.m_glbNormalScale = source.normalScale;
+                    index = ResourceManager::GetMaterialIndexByName(name);
+                }
+                meshMaterials.push_back(index);
+            }
+            return true;
         }
 
         SkinnedModelData LoadSkinnedModelData(FileInfo fileInfo) {
@@ -218,10 +279,24 @@ namespace Hell::AssetLoader {
 
                 // Work is complete
                 if (job.future.wait_for(std::chrono::seconds::zero()) == std::future_status::ready) {
-                    Model* model = ResourceManager::GetModelById(job.modelId);
+                    LoadedModelData loadedData = job.future.get();
+                    Model* model = nullptr;
+                    if (job.fileInfo.ext == "glb") {
+                        std::vector<int32_t> meshMaterials;
+                        if (!loadedData.modelData.meshes.empty() && RegisterGlbMaterials(loadedData, job.fileInfo, meshMaterials)) {
+                            model = &ResourceManager::CreateModel(job.fileInfo.name);
+                            model->SetFileInfo(job.fileInfo);
+                            model->SetMeshMaterials(std::move(meshMaterials));
+                        }
+                    }
+                    else {
+                        model = ResourceManager::GetModelById(job.modelId);
+                        if (!model) {
+                            Logging::Error() << "AssetLoader model load job failed: model id '" << job.modelId << "' does not exist\n";
+                        }
+                    }
 
                     if (model) {
-                        LoadedModelData loadedData = job.future.get();
                         model->m_modelData = std::move(loadedData.modelData);
                         model->m_armatures = std::move(model->m_modelData.armatures);
                         model->m_modelBvhData = std::move(loadedData.modelBvhData);
@@ -229,9 +304,6 @@ namespace Hell::AssetLoader {
                         const std::string red   = "";//[COL=1.0,0.0,0.0,1.0]";
                         const std::string white = "";//[COL=1.0,1.0,1.0,1.0]";
                         AddLoadLogItem(red + "Loaded " + job.fileInfo.path + white);
-                    }
-                    else {
-                        Logging::Error() << "AssetLoader model load job failed: model id '" << job.modelId << "' does not exist\n";
                     }
 
                     g_modelLoadJobs.erase(g_modelLoadJobs.begin() + i);
@@ -499,11 +571,20 @@ namespace Hell::AssetLoader {
         }
 
         // Models
-        for (FileInfo& fileInfo : File::IterateDirectory("res/models")) {
+        std::unordered_set<std::string> modelNames{ "primitives" };
+        for (FileInfo& fileInfo : File::IterateDirectory("res/models", { "model" })) {
             Model& model = ResourceManager::CreateModel(fileInfo.name);
             model.SetFileInfo(fileInfo);
 
             CreateModelLoadJob(model);
+            modelNames.insert(String::ToLower(fileInfo.name));
+        }
+        for (const FileInfo& fileInfo : File::IterateDirectory("res/models/glb", { "glb" })) {
+            if (!modelNames.insert(String::ToLower(fileInfo.name)).second) {
+                Logging::Warning() << "Skipped GLB with an existing model name: '" << fileInfo.path << "'\n";
+                continue;
+            }
+            g_modelLoadJobs.emplace_back().fileInfo = fileInfo;
         }
 
         // Skinned models

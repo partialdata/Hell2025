@@ -68,5 +68,6 @@
     <Copy SourceFiles="@(RuntimeLibraryFile)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\res\sandbox-room.json" DestinationFolder="$(OutDir)res" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(RoomShader)" DestinationFolder="$(OutDir)res\shaders\OpenGL\Standalone" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(HellRoot)res\shaders\common\glb_normals.glsl" DestinationFolder="$(OutDir)res\shaders\common" SkipUnchangedFiles="true" />
   </Target>
 </Project>

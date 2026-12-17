@@ -11,6 +11,7 @@ layout (binding = 7) uniform sampler2DArray woundMaskTextureArray;
 
 #include "../common/lighting.glsl"
 #include "../common/flags.glsl"
+#include "../common/glb_normals.glsl"
 #include "../common/normal_encoding.glsl"
 #include "../common/post_processing.glsl"
 
@@ -96,11 +97,13 @@ void main() {
     normalMap.rgb = normalMap.rgb * 2.0 - 1.0;
     normalMap = normalize(normalMap);
 
-    if (u_flipNormalMapY) {
+    if (u_flipNormalMapY && material.usesGlbNormals == 0) {
         normalMap.y *= -1.0;
     };
 
-    vec3 normal = normalize(tbn * (normalMap));
+    vec3 normal = material.usesGlbNormals != 0
+        ? ApplyGlbNormal(n, dFdx(WorldPos.xyz), dFdy(WorldPos.xyz), dFdx(TexCoord), dFdy(TexCoord), normalMap, material.glbNormalScale)
+        : normalize(tbn * normalMap);
 
     if (!gl_FrontFacing) {
         normal = -normal;

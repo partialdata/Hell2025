@@ -105,6 +105,12 @@ powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Run-HellSandbo
 
 The sandbox builds into `Build/Sandbox` and reads [its own room file](sandbox/res/sandbox-room.json). It uses the same controls as the standalone room.
 
+### Static GLB assets
+
+Put a static, opaque `.glb` in `res/models/glb`. The campaign loader registers it by filename without the extension. A world prop can use that name as its `modelName`, and each mesh uses its imported material by default.
+
+Export with embedded images and UV0. The campaign packs roughness, metallic, and occlusion into its runtime RMA texture. If the GLB supplies separate metallic-roughness and occlusion images, give them the same wrap modes.
+
 ### Unit tests
 
 In VS Code, open **Tasks: Run Task** and select **Test Hell2025**. You can run the same tests from PowerShell in the workspace root.

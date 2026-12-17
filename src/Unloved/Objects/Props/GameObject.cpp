@@ -53,7 +53,7 @@ void GameObject::Update(float deltaTime) {
             DebugDraw::DrawPoint(p, RED);
         }
     }
-
+    m_meshNodes.Update(GetModelMatrix());
 }
 
 void GameObject::CleanUp() {
@@ -81,8 +81,8 @@ void GameObject::SetScale(glm::vec3 scale) {
 void GameObject::SetModel(const std::string& name) {
     Model* model = Hell::ResourceManager::GetModelByName(name);
     if (model) {
-        std::vector<MeshNodeCreateInfo> emptyMeshNodeCreateInfoSet;
-        m_meshNodes.Init(NO_ID, name, emptyMeshNodeCreateInfoSet);
+        m_meshNodes.Init(m_objectId, name, {});
+        m_meshNodes.Update(GetModelMatrix());
     }
     else {
         m_meshNodes.CleanUp();

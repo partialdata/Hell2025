@@ -459,11 +459,11 @@ struct Material {
     int opacity;
     int hairMaps;
     int disp;
-    int padding2;
+    int usesGlbNormals;
 
     float displacementOffset;
     float displacementScale;
-    int padding3;
+    float glbNormalScale;
     int padding4;
 };
 

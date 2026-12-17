@@ -46,7 +46,10 @@ void MeshNodes::Init(uint64_t parentId, const std::string& modelName, const std:
 
         MeshNode& meshNode = m_meshNodes[i];
         meshNode.blendingMode = BlendingMode::DEFAULT;
-        meshNode.materialIndex = Hell::ResourceManager::GetMaterialIndexByName(DEFAULT_MATERIAL_NAME);
+        meshNode.materialIndex = model->GetMeshMaterialIndex(i);
+        if (meshNode.materialIndex < 0) {
+            meshNode.materialIndex = Hell::ResourceManager::GetMaterialIndexByName(DEFAULT_MATERIAL_NAME);
+        }
 		meshNode.transform = Transform();
 		meshNode.worldMatrix = glm::mat4(1.0f);
 		meshNode.prevWorldMatrix = glm::mat4(1.0f);

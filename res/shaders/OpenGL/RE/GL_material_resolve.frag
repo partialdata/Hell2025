@@ -7,6 +7,7 @@ layout(early_fragment_tests) in;
 #include "../../common/OpenGL/GL_binding_indices.glsl"
 #include "../../common/lighting.glsl"
 #include "../../common/flags.glsl"
+#include "../../common/glb_normals.glsl"
 #include "../../common/normal_encoding.glsl"
 #include "../../common/post_processing.glsl"
 #include "../../common/reconstruction.glsl"
@@ -209,7 +210,9 @@ void main() {
     float ao = rma.b;
 
     normalMap = normalMap * 2.0 - 1.0;
-    vec3 normal = normalize(tbn * normalMap);
+    vec3 normal = material.usesGlbNormals != 0
+        ? ApplyGlbNormal(n, e1, e2, uv1 - uv0, uv2 - uv0, normalMap, material.glbNormalScale)
+        : normalize(tbn * normalMap);
 
     vec3 dNdx = nX - n;
     vec3 dNdy = nY - n;

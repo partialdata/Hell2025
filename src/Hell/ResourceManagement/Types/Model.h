@@ -18,6 +18,8 @@ struct Model {
     void SetModelId(uint32_t modelId);
     void SetName(std::string modelName);
     void SetAABB(glm::vec3 aabbMin, glm::vec3 aabbMax);
+    void SetMeshMaterials(std::vector<int32_t> materialIndices);
+    int32_t GetMeshMaterialIndex(size_t meshIndex) const;
     int32_t GetGlobalMeshIndexByMeshName(const std::string& meshName) const;
     const glm::mat4& GetBoneLocalMatrix(const std::string& boneName) const;
 
@@ -42,5 +44,6 @@ private:
     glm::vec3 m_aabbMax = glm::vec3(-std::numeric_limits<float>::max());
     std::string m_name = "undefined";
     std::vector<uint32_t> m_meshIndices;
+    std::vector<int32_t> m_meshMaterialIndices;
     std::unordered_map<std::string, uint32_t> m_meshNameToGlobalMeshIndexMap;
 };

@@ -1,4 +1,5 @@
 #version 450 core
+#include "../../common/glb_normals.glsl"
 
 in vec3 v_worldPosition;
 in vec3 v_worldNormal;
@@ -23,22 +24,9 @@ vec3 GetSurfaceNormal() {
     vec3 normal = normalize(v_worldNormal);
     if ((u_materialTextures & 2) == 0) return normal;
 
-    vec3 dpdx = dFdx(v_worldPosition);
-    vec3 dpdy = dFdy(v_worldPosition);
-    vec2 duvdx = dFdx(v_uv);
-    vec2 duvdy = dFdy(v_uv);
-    float determinant = duvdx.x * duvdy.y - duvdx.y * duvdy.x;
-    if (abs(determinant) < 1e-10) return normal;
-
-    // Reconstruct an oriented tangent frame from the mesh's UVs.
-    vec3 tangent = (dpdx * duvdy.y - dpdy * duvdx.y) * sign(determinant);
-    vec3 bitangent = (dpdy * duvdx.x - dpdx * duvdy.x) * sign(determinant);
-    tangent = normalize(tangent - normal * dot(normal, tangent));
-    vec3 crossed = cross(normal, tangent);
-    bitangent = crossed * sign(dot(crossed, bitangent));
     vec3 detail = texture(u_normalTexture, v_uv).xyz * 2.0 - 1.0;
-    detail.xy *= u_materialFactors.z;
-    return normalize(mat3(tangent, bitangent, normal) * detail);
+    return ApplyGlbNormal(normal, dFdx(v_worldPosition), dFdy(v_worldPosition),
+                          dFdx(v_uv), dFdy(v_uv), detail, u_materialFactors.z);
 }
 
 vec3 ShadeGlb(vec3 lightDirection, float distanceSquared) {

@@ -425,6 +425,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Debug\DebugDraw.cpp" />
     <ClCompile Include="src\Hell\AssetCompiler\AssetCompiler.cpp" />
     <ClCompile Include="src\Hell\AssetCompiler\AssimpImporter.cpp" />
+    <ClCompile Include="src\Hell\AssetCompiler\GlbMaterialBake.cpp" />
     <ClCompile Include="src\Hell\AssetCompiler\ObjExporter.cpp" />
     <ClCompile Include="src\Hell\AssetFormats\HeightMapFormat.cpp" />
     <ClCompile Include="src\Hell\AssetFormats\ModelBvhFormat.cpp" />
@@ -890,6 +891,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Systems\DirtyTracker\DirtyTracker.h" />
     <ClInclude Include="src\Hell\AssetCompiler\AssetCompiler.h" />
     <ClInclude Include="src\Hell\AssetCompiler\AssimpImporter.h" />
+    <ClInclude Include="src\Hell\AssetCompiler\GlbMaterialBake.h" />
     <ClInclude Include="src\Hell\AssetCompiler\ObjExporter.h" />
     <ClInclude Include="src\Hell\AssetFormats\AssetData.h" />
     <ClInclude Include="src\Hell\AssetFormats\AssetFormatHeaders.h" />

@@ -684,8 +684,11 @@ namespace Clipper2Lib
     if (precision >= -CLIPPER2_MAX_DEC_PRECISION &&
       precision <= CLIPPER2_MAX_DEC_PRECISION) return;
     error_code |= precision_error_i; // non-fatal error
-    DoError(precision_error_i);      // does nothing when exceptions are disabled
+#if (defined(__cpp_exceptions) && __cpp_exceptions) || (defined(__EXCEPTIONS) && __EXCEPTIONS)
+    DoError(precision_error_i);
+#else
     precision = precision > 0 ? CLIPPER2_MAX_DEC_PRECISION : -CLIPPER2_MAX_DEC_PRECISION;
+#endif
   }
 
   inline void CheckPrecisionRange(int& precision)

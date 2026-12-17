@@ -69,7 +69,7 @@ namespace Hell::BackEnd::GLFW {
         glfwWindowHint(GLFW_GREEN_BITS, g_mode->greenBits);
         glfwWindowHint(GLFW_BLUE_BITS, g_mode->blueBits);
         glfwWindowHint(GLFW_REFRESH_RATE, g_mode->refreshRate);
-        glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
+        glfwWindowHint(GLFW_DECORATED, settings.windowMode == WindowedMode::WINDOWED ? GLFW_TRUE : GLFW_FALSE);
         g_fullscreenWidth = g_mode->width;
         g_fullscreenHeight = g_mode->height;
         g_windowedWidth = settings.windowedWidth > 0 ? settings.windowedWidth : static_cast<int>(g_fullscreenWidth * 0.75f);
@@ -97,7 +97,6 @@ namespace Hell::BackEnd::GLFW {
             Destroy();
             return false;
         }
-        if (g_windowedMode == WindowedMode::WINDOWED) glfwSetWindowPos(g_window, 0, 0);
         glfwSetFramebufferSizeCallback(g_window, framebuffer_size_callback);
         //glfwSetWindowFocusCallback(g_window, window_focus_callback);
 
@@ -167,6 +166,7 @@ namespace Hell::BackEnd::GLFW {
         }
 
         glfwSetWindowMonitor(g_window, nullptr, 0, 0, g_currentWindowWidth, g_currentWindowHeight, g_mode->refreshRate);
+        glfwSetWindowAttrib(g_window, GLFW_DECORATED, windowedMode == WindowedMode::WINDOWED ? GLFW_TRUE : GLFW_FALSE);
         glfwSetWindowPos(g_window, 0, 0);
     }
 

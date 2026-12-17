@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Unloved/Camera/Frustum.h"
+#include "Unloved/Render/RendererTypes.h"
 
 #include <optional>
+#include <vector>
 
 namespace Unloved {
 
@@ -20,6 +22,8 @@ struct RenderView {
     float orthoSize = 0.0f;
     bool isOrtho = false;
     bool isInShop = false;
+    bool blurInventoryBackground = false;
+    std::vector<RenderItem> inventoryExamineItems;
     glm::vec4 colorTint{1.0f};
     float colorContrast = 1.0f;
     glm::vec4 vignetteColor{0.0f};

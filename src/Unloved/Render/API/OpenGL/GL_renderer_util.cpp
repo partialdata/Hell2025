@@ -38,10 +38,12 @@ namespace OpenGL::Renderer {
     }
 
     BlitRect BlitRectFromFrameBufferViewport(OpenGLFrameBuffer* framebuffer, Unloved::Viewport* viewport) {
+        return BlitRectFromFrameBufferViewport(framebuffer, viewport->GetPosition(), viewport->GetSize());
+    }
+
+    BlitRect BlitRectFromFrameBufferViewport(const OpenGLFrameBuffer* framebuffer, const glm::vec2& pos, const glm::vec2& size) {
         GLuint fbWidth = framebuffer->GetWidth();
         GLuint fbHeight = framebuffer->GetHeight();
-        glm::vec2 pos = viewport->GetPosition();
-        glm::vec2 size = viewport->GetSize();
         GLint x = static_cast<GLint>(pos.x * fbWidth);
         GLint y = static_cast<GLint>(pos.y * fbHeight);
         GLsizei w = static_cast<GLsizei>(size.x * fbWidth);

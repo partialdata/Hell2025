@@ -29,6 +29,7 @@
 #include "Unloved/Render/RendererUtil.h"
 #include <array>
 #include <unordered_map>
+#include <utility>
 //
 #include "../../../res/shaders/common/flags.glsl"
 
@@ -283,10 +284,15 @@ namespace Unloved::RenderDataManager {
         return (g_submittedViewMask & (1u << viewportIndex)) != 0;
     }
 
-    void SubmitView(uint32_t viewportIndex, const RenderView& view) {
+    void SubmitView(uint32_t viewportIndex, RenderView view) {
         if (viewportIndex >= g_submittedViews.size()) return;
-        g_submittedViews[viewportIndex] = view;
+        g_submittedViews[viewportIndex] = std::move(view);
         g_submittedViewMask |= 1u << viewportIndex;
+    }
+
+    const RenderView* GetSubmittedView(uint32_t viewportIndex) {
+        if (viewportIndex >= g_submittedViews.size() || !IsViewSubmitted(viewportIndex)) return nullptr;
+        return &g_submittedViews[viewportIndex];
     }
 
     void Update(float sessionTime) {

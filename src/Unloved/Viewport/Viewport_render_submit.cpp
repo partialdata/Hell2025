@@ -7,6 +7,8 @@
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Mirrors/MirrorManager.h"
 
+#include <utility>
+
 namespace Unloved::ViewportManager {
 
 void SubmitRenderViews() {
@@ -25,6 +27,10 @@ void SubmitRenderViews() {
         Player* player = Session::GetLocalPlayerByViewportIndex(index);
         if (player) {
             view.glassSortPosition = player->GetCameraPosition();
+            view.blurInventoryBackground = !editorActive && player->InventoryIsOpen();
+            if (player->GetInventoryState() == InventoryState::EXAMINE_ITEM) {
+                view.inventoryExamineItems = player->GetInventoryExamineRenderItems();
+            }
         }
 
         if (editorActive) {
@@ -58,7 +64,7 @@ void SubmitRenderViews() {
                 view.mirrorFrustum = *frustum;
             }
         }
-        RenderDataManager::SubmitView(index, view);
+        RenderDataManager::SubmitView(index, std::move(view));
     }
 }
 

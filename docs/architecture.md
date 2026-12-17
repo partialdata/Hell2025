@@ -50,6 +50,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
    - [x] Use the existing frame clock for OpenGL particle and bubble animation.
    - [x] Submit packed Christmas lights from World for OpenGL tile culling. An empty frame submission clears the GPU light and tile buffers.
    - [x] Submit legacy screen-space blood decals after the world update. OpenGL uses the same frame instances for GPU upload and tile culling.
+   - [x] Submit inventory blur and examine meshes with each view. OpenGL draws the preview using that view's rectangle and projection.
    - [ ] Review the remaining OpenGL reads from World, Session, and the editor. Move inputs one pass at a time and preserve their frame timing.
 2. **Separate engine and game startup.** Pass window and graphics settings into Hell. Keep campaign and session startup in Unloved.
 3. **Pass game-specific policy into engine services.** Start by passing physics settings into Hell from Unloved.

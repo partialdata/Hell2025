@@ -1,10 +1,7 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
-#include "Hell/Render/API/OpenGL/GL_back_end.h"
-#include "Hell/Backend/BackEnd.h"
-#include "Unloved/Session/Session.h"
-#include "Unloved/Viewport/ViewportManager.h"
-#include "Unloved/EditorSession/EditorSession.h"
+#include "Hell/Math/Transform.h"
 #include "Unloved/Render/RenderDataManager.h"
+#include "Unloved/Render/RenderView.h"
 
 #include "Hell/ResourceManagement/ResourceManager.h"
 
@@ -13,20 +10,16 @@ namespace OpenGL::Renderer {
     void InventoryGaussianPass() {
         ProfilerOpenGLZoneFunction();
 
-        if (Unloved::EditorSession::IsActive()) return;
-
-        OpenGLFrameBuffer& gBuffer = OpenGL::ResourceManager::GetFrameBuffer("GBuffer");
-
-        for (int i = 0; i < Unloved::Session::GetLocalPlayerCount(); i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
-
-            if (!viewport->IsVisible()) continue;
-            if (!player->InventoryIsOpen()) continue;
-
-            BlitRect blitRect = BlitRectFromFrameBufferViewport(&gBuffer, viewport);
-
-            GaussianBlur(gBuffer, gBuffer, "Lighting", "Lighting", blitRect, blitRect, 5, 1);
+        OpenGLFrameBuffer* gBuffer = nullptr;
+        for (uint32_t i = 0; i < MAX_VIEWPORT_COUNT; i++) {
+            const auto* view = Unloved::RenderDataManager::GetSubmittedView(i);
+            if (!view || !view->blurInventoryBackground) continue;
+            if (!gBuffer) {
+                gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
+                if (!gBuffer) return;
+            }
+            const BlitRect rect = BlitRectFromFrameBufferViewport(gBuffer, view->position, view->size);
+            GaussianBlur(*gBuffer, *gBuffer, "Lighting", "Lighting", rect, rect, 5, 1);
         }
     }
 
@@ -34,14 +27,9 @@ namespace OpenGL::Renderer {
         ProfilerOpenGLZoneFunction();
         OpenGLFrameBuffer* gBuffer = nullptr;
 
-        for (int i = 0; i < Unloved::Session::GetLocalPlayerCount(); i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
-            if (!viewport || !viewport->IsVisible() || !player) continue;
-            if (player->GetInventoryState() != InventoryState::EXAMINE_ITEM) continue;
-
-            const std::vector<RenderItem>& renderItems = player->GetInventoryExamineRenderItems();
-            if (renderItems.empty()) continue;
+        for (uint32_t i = 0; i < MAX_VIEWPORT_COUNT; i++) {
+            const auto* view = Unloved::RenderDataManager::GetSubmittedView(i);
+            if (!view || view->inventoryExamineItems.empty()) continue;
 
             // Set up the shared framebuffer once, when the first viewport has an item to draw.
             if (!gBuffer) {
@@ -63,13 +51,14 @@ namespace OpenGL::Renderer {
                 OpenGL::SetUniformMat4("u_viewMatrix", viewMatrix);
                 OpenGL::SetUniformVec3("u_viewPos", cameraPosition);
                 OpenGL::SetUniformBool("u_flipNormalMapY", ShouldFlipNormalMapY());
-                OpenGL::SetUniformInt("u_viewportIndex", 0);
                 glBindVertexArray(OpenGL::ResourceManager::GetMeshBuffer("AssetGeometry").GetVAO());
             }
 
-            OpenGL::Renderer::SetViewport(gBuffer, viewport);
+            const BlitRect rect = BlitRectFromFrameBufferViewport(gBuffer, view->position, view->size);
+            glViewport(rect.x0, rect.y0, rect.x1 - rect.x0, rect.y1 - rect.y0);
+            OpenGL::SetUniformInt("u_viewportIndex", static_cast<int>(i));
             auto& meshBuffer = Hell::ResourceManager::GetMeshBuffer("AssetGeometry");
-            for (const RenderItem& renderItem : renderItems) {
+            for (const RenderItem& renderItem : view->inventoryExamineItems) {
                 Mesh* mesh = meshBuffer.GetMeshById(renderItem.meshId);
                 OpenGL::SetUniformMat4("u_model", renderItem.modelMatrix);
                 OpenGL::SetUniformMat4("u_inverseModel", renderItem.inverseModelMatrix);

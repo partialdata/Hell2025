@@ -205,6 +205,7 @@ namespace OpenGL::Renderer {
     void BlitFrameBufferDepth(OpenGLFrameBuffer* srcFrameBuffer, OpenGLFrameBuffer* dstFrameBuffer, const Unloved::Viewport* viewport);
 
     BlitRect BlitRectFromFrameBufferViewport(OpenGLFrameBuffer* framebuffer, Unloved::Viewport* viewport);
+    BlitRect BlitRectFromFrameBufferViewport(const OpenGLFrameBuffer* framebuffer, const glm::vec2& position, const glm::vec2& size);
     GLint CreateQuadVAO();
     void GaussianBlur(OpenGLFrameBuffer& srcFrameBuffer, OpenGLFrameBuffer& dstFrameBuffer, const std::string& srcAttachmentName, const std::string& dstAttachmentName, BlitRect srcRect, BlitRect dstRect, int blurRadius, int passCount);
 

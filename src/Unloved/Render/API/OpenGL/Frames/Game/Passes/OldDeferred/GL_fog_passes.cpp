@@ -24,7 +24,7 @@ namespace OpenGL::Renderer {
 
         OpenGL::BindShader("PerlinNoise3D");
         OpenGL::SetUniformFloat("uScale", 8.0f);
-        OpenGL::SetUniformVec3("uDimensions", glm::vec3(size));
+        OpenGL::SetUniformVec3("uDimensions", glm::vec3(static_cast<float>(size)));
 
         OpenGL::DispatchCompute((size + 7) / 8, (size + 7) / 8, (size + 7) / 8);
         glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
@@ -40,7 +40,6 @@ namespace OpenGL::Renderer {
 
         if (Unloved::RenderDataManager::GetEditorRenderMode()) return;
 
-        const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
 
         OpenGLFrameBuffer* fogFbo = OpenGL::ResourceManager::GetFrameBufferPtr("Fog");
         OpenGLTexture3D* perlinNoiseTexture = OpenGL::ResourceManager::GetTexture3DPtr("PerlinNoise");

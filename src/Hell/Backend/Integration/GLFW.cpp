@@ -124,12 +124,12 @@ namespace Hell::BackEnd::GLFW {
         glfwMakeContextCurrent(g_window);
     }
 
-    bool CreateSurface(void* surface) {
+    bool CreateSurface(void*) {
         // Vulkan surface creation will be rewired with the new backend.
         return false;
     }
 
-    void BeginFrame(API api) {
+    void BeginFrame(API) {
         glfwPollEvents();
 
         // Query window focus
@@ -266,7 +266,7 @@ namespace Hell::BackEnd::GLFW {
         return extensions;
     }
 
-    void framebuffer_size_callback(GLFWwindow* /*window*/, int width, int height) {
+    void framebuffer_size_callback(GLFWwindow* /*window*/, int, int) {
         // Nothing as of yet
     }
 }

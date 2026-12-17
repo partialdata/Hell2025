@@ -59,7 +59,7 @@ void Openable::SetParentObjectId(uint64_t parentObjectId) {
     m_parentObjectId = parentObjectId;
 }
 
-bool Openable::IsInteractable(const glm::vec3& viewPos) {
+bool Openable::IsInteractable() {
     // Already opening or closing?
     if (m_currentOpenState == OpenState::CLOSING) return false;
     if (m_currentOpenState == OpenState::OPENING) return false;
@@ -109,8 +109,7 @@ std::string Openable::Interact(const glm::vec3& cameraPosition, const glm::vec3&
         return "";
     }
 
-    glm::vec3 dummyViewPos = glm::vec3(0.0f);
-    if (!IsInteractable(dummyViewPos)) {
+    if (!IsInteractable()) {
         return "";
     }
 

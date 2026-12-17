@@ -143,9 +143,9 @@ bool VulkanRaytracingPipeline::Build() {
     }
 
     const uint32_t handleSize = rtProperties.shaderGroupHandleSize;
-    const uint32_t handleSizeAligned = AlignedSize(handleSize, rtProperties.shaderGroupHandleAlignment);
+    const VkDeviceSize handleSizeAligned = AlignedSize(handleSize, rtProperties.shaderGroupHandleAlignment);
     const uint32_t groupCount = (uint32_t)m_groups.size();
-    const uint32_t shaderHandleStorageSize = groupCount * handleSizeAligned;
+    const size_t shaderHandleStorageSize = groupCount * handleSizeAligned;
 
     std::vector<uint8_t> shaderHandleStorage(shaderHandleStorageSize);
     if (!CheckResult(vkGetRayTracingShaderGroupHandlesKHR(device, m_handle, 0, groupCount, shaderHandleStorageSize, shaderHandleStorage.data()), "Failed to get shader group handles")) {

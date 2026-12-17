@@ -505,15 +505,15 @@ void InventoryMenu::BlitItemGrid(const Inventory& inventory, glm::ivec2 origin) 
             int nextItemIndex = inventory.GetItemIndexAtCell(x, y + 1);
 
             if (itemIndex != nextItemIndex || nextItemIndex == -1) {
-                BlitTextureInfo blitTextureInfo;
-                blitTextureInfo.textureName = gridDivider->GetFileName();
-                blitTextureInfo.textureFilter = TextureFilter::LINEAR;
-                blitTextureInfo.location.y = origin.y + ((y + 1) * GetCellSizeInPixels());
-                blitTextureInfo.location.x = origin.x + (x * GetCellSizeInPixels());
-                blitTextureInfo.rotation = 0.0f;
-                blitTextureInfo.alignment = Alignment::CENTERED_VERTICAL;
-                blitTextureInfo.colorTint = glm::vec4(glm::vec3(0.9f), 1.0f);
-                UIBackEnd::BlitTexture(blitTextureInfo);
+                BlitTextureInfo dividerBlit;
+                dividerBlit.textureName = gridDivider->GetFileName();
+                dividerBlit.textureFilter = TextureFilter::LINEAR;
+                dividerBlit.location.y = origin.y + ((y + 1) * GetCellSizeInPixels());
+                dividerBlit.location.x = origin.x + (x * GetCellSizeInPixels());
+                dividerBlit.rotation = 0.0f;
+                dividerBlit.alignment = Alignment::CENTERED_VERTICAL;
+                dividerBlit.colorTint = glm::vec4(glm::vec3(0.9f), 1.0f);
+                UIBackEnd::BlitTexture(dividerBlit);
             }
         }
     }
@@ -525,15 +525,15 @@ void InventoryMenu::BlitItemGrid(const Inventory& inventory, glm::ivec2 origin) 
             int nextItemIndex = inventory.GetItemIndexAtCell(x + 1, y);
 
             if (itemIndex != nextItemIndex || nextItemIndex == -1) {
-                BlitTextureInfo blitTextureInfo;
-                blitTextureInfo.textureName = gridDivider->GetFileName();
-                blitTextureInfo.textureFilter = TextureFilter::LINEAR;
-                blitTextureInfo.location.x = origin.x + ((x + 1) * GetCellSizeInPixels());
-                blitTextureInfo.location.y = origin.y + (y * GetCellSizeInPixels());
-                blitTextureInfo.rotation = HELL_PI * 0.5f;
-                blitTextureInfo.alignment = Alignment::CENTERED_VERTICAL;
-                blitTextureInfo.colorTint = glm::vec4(glm::vec3(0.9), 1.0f);
-                UIBackEnd::BlitTexture(blitTextureInfo);
+                BlitTextureInfo dividerBlit;
+                dividerBlit.textureName = gridDivider->GetFileName();
+                dividerBlit.textureFilter = TextureFilter::LINEAR;
+                dividerBlit.location.x = origin.x + ((x + 1) * GetCellSizeInPixels());
+                dividerBlit.location.y = origin.y + (y * GetCellSizeInPixels());
+                dividerBlit.rotation = HELL_PI * 0.5f;
+                dividerBlit.alignment = Alignment::CENTERED_VERTICAL;
+                dividerBlit.colorTint = glm::vec4(glm::vec3(0.9f), 1.0f);
+                UIBackEnd::BlitTexture(dividerBlit);
             }
         }
     }
@@ -621,7 +621,7 @@ void InventoryMenu::RenderButton(glm::ivec2 location, const std::string& letter,
     Texture* buttonTexture = Hell::ResourceManager::GetTextureByName("inventory_green_button");
     if (!buttonTexture) return;
 
-    int buttonCenterX = location.x + (buttonTexture->GetWidth() * 0.5f);
+    const int buttonCenterX = static_cast<int>(location.x + buttonTexture->GetWidth() * 0.5f);
     int descriptionLeftY = buttonCenterX + 19;
 
     UIBackEnd::BlitTexture("inventory_green_button", glm::ivec2(buttonCenterX, location.y), Alignment::CENTERED, WHITE, glm::ivec2(-1, -1), TextureFilter::LINEAR);

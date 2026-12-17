@@ -15,7 +15,7 @@ struct ShaderParseContext {
 };
 
 void InsertDefines(std::string& source, const std::vector<std::string>& defines);
-void ParseFile(const std::string& filepath, std::string& outputString, std::vector<std::string>& lineToFile, ShaderParseContext& context, const std::string& rootFilepath);
+static void ParseFile(const std::string& filepath, std::string& outputString, std::vector<std::string>& lineToFile, ShaderParseContext& context, const std::string& rootFilepath);
 void StripUTF8BOMFromLine(std::string& line);
 int GetErrorLineNumber(const std::string& error);
 std::string GetErrorMessage(const std::string& line);

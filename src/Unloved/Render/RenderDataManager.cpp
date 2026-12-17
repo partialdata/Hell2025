@@ -182,7 +182,7 @@ namespace Unloved::RenderDataManager {
     void CreateDrawCommandsSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, const Frustum* frustum = nullptr);
     void CreateDrawCommandsNonDeformingSkinnedFromIndices(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, int viewportIndex, const Frustum* frustum = nullptr);
 
-	void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum, int viewportIndex);
+	void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum);
     void CreateSpriteSheetDrawCommands();
 
     void CreateShadowCubeMapMultiDrawIndirectCommands(std::vector<DrawIndexedIndirectCommand>& commands, const std::vector<uint32_t>& renderItemIndices, const Frustum& frustum);
@@ -463,8 +463,8 @@ namespace Unloved::RenderDataManager {
 
             // CSM matrices
             const glm::vec3 lightDir(g_rendererData.moonLightDir);
-            float viewportWidth = data.width;
-            float viewportHeight = data.height;
+            const float viewportWidth = static_cast<float>(data.width);
+            const float viewportHeight = static_cast<float>(data.height);
             float fov = data.fov;
             const std::vector<glm::mat4> lightProjectionViews = RendererUtil::GetLightProjectionViews(viewMatrix, lightDir, g_shadowCascadeLevels, viewportWidth, viewportHeight, fov);
 
@@ -904,7 +904,7 @@ namespace Unloved::RenderDataManager {
         CreateHeightMapRenderItems();
 
         // Lil hack to include bullet decals in mirrors
-        int count = g_renderItemIndices.size() + g_renderItemIndicesAlphaDiscarded.size();
+        const size_t count = g_renderItemIndices.size() + g_renderItemIndicesAlphaDiscarded.size();
         std::vector<uint32_t> potentialMirrorItems;
         potentialMirrorItems.reserve(count);
         potentialMirrorItems.insert(potentialMirrorItems.end(), g_renderItemIndices.begin(), g_renderItemIndices.end());
@@ -924,7 +924,7 @@ namespace Unloved::RenderDataManager {
             CreateDrawCommandsFromIndices(set.hair[i], g_renderItemIndicesHair, &frustum, i);
             CreateDrawCommandsFromIndices(set.plastic[i], g_renderItemIndicesPlastic, &frustum, i);
             CreateDrawCommandsFromIndices(set.emissive[i], g_renderItemIndicesEmissive, &frustum, i);
-            CreateDrawCommandProceduralFromIndices(set.procedural[i], g_renderItemIndicesProcedural, &frustum, i);
+            CreateDrawCommandProceduralFromIndices(set.procedural[i], g_renderItemIndicesProcedural, &frustum);
             CreateHeightMapDrawCommands(set.heightMap[i], frustum);
 
             if (view.mirrorFrustum) {
@@ -1105,7 +1105,7 @@ namespace Unloved::RenderDataManager {
                 }
 
                 if (includeProcedural) {
-                    CreateDrawCommandProceduralFromIndices(drawCommands.procedural[shadowMapIndex][faceIndex], g_renderItemIndicesProcedural, frustum, -1);
+                    CreateDrawCommandProceduralFromIndices(drawCommands.procedural[shadowMapIndex][faceIndex], g_renderItemIndicesProcedural, frustum);
                 }
             }
         }
@@ -1143,7 +1143,7 @@ namespace Unloved::RenderDataManager {
         CreatePointLightShadowMapDrawCommands(set.compositeLowResShadowMapDrawCommands, compositeLowResMaps, casters, true, includeProcedural);
     }
 
-    void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum, int viewportIndex) {
+    void CreateDrawCommandProceduralFromIndices(std::vector<DrawIndexedIndirectCommand>& drawCommands, const std::vector<uint32_t>& renderItemIndices, const Frustum* frustum) {
         uint32_t drawIndexOffset = static_cast<uint32_t>(g_drawRenderItemIndices.size());
         g_drawRenderItemIndices.reserve(g_drawRenderItemIndices.size() + renderItemIndices.size());
 
@@ -1631,7 +1631,9 @@ namespace Unloved::RenderDataManager {
         g_skinnedBoundsByObject.insert_or_assign(submission.meshes.m_parentId, submission.bounds);
 
         // Cache the base indices before they're mutated
-        uint32_t baseSkinningTransformIndex = g_skinningTransforms.size();
+        if (g_skinningTransforms.size() > UINT32_MAX ||
+            currentSkinningTransforms.size() > UINT32_MAX - g_skinningTransforms.size()) return;
+        const uint32_t baseSkinningTransformIndex = static_cast<uint32_t>(g_skinningTransforms.size());
 
         // Append current and previous render-pose matrices at matching offsets.
         g_skinningTransforms.insert(g_skinningTransforms.end(), currentSkinningTransforms.begin(), currentSkinningTransforms.end());

@@ -362,7 +362,7 @@ const std::string& VulkanFrameTimer::GetTotalGPUFrameTime() const {
 }
 
 float VulkanFrameTimer::GetTotalGPUFrameTimeFloat() const {
-    return mGpuFrameRollingAverage.GetValue();
+    return static_cast<float>(mGpuFrameRollingAverage.GetValue());
 }
 
 VulkanFrameTimer::ZoneScope::ZoneScope(VkCommandBuffer commandBuffer, VulkanFrameTimer& timer, const char* name, VulkanFrameTimer::ZoneColor color) {

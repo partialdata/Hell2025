@@ -6,8 +6,8 @@
 
 namespace P90MagManager {
     
-    void SubmitMagForRender(const glm::mat4& worldTransform, uint32_t ammoInMag) {
-        //DebugDraw::DrawPoint(worldTransform[3], RED);
+    void SubmitMagForRender(const glm::mat4&, uint32_t) {
+        // Magazine render submission is pending.
     }
     
     void SubmitRenderItems() {

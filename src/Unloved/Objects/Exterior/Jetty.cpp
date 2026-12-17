@@ -81,7 +81,7 @@ namespace Unloved {
 
     void Jetty::CreateBoardRenderItems() {
 
-        for (int i = 0; i < GetBoardCount(); i++) {
+        for (uint32_t i = 0; i < GetBoardCount(); i++) {
             std::string meshName = "";
 
             switch (i % 5) {
@@ -135,7 +135,7 @@ namespace Unloved {
             Logging::Fatal() << "Yo, yer jetty material aint loading right m8\n";
         }
 
-        for (int i = 0; i < GetBoardCount(); i++) {
+        for (uint32_t i = 0; i < GetBoardCount(); i++) {
 
             if (i % 5 != 0) continue;
 
@@ -171,7 +171,6 @@ namespace Unloved {
         filterData.collisionGroup = CollisionGroup::ENVIROMENT_OBSTACLE;
         filterData.collidesWith = (CollisionGroup)(GENERIC_BOUNCEABLE | ITEM_PICK_UP | BULLET_CASING | RAGDOLL_PLAYER | RAGDOLL_ENEMY);
 
-        bool kinematic = false;
 
         m_rigidStaticId = Hell::Physics::CreateRigidStaticBoxFromExtents(transform, boxExtents, filterData, Transform());
 

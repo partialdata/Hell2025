@@ -16,7 +16,7 @@ void Player::SitAtPiano(uint64_t pianoId) {
     m_controlEnabled = false;
 }
 
-void Player::UpdatePlayingPiano(float deltaTime) {
+void Player::UpdatePlayingPiano() {
     if (!m_isPlayingPiano) return;
         
     // Error check, in case your piano is nullptr somehow
@@ -43,8 +43,6 @@ void Player::UpdatePlayingPiano(float deltaTime) {
 
     int g3 = 55;
     int g4 = 67;
-    int c4 = 60;
-    int d3 = 50;
     int c3 = 48;
     int b3 = 59;
     int e3 = 52;

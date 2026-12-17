@@ -24,7 +24,7 @@ namespace OpenGL::Renderer {
         OpenGL::BindShader("Winston");
         OpenGL::SetUniformVec3("color", { 0, 0.9f, 1 });
         OpenGL::SetUniformFloat("alpha", 0.01f);
-        OpenGL::SetUniformVec2("screensize", gBuffer->GetWidth(), gBuffer->GetHeight());
+        OpenGL::SetUniformVec2("screensize", static_cast<float>(gBuffer->GetWidth()), static_cast<float>(gBuffer->GetHeight()));
         OpenGL::SetUniformFloat("near", rendererData.nearPlane);
         OpenGL::SetUniformFloat("far", rendererData.farPlane);
         OpenGL::SetUniformFloat("u_time", time);

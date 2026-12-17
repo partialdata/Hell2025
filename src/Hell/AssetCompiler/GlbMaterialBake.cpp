@@ -51,7 +51,7 @@ namespace Hell::AssetCompiler {
                     const size_t offset = (static_cast<size_t>(y) * pixels.width + x) * 4;
                     for (size_t channel = 0; channel < 3; ++channel) {
                         const float srgb = baseColor ? ReadChannel(baseColor->pixels, x, y, channel) : 1.0f;
-                        pixels.data[offset + channel] = PackChannel(LinearToSrgb(SrgbToLinear(srgb) * factor[channel]));
+                        pixels.data[offset + channel] = PackChannel(LinearToSrgb(SrgbToLinear(srgb) * factor[static_cast<int>(channel)]));
                     }
                 }
             }

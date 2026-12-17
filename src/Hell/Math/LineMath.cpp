@@ -20,7 +20,7 @@ namespace Hell::LineMath {
         return (p1 + p2) * 0.5f;
     }
 
-    bool IsPointOnOtherSideOfLine(const glm::vec3& lineStart, const glm::vec3& lineEnd, const glm::vec3& lineNormal, const glm::vec3& point) {
+    bool IsPointOnOtherSideOfLine(const glm::vec3& lineStart, const glm::vec3& lineNormal, const glm::vec3& point) {
         glm::vec3 pointDirection = point - lineStart;
         return glm::dot(pointDirection, lineNormal) < 0;
     }

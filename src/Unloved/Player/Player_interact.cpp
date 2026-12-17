@@ -153,7 +153,7 @@ void Player::UpdateInteract() {
     // Convenience bool for setting crosshair
     m_interactFound = false;
 
-    if (Unloved::OpenableManager::IsInteractable(m_interactOpenableId, GetCameraPosition())) m_interactFound = true;
+    if (Unloved::OpenableManager::IsInteractable(m_interactOpenableId)) m_interactFound = true;
     if (interactObjectType == ObjectType::PIANO && m_interactCustomId != 0) {
         m_interactFound = true;
     }

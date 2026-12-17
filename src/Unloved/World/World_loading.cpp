@@ -72,8 +72,8 @@ namespace Unloved::World {
         // Load map objects and fixed houses first
         for (const MapCreateInfo& mapCreateInfo : mapCreateInfoSet) {
             SpawnOffset spawnOffset;
-            spawnOffset.translation.x = mapCreateInfo.spawnOffsetChunkX * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
-            spawnOffset.translation.z = mapCreateInfo.spawnOffsetChunkZ * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
+            spawnOffset.translation.x = static_cast<float>(mapCreateInfo.spawnOffsetChunkX) * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
+            spawnOffset.translation.z = static_cast<float>(mapCreateInfo.spawnOffsetChunkZ) * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
 
             MapData* mapData = MapManager::GetMapDataByName(mapCreateInfo.mapName);
             if (!mapData) {
@@ -88,8 +88,8 @@ namespace Unloved::World {
         // Random houses cannot take names used above
         for (const MapCreateInfo& mapCreateInfo : mapCreateInfoSet) {
             SpawnOffset spawnOffset;
-            spawnOffset.translation.x = mapCreateInfo.spawnOffsetChunkX * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
-            spawnOffset.translation.z = mapCreateInfo.spawnOffsetChunkZ * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
+            spawnOffset.translation.x = static_cast<float>(mapCreateInfo.spawnOffsetChunkX) * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
+            spawnOffset.translation.z = static_cast<float>(mapCreateInfo.spawnOffsetChunkZ) * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
 
             MapData* mapData = MapManager::GetMapDataByName(mapCreateInfo.mapName);
             if (!mapData) continue;

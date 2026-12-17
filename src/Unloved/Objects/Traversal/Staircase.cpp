@@ -67,7 +67,7 @@ void Staircase::SetStepCount(uint32_t stepCount) {
     RecreateSteps();
 }
 
-void Staircase::Update(float deltaTime) {
+void Staircase::Update(float) {
     m_renderItems.clear();
 
     for (int i = 0; i < m_meshNodesList.size(); i++) {

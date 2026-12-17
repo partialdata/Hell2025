@@ -19,7 +19,7 @@ namespace Hell::Random {
         return distribution(Generator());
     }
 
-    inline float Halton(uint32_t index, uint32_t base) {
+    inline float Halton(uint64_t index, uint32_t base) {
         float f = 1.0;
         float result = 0.0;
 

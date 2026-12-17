@@ -132,7 +132,6 @@ bool Frustum::IntersectsAABBFast(const RenderItem& renderItem) const {
 //}
 
 bool Frustum::IntersectsPoint(const glm::vec3 point) {
-    bool insideFrustum = true;
     for (int i = 0; i < 6; i++) {
         float distance = SignedDistance(point, m_planes[i]);
         if (distance < 0) {

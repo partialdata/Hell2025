@@ -369,21 +369,21 @@ namespace Unloved {
             std::vector<Vertex> vertices = sourceMesh.vertices;
             std::vector<uint32_t> indices = sourceMesh.indices;
 
-            Hell::Transform worldTransform;
-            worldTransform.position = m_worldP0;
-            worldTransform.rotation = m_createInfo.rotation;
-            worldTransform.rotation.y += HELL_PI * 0.5f;
+            Hell::Transform endCapTransform;
+            endCapTransform.position = m_worldP0;
+            endCapTransform.rotation = m_createInfo.rotation;
+            endCapTransform.rotation.y += HELL_PI * 0.5f;
 
-            glm::mat3 rotationMatrix = glm::mat3(worldTransform.ToMat4());
+            glm::mat3 endCapRotation = glm::mat3(endCapTransform.ToMat4());
 
             for (Vertex& vertex : vertices) {
                 // Calculate UVs in local space
                 //vertex.uv = Hell::Geometry::CalculateUV(vertex.position, vertex.normal);
 
                 // Transform vertex position into world space
-                vertex.position = worldTransform.ToMat4() * glm::vec4(vertex.position, 1.0f);
-                vertex.normal = rotationMatrix * vertex.normal;
-                vertex.tangent = rotationMatrix * vertex.tangent;
+                vertex.position = endCapTransform.ToMat4() * glm::vec4(vertex.position, 1.0f);
+                vertex.normal = endCapRotation * vertex.normal;
+                vertex.tangent = endCapRotation * vertex.tangent;
             }
 
             Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("Procedural");

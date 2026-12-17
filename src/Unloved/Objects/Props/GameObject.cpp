@@ -41,7 +41,7 @@ GameObjectCreateInfo GameObject::GetCreateInfo() {
     return m_createInfo;
 }
 
-void GameObject::Update(float deltaTime) {
+void GameObject::Update(float) {
     
     if (m_meshNodes.GetModelName() == "Fence") {
         m_transform.rotation.x = 0.01f;

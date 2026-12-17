@@ -27,7 +27,7 @@ Light::Light(uint64_t id, const LightCreateInfo& createInfo, const SpawnOffset& 
     ForceDirty();
 }
 
-void Light::Update(float deltaTime) {
+void Light::Update(float) {
     UpdateMatricesAndFrustum();
 
     if (m_doFlicker) {
@@ -323,7 +323,6 @@ void LightFlicker::Update(float deltaTime, float timeSeconds) {
     m_currentFlicker = glm::mix(m_currentFlicker, shapedFlicker01, alpha);
     m_currentFlicker = glm::clamp(m_currentFlicker, 0.0f, 1.0f);
 
-    float intensityScale = (1.0f - m_amplitude) + m_amplitude * m_currentFlicker;
 
     m_currentColor = glm::mix(m_lowColor, m_highColor, m_currentFlicker);
 }

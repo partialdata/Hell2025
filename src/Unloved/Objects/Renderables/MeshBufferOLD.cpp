@@ -16,6 +16,10 @@ void MeshBufferOLD::Reset() {
 }
 
 uint32_t MeshBufferOLD::AddMesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, const std::string& name) {
+    if (vertices.size() > UINT32_MAX || m_vertices.size() > UINT32_MAX - vertices.size() ||
+        indices.size() > UINT32_MAX || m_indices.size() > UINT32_MAX - indices.size() ||
+        m_meshes.size() >= UINT32_MAX) return UINT32_MAX;
+
     // Compute AABB
     glm::vec3 aabbMin = glm::vec3(std::numeric_limits<float>::max());
     glm::vec3 aabbMax = glm::vec3(std::numeric_limits<float>::lowest());
@@ -26,10 +30,10 @@ uint32_t MeshBufferOLD::AddMesh(const std::vector<Vertex>& vertices, const std::
 
     // Create mesh
     Mesh& mesh = m_meshes.emplace_back();
-    mesh.baseVertex = m_vertices.size();
-    mesh.baseIndex = m_indices.size();
-    mesh.vertexCount = vertices.size();
-    mesh.indexCount = indices.size();
+    mesh.baseVertex = static_cast<uint32_t>(m_vertices.size());
+    mesh.baseIndex = static_cast<uint32_t>(m_indices.size());
+    mesh.vertexCount = static_cast<uint32_t>(vertices.size());
+    mesh.indexCount = static_cast<uint32_t>(indices.size());
     mesh.aabbMin = aabbMin;
     mesh.aabbMax = aabbMax;
     mesh.extents = aabbMax - aabbMin;
@@ -46,7 +50,7 @@ uint32_t MeshBufferOLD::AddMesh(const std::vector<Vertex>& vertices, const std::
     m_indices.insert(std::end(m_indices), std::begin(indices), std::end(indices));
 
     // Return index to this mesh
-    return m_meshes.size() - 1;
+    return static_cast<uint32_t>(m_meshes.size() - 1);
 }
 
 Mesh* MeshBufferOLD::GetMeshByIndex(uint32_t meshIndex) {

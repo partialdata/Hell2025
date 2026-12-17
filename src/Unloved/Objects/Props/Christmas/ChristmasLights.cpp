@@ -108,7 +108,6 @@ void ChristmasLightSet::RecreateLightRenderItems() {
 
     // Light
     for (const glm::mat4& modelMatrix : modelMatrices) {
-        Material* material = Hell::ResourceManager::GetMaterialByIndex(whiteMaterialIndex);
         RenderItem renderItem;
         renderItem.modelMatrix = modelMatrix;
         renderItem.inverseModelMatrix = glm::inverse(renderItem.modelMatrix);
@@ -126,7 +125,6 @@ void ChristmasLightSet::RecreateLightRenderItems() {
 
     // Plastic
     for (const glm::mat4& modelMatrix : modelMatrices) {
-        Material* material = Hell::ResourceManager::GetMaterialByIndex(blackMaterialIndex);
         RenderItem renderItem;
         renderItem.modelMatrix = modelMatrix;
         renderItem.meshId = model->GetMeshIndices()[0];

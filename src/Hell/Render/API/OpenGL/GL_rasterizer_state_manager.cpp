@@ -187,18 +187,18 @@ namespace OpenGL::RasterizerStateManager {
         }
 
         glGetIntegerv(GL_BLEND_SRC_RGB, &glInt);
-        if (g_globalState.blendFuncSrcfactor != glInt) {
+        if (g_globalState.blendFuncSrcfactor != static_cast<GLenum>(glInt)) {
             Logging::Error() << "State Leak: GL_BLEND_SRC_RGB out of sync\n";
         }
 
         glGetIntegerv(GL_BLEND_DST_RGB, &glInt);
-        if (g_globalState.blendFuncDstfactor != glInt) {
+        if (g_globalState.blendFuncDstfactor != static_cast<GLenum>(glInt)) {
             Logging::Error() << "State Leak: GL_BLEND_DST_RGB out of sync\n";
         }
 
         if (g_globalState.depthTestEnabled) {
             glGetIntegerv(GL_DEPTH_FUNC, &glInt);
-            if (g_globalState.depthFunc != glInt) {
+            if (g_globalState.depthFunc != static_cast<GLenum>(glInt)) {
                 Logging::Error() << "State Leak: GL_DEPTH_FUNC out of sync\n";
             }
         }

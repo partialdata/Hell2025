@@ -115,7 +115,7 @@ void Player::Update(float deltaTime) {
     //UpdateUI(deltaTime);
     UpdateFlashlight(deltaTime);
     UpdateFlashlightFrustum();
-    UpdatePlayingPiano(deltaTime);
+    UpdatePlayingPiano();
     UpdateMeleeAttack();
     CalculateMuzzleFlashSpawnPosition();
 

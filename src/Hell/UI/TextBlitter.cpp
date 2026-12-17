@@ -94,7 +94,7 @@ namespace {
 
 namespace TextBlitter {
     std::vector<FontSpriteSheet> g_fontSpriteSheets;
-    std::unordered_map<std::string, uint32_t> g_fontIndices;
+    std::unordered_map<std::string, size_t> g_fontIndices;
 
     glm::vec4 ParseColorTag(const std::string& tag);
 
@@ -126,7 +126,7 @@ namespace TextBlitter {
         }
     }
     
-    void BlitText(const std::string& text, const std::string& fontName, int originX, int originY, glm::ivec2 viewportSize, Alignment alignment, float scale, int32_t textureIndex, std::vector<Vertex2D>& vertices, std::vector<uint32_t>& indices) {
+    void BlitText(const std::string& text, const std::string& fontName, int originX, int originY, glm::ivec2 viewportSize, Alignment alignment, float scale, std::vector<Vertex2D>& vertices, std::vector<uint32_t>& indices) {
         FontSpriteSheet* spriteSheet = GetFontSpriteSheet(fontName);
         if (!spriteSheet) return;
 
@@ -253,7 +253,7 @@ namespace TextBlitter {
             return;
         }
 
-        uint32_t index = g_fontSpriteSheets.size();
+        const size_t index = g_fontSpriteSheets.size();
         g_fontIndices[spriteSheet.m_name] = index;
         g_fontSpriteSheets.push_back(spriteSheet);
     }

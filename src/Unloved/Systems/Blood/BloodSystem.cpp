@@ -185,7 +185,7 @@ namespace Unloved::BloodSystem {
         }
     }
 
-    void SpawnVatBlood(const glm::vec3& position, const glm::vec3& forward, float scale, uint64_t parentHitObjectId) {
+    void SpawnVatBlood(const glm::vec3& position, const glm::vec3& forward, float scale) {
         return;
         g_magic++;
         g_magic = g_magic % 6;

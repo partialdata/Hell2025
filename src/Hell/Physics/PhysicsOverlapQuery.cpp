@@ -14,7 +14,7 @@ namespace Hell::Physics {
         std::vector<PxActor*> hitActors;
 
         if (pxScene->overlap(overlapShape, shapePose, buf, overlapFilterData)) {
-            for (int i = 0; i < buf.getNbTouches(); i++) {
+            for (PxU32 i = 0; i < buf.getNbTouches(); i++) {
                 PxActor* hit = buf.getTouch(i).actor;
                 bool found = false;
                 for (const PxActor* foundHit : hitActors) {

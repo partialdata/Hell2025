@@ -10,6 +10,11 @@
 
 namespace OpenGL::Renderer {
 
+    static void DrawDebugVertices(GLenum mode, size_t vertexCount) {
+        if (vertexCount > INT32_MAX) return;
+        glDrawArrays(mode, 0, static_cast<GLsizei>(vertexCount));
+    }
+
     void DebugPass() {
         DebugDraw::UploadVertexData(); // Calling here as the last possible moment to capture all debug geometry submitted within previous render passes
 
@@ -56,12 +61,12 @@ namespace OpenGL::Renderer {
 
                 if (genericMeshLines3D.GetVertexCount() > 0) {
                     glBindVertexArray(genericMeshLines3D.GetVAO());
-                    glDrawArrays(GL_LINES, 0, genericMeshLines3D.GetVertexCount());
+                    DrawDebugVertices(GL_LINES, genericMeshLines3D.GetVertexCount());
                 }
 
                 if (genericMeshPoints3D.GetVertexCount() > 0) {
                     glBindVertexArray(genericMeshPoints3D.GetVAO());
-                    glDrawArrays(GL_POINTS, 0, genericMeshPoints3D.GetVertexCount());
+                    DrawDebugVertices(GL_POINTS, genericMeshPoints3D.GetVertexCount());
                 }
 
                 // Item inspection geometry uses the first player's viewport.
@@ -72,7 +77,7 @@ namespace OpenGL::Renderer {
                     OpenGL::SetUniformInt("u_viewportIndex", i);
                     OpenGL::SetUniformMat4("u_projectionView", viewportData[i].projectionReverseZ * viewMatrix);
                     glBindVertexArray(genericMeshExamineLines2D.GetVAO());
-                    glDrawArrays(GL_LINES, 0, genericMeshExamineLines2D.GetVertexCount());
+                    DrawDebugVertices(GL_LINES, genericMeshExamineLines2D.GetVertexCount());
                 }
             }
         }
@@ -88,12 +93,12 @@ namespace OpenGL::Renderer {
 
             if (genericMeshLines2D.GetVertexCount() > 0) {
                 glBindVertexArray(genericMeshLines2D.GetVAO());
-                glDrawArrays(GL_LINES, 0, genericMeshLines2D.GetVertexCount());
+                DrawDebugVertices(GL_LINES, genericMeshLines2D.GetVertexCount());
             }
 
             if (genericMeshPoints2D.GetVertexCount() > 0) {
                 glBindVertexArray(genericMeshPoints2D.GetVAO());
-                glDrawArrays(GL_POINTS, 0, genericMeshPoints2D.GetVertexCount());
+                DrawDebugVertices(GL_POINTS, genericMeshPoints2D.GetVertexCount());
             }
         }
 
@@ -133,8 +138,8 @@ namespace OpenGL::Renderer {
             OpenGL::BindShader("DebugTileView");
             OpenGL::BindSSBO(SSBO_IDX_RENDERER_DATA, "RendererData");
             OpenGL::BindSSBO(SSBO_IDX_LIGHTS, "Lights");
-            OpenGL::SetUniformFloat("u_viewportWidth", gBuffer->GetWidth());
-            OpenGL::SetUniformFloat("u_viewportHeight", gBuffer->GetHeight());
+            OpenGL::SetUniformFloat("u_viewportWidth", static_cast<float>(gBuffer->GetWidth()));
+            OpenGL::SetUniformFloat("u_viewportHeight", static_cast<float>(gBuffer->GetHeight()));
             OpenGL::SetUniformInt("u_tileXCount", gBuffer->GetWidth() / TILE_SIZE);
             OpenGL::SetUniformInt("u_tileYCount", gBuffer->GetHeight() / TILE_SIZE);
 
@@ -158,10 +163,8 @@ namespace OpenGL::Renderer {
 
         // Other modes
         {
-            OpenGLFrameBuffer& waterFrameBuffer = OpenGL::ResourceManager::GetFrameBuffer("Water");
 
             if (Unloved::Renderer::GetRendererMode() == RendererMode::RE_STYLE) {
-				OpenGLShader& shader = OpenGL::ResourceManager::GetShader("DebugViewRE");
 
 				OpenGL::BindShader("DebugViewRE");
                 OpenGL::BindSSBO(SSBO_IDX_RENDERER_DATA, "RendererData");

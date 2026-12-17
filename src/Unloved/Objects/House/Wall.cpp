@@ -88,7 +88,7 @@ void Wall::UpdateWorldSpaceCenter(glm::vec3 worldSpaceCenter) {
     HouseBuilder::MarkDirty();
 }
 
-bool Wall::AddPointToEnd(glm::vec3 point, bool supressWarning) {
+bool Wall::AddPointToEnd(glm::vec3 point, bool suppressWarning) {
     if (m_createInfo.sequencePoints.empty()) {
         SequencePoint& sequencePoint = m_createInfo.sequencePoints.emplace_back();
         sequencePoint.position = point;
@@ -102,21 +102,22 @@ bool Wall::AddPointToEnd(glm::vec3 point, bool supressWarning) {
     const glm::vec3& previousPoint = previousSequencePoint.position;
     float threshold = 0.05f;
     if (glm::distance(point, previousPoint) < threshold) {
-        Logging::Debug() << "Wall::AddPoint() failed: new point " << point << " is too close to previous point " << previousPoint << "\n";
+        if (!suppressWarning) Logging::Debug() << "Wall::AddPoint() failed: new point " << point << " is too close to previous point " << previousPoint << "\n";
         return false;
     }
 
+    const float previousHeight = previousSequencePoint.customFloat;
     SequencePoint& sequencePoint = m_createInfo.sequencePoints.emplace_back();
     sequencePoint.position = point;
-    sequencePoint.customFloat = previousSequencePoint.customFloat;
+    sequencePoint.customFloat = previousHeight;
     UpdateSegmentsTrimsAndVertexData();
     HouseBuilder::MarkDirty();
     return true;
 }
 
-bool Wall::UpdatePointPosition(int pointIndex, glm::vec3 position, bool supressWarning) {
+bool Wall::UpdatePointPosition(int pointIndex, glm::vec3 position, bool suppressWarning) {
     if (pointIndex < 0 || pointIndex >= m_createInfo.sequencePoints.size()) {
-        Logging::Debug() << "Wall::UpdatePointPosition() failed: point index " << pointIndex << " out of range of size " << m_createInfo.sequencePoints.size() << "\n";
+        if (!suppressWarning) Logging::Debug() << "Wall::UpdatePointPosition() failed: point index " << pointIndex << " out of range of size " << m_createInfo.sequencePoints.size() << "\n";
         return false;
     }
 
@@ -126,14 +127,14 @@ bool Wall::UpdatePointPosition(int pointIndex, glm::vec3 position, bool supressW
     if (pointIndex > 0) {
         const glm::vec3& previousPoint = m_createInfo.sequencePoints[pointIndex - 1].position;
         if (glm::distance(position, previousPoint) < threshold) {
-            Logging::Debug() << "Wall::UpdatePointPosition() failed: new point " << position << " is too close to previous point " << previousPoint << "\n";
+            if (!suppressWarning) Logging::Debug() << "Wall::UpdatePointPosition() failed: new point " << position << " is too close to previous point " << previousPoint << "\n";
             return false;
         }
     }
     if (pointIndex < m_createInfo.sequencePoints.size() - 1) {
         const glm::vec3& nextPoint = m_createInfo.sequencePoints[pointIndex + 1].position;
         if (glm::distance(position, nextPoint) < threshold) {
-            Logging::Debug() << "Wall::UpdatePointPosition() failed: new point " << position << " is too close to next point " << nextPoint << "\n";
+            if (!suppressWarning) Logging::Debug() << "Wall::UpdatePointPosition() failed: new point " << position << " is too close to next point " << nextPoint << "\n";
             return false;
         }
     }
@@ -546,7 +547,8 @@ void AddBoard(const glm::vec3& origin, const glm::vec3& boardDir, uint32_t textu
         }
 
         if (clippedCount < 3) continue;
-        const uint32_t baseVertex = verticesOut.size();
+        if (verticesOut.size() > UINT32_MAX - static_cast<uint32_t>(clippedCount)) return;
+        const uint32_t baseVertex = static_cast<uint32_t>(verticesOut.size());
         for (int j = 0; j < clippedCount; j++) verticesOut.push_back(clipped[j]);
         for (int j = 1; j + 1 < clippedCount; j++) {
             indicesOut.push_back(baseVertex);
@@ -610,8 +612,8 @@ void Wall::RecreateWeatherBoardMesh() {
         renderItem.roughnessFactor = m_createInfo.roughnessFactor;
         renderItem.metallicFactor = m_createInfo.metallicFactor;
 
-        Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("AssetGeometry");
-        if (Mesh* mesh = meshBuffer.GetMeshById(renderItem.meshId)) {
+        Hell::MeshBuffer& assetGeometry = Hell::ResourceManager::GetMeshBuffer("AssetGeometry");
+        if (Mesh* mesh = assetGeometry.GetMeshById(renderItem.meshId)) {
             renderItem.baseIndex = mesh->baseIndex;
             renderItem.baseVertex = mesh->baseVertex;
             renderItem.vertexCount = mesh->vertexCount;

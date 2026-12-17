@@ -12,7 +12,7 @@ namespace Input = Hell::Input;
 
 namespace Unloved {
 
-void Player::UpdateShotgunGunLogic(float deltaTime) {
+void Player::UpdateShotgunGunLogic(float) {
     if (InventoryIsClosed()) {
         if (HoldingAction(PlayerAction::Fire) && CanFireShotgun()) {
             FireShotgun();
@@ -134,7 +134,6 @@ void Player::DryFireShotgun() {
 }
 
 void Player::ReloadShotgun() {
-    WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
     WeaponState* weaponState = GetCurrentWeaponState();
 
     PlayViewWeaponAnimation(Bible::AnimationSlot::SHOTGUN_RELOAD_START, 1.0f);
@@ -338,21 +337,15 @@ bool Player::CanReloadShotgun() {
 
 
 bool Player::IsShellInShotgunChamber() {
-    WeaponState* weaponState = GetCurrentWeaponState();
-    if (!weaponState) return false;
-
-    if (weaponState && GetCurrentWeaponType() == WeaponType::SHOTGUN) {
-        return weaponState->shotgunShellChambered;
-    }
+    const WeaponState* weaponState = GetCurrentWeaponState();
+    return weaponState && GetCurrentWeaponType() == WeaponType::SHOTGUN &&
+           weaponState->shotgunShellChambered;
 }
 
 bool Player::ShotgunRequiresPump() {
-    WeaponState* weaponState = GetCurrentWeaponState();
-    if (!weaponState) return false;
-
-    if (weaponState && GetCurrentWeaponType() == WeaponType::SHOTGUN) {
-        return weaponState->shotgunRequiresPump;
-    }
+    const WeaponState* weaponState = GetCurrentWeaponState();
+    return weaponState && GetCurrentWeaponType() == WeaponType::SHOTGUN &&
+           weaponState->shotgunRequiresPump;
 }
 
 } // namespace Unloved

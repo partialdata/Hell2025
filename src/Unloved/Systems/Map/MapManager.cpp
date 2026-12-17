@@ -37,11 +37,19 @@ namespace Unloved::MapManager {
             return;
         }
 
-        int32_t textureWidth = mapData->GetTextureWidth();
-        int32_t textureHeight = mapData->GetTextureHeight();
-        int32_t floatCount = textureWidth * textureHeight;
-        int32_t dataSize = mapData->GetHeightMapData().size();
-        int32_t controlDataSize = mapData->GetTerrainControlData().size();
+        const int32_t textureWidth = mapData->GetTextureWidth();
+        const int32_t textureHeight = mapData->GetTextureHeight();
+        if (textureWidth <= 0 || textureHeight <= 0) {
+            Logging::Error() << "SaveMap() failed because the terrain dimensions are invalid.";
+            return;
+        }
+        const size_t floatCount = static_cast<size_t>(textureWidth) * static_cast<size_t>(textureHeight);
+        if (!std::in_range<uint32_t>(floatCount)) {
+            Logging::Error() << "SaveMap() failed because the terrain dimensions exceed the map format.";
+            return;
+        }
+        const size_t dataSize = mapData->GetHeightMapData().size();
+        const size_t controlDataSize = mapData->GetTerrainControlData().size();
 
         // Validate height map data size
         if (dataSize != floatCount) {
@@ -60,6 +68,10 @@ namespace Unloved::MapManager {
         
         std::string createInfoJson = JSON::CreateInfoCollectionToJSON(createInfoCollection);
         std::string additionalJson = JSON::AdditionalMapDataToJSON(mapData->GetAdditionalMapData());
+        if (!std::in_range<uint32_t>(createInfoJson.size()) || !std::in_range<uint32_t>(additionalJson.size())) {
+            Logging::Error() << "SaveMap() failed because a JSON section exceeds the map format.";
+            return;
+        }
 
         // Create the file
         std::string outputPath = "res/maps/" + mapName + ".map";
@@ -74,8 +86,8 @@ namespace Unloved::MapManager {
         header.version = HELL_MAP_VERSION;
         header.chunkCountX = mapData->GetChunkCountX();
         header.chunkCountZ = mapData->GetChunkCountZ();
-        header.createInfoJsonLength = createInfoJson.size();
-        header.additionalJsonLength = additionalJson.size();
+        header.createInfoJsonLength = static_cast<uint32_t>(createInfoJson.size());
+        header.additionalJsonLength = static_cast<uint32_t>(additionalJson.size());
         MapFile::CopySignature(header.signature, HELL_MAP_SIGNATURE);
         file.write(reinterpret_cast<const char*>(&header), sizeof(MapHeader));
 

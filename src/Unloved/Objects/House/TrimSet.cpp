@@ -82,22 +82,22 @@ void TrimSet::CreateRenderItems() {
 
     std::vector<glm::vec2> pts;
     pts.reserve(count);
-    for (int i = 0; i < count; ++i) {
+    for (size_t i = 0; i < count; ++i) {
         const glm::vec3& p = m_corners[i].m_position;
         pts.emplace_back(p.x, p.z); // 2D projection
     }
 
     float area2 = 0.0f;
-    for (int i = 0; i < count; ++i) {
+    for (size_t i = 0; i < count; ++i) {
         const glm::vec2& a = pts[i];
         const glm::vec2& b = pts[(i + 1) % count];
         area2 += a.x * b.y - b.x * a.y;
     }
     bool ccw = area2 > 0.0f; // True if polygon is CCW
 
-    for (int i = 0; i < count; ++i) {
-        int prev = (i - 1 + count) % count;
-        int next = (i + 1) % count;
+    for (size_t i = 0; i < count; ++i) {
+        const size_t prev = (i == 0) ? count - 1 : i - 1;
+        const size_t next = (i + 1) % count;
 
         glm::vec2 e1 = glm::normalize(pts[i] - pts[prev]);
         glm::vec2 e2 = glm::normalize(pts[next] - pts[i]);
@@ -110,8 +110,6 @@ void TrimSet::CreateRenderItems() {
         else
             external = cross > 0.0f;  // Concave for CW
 
-        const glm::vec3& cornerPosition = m_corners[i].m_position;
-        const glm::vec3& nextCornerPosition = m_corners[next].m_position;
 
         if (external) {
             m_corners[i].m_internal = false;
@@ -260,7 +258,7 @@ void TrimSet::CleanUp() {
 
 }
 
-void TrimSet::RenderDebug(const glm::vec3& color) {
+void TrimSet::RenderDebug(const glm::vec3&) {
 
   //for (int i = 0; i < m_corners.size(); i++) {
   //    const glm::vec3& point = m_corners[i].m_position;

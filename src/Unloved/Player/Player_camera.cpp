@@ -53,7 +53,7 @@ void Player::UpdateHeadBob(float deltaTime) {
 
         m_headBobTime += deltaTime;
 
-        float frequency = 14.4;
+        float frequency = 14.4f;
         if (IsCrouching()) {
             frequency *= 0.75f;
         }

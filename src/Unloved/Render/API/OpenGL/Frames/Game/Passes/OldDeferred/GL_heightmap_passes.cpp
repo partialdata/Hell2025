@@ -234,7 +234,7 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformInt("u_terrainMaterial3", sandMaterialIndex == -1 ? fallbackMaterialIndex : sandMaterialIndex);
 
         if (RenderDataManager::IsHeightMapEditing()) {
-            OpenGL::SetUniformFloat("u_textureScaling", 0.1);
+            OpenGL::SetUniformFloat("u_textureScaling", 0.1f);
         }
 
         glBindTextureUnit(6, roadFramebuffer->GetColorAttachmentHandleByName("RoadMask"));

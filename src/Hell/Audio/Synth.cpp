@@ -7,11 +7,11 @@
 #include <array>
 #include <iostream>
 
-void PrintSettings(void* data, const char* name, int type) {
+void PrintSettings(void*, const char* name, int type) {
     std::cout << "Setting: Name='" << name << "', Type=" << type << "\n";
 }
 
-void ErrorCallback(int level, const char* message, void* user_data) {
+void ErrorCallback(int, const char* message, void*) {
     if (Hell::Synth::LogToConsoleEnabled()) {
         fprintf(stderr, "%s\n", message);
     }
@@ -100,7 +100,7 @@ namespace Hell::Synth {
         fluid_synth_noteoff(g_synth, 0, note);
     }
 
-    void Update(float deltaTime) {
+    void Update(float) {
        
     }
 

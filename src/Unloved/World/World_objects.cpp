@@ -525,8 +525,8 @@ namespace Unloved::World {
 
     PianoKey* GetPianoKeyByObjectId(uint64_t objectId) {
         for (Piano& piano : GetPianos()) {
-            if (piano.PianoKeyExists(objectId)) {
-                return piano.GetPianoKey(objectId);
+            if (PianoKey* key = piano.GetPianoKey(objectId)) {
+                return key;
             }
         }
         return nullptr;

@@ -529,7 +529,7 @@ glm::vec3 Player::GetViewportColorTint() {
     glm::vec3 colorTint = glm::vec3(1, 1, 1);
 
     if (InventoryIsOpen() && GetInventoryState() == InventoryState::EXAMINE_ITEM) {
-        colorTint = glm::vec3(0.325);
+        colorTint = glm::vec3(0.325f);
     }
 
     if (IsDead()) {

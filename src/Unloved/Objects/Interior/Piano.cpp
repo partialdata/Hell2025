@@ -12,6 +12,8 @@
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Systems/NavMesh/NavMesh.h"
 
+#include <utility>
+
 namespace Unloved {
 
 Piano::Piano(uint64_t id, PianoCreateInfo createInfo) {
@@ -134,7 +136,7 @@ void Piano::Init(uint64_t id, PianoCreateInfo createInfo, SpawnOffset spawnOffse
         for (uint32_t meshId : model->GetMeshIndices()) {
             if (Mesh* mesh = Hell::ResourceManager::GetMeshBuffer("AssetGeometry").GetMeshById(meshId)) {
                 if (mesh->name.find("Yamaha_Key_") != std::string::npos) {
-                    uint64_t keyId = Unloved::GetNextCustomId();
+                    const uint32_t keyId = Unloved::GetNextCustomId();
                     PianoKey& pianoKey = m_keys[keyId];
                     pianoKey.m_meshName = mesh->name;
                     pianoKey.m_note = MeshNameToNote(mesh->name);
@@ -223,8 +225,6 @@ void Piano::Update(float deltaTime) {
 
     // Update keys
     for (auto& pair : m_keys) {
-        const uint32_t& objectId = pair.first;
-
         PianoKey& key = pair.second;
         key.Update(deltaTime, m_soundFontName);
 
@@ -246,7 +246,6 @@ void Piano::TriggerInternalNoteFromExternalBulletHit(glm::vec3 bulletHitPositon)
     PianoKey* closetKey = nullptr;
 
     for (auto& pair : m_keys) {
-        const uint64_t& objectId = pair.first;
         PianoKey& key = pair.second;
         float distance = glm::distance(key.m_worldSpaceCenter, bulletHitPositon);
         if (distance < closetDistance) {
@@ -260,17 +259,12 @@ void Piano::TriggerInternalNoteFromExternalBulletHit(glm::vec3 bulletHitPositon)
     }
 }
 
-bool Piano::PianoKeyExists(uint64_t pianoKeyId) {
-    return (m_keys.find(pianoKeyId) != m_keys.end());
-}
-
 void Piano::PlayMajorFirstInversion(int rootNote) {
 
     int fifth = rootNote - 5;
     int majorThird = rootNote + 4;
 
     for (auto& pair : m_keys) {
-        const uint64_t& objectId = pair.first;
         PianoKey& key = pair.second;
 
         if (key.m_note == rootNote) {
@@ -291,7 +285,6 @@ void Piano::PlayMajor7th(int rootNote) {
     int majorThird = rootNote - 5 - 3;
 
     for (auto& pair : m_keys) {
-        const uint64_t& objectId = pair.first;
         PianoKey& key = pair.second;
 
         if (key.m_note == rootNote) {
@@ -362,9 +355,10 @@ void Piano::SetSustain(bool value) {
 
 
 PianoKey* Piano::GetPianoKey(uint64_t pianoKeyId) {
-    if (!PianoKeyExists(pianoKeyId)) return nullptr;
+    if (!std::in_range<uint32_t>(pianoKeyId)) return nullptr;
 
-    return &m_keys[pianoKeyId];
+    const auto it = m_keys.find(static_cast<uint32_t>(pianoKeyId));
+    return it != m_keys.end() ? &it->second : nullptr;
 }
 
 uint32_t Piano::MeshNameToNote(const std::string& meshName) {

@@ -318,7 +318,7 @@ namespace Unloved {
 
     void Dobermann::CreateCharacterController(const glm::vec3& position) {
         float capsuleHeight = 0.2f;
-        float capsuleRadius = 0.15;
+        float capsuleRadius = 0.15f;
 
         PhysicsFilterData physicsFilterData;
         physicsFilterData.raycastGroup = RaycastGroup::RAYCAST_ENABLED;

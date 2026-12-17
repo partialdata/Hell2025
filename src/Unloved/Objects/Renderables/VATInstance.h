@@ -26,7 +26,7 @@ struct VATRenderItem {
     glm::vec4 boundsMax;
 
     float fps;
-    float frameCount;
+    int32_t frameCount;
     float currentTime;
     int32_t mirror;
 

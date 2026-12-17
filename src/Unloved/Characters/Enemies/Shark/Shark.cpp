@@ -77,7 +77,7 @@ namespace Unloved {
         skinnedGameObject->SetSkinnedModel("Shark");
         skinnedGameObject->SetName("GreatestGreatWhiteShark");
         skinnedGameObject->SetAllMeshMaterials("Shark");
-        skinnedGameObject->SetScale(0.01);
+        skinnedGameObject->SetScale(0.01f);
         skinnedGameObject->SetPosition(glm::vec3(0, 0, 0));
         skinnedGameObject->SetAnimatorInstanceId(m_animatorInstanceId);
 

@@ -23,8 +23,6 @@
 #include <iostream>
 #include <string_view>
 
-#define GLM_FORCE_DEPTH_ZERO_TO_ONE
-
 int main(int argc, char** argv) {
     namespace Benchmark = Unloved::RenderBenchmark;
     using Clock = std::chrono::steady_clock;

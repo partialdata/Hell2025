@@ -99,7 +99,7 @@ namespace Unloved {
         }
     }
 
-    void Shark::Update(float deltaTime) {
+    void Shark::Update(float) {
         m_right = glm::cross(m_forward, glm::vec3(0, 1, 0));
         m_left = -m_right;
         UpdateSpinePose();

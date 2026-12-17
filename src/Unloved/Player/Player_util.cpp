@@ -11,12 +11,10 @@ glm::ivec2 Player::GetViewportCenter() {
     if (!viewport->IsVisible()) return glm::ivec2(0, 0);
 
     const Resolutions& resolutions = Config::GetResolutions();
-    int width = resolutions.ui.x * viewport->GetSize().x;
-    int height = resolutions.ui.y * viewport->GetSize().y;
-    int xLeft = resolutions.ui.x * viewport->GetPosition().x;
-    int xRight = xLeft + width;
-    int yTop = resolutions.ui.y * viewport->GetPosition().y;
-    int yBottom = yTop + height;
+    const int width = static_cast<int>(resolutions.ui.x * viewport->GetSize().x);
+    const int height = static_cast<int>(resolutions.ui.y * viewport->GetSize().y);
+    const int xLeft = static_cast<int>(resolutions.ui.x * viewport->GetPosition().x);
+    const int yTop = static_cast<int>(resolutions.ui.y * viewport->GetPosition().y);
     int centerX = xLeft + (width / 2);
     int centerY = yTop + (height / 2);
     return glm::ivec2(centerX, centerY);

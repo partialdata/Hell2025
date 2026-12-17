@@ -34,7 +34,7 @@ struct OpenGLFrameBuffer {
     void ClearAttachmentR(const std::string& attachmentName, GLfloat r);
     void ClearTexImage(const std::string& attachmentName, GLfloat r, GLfloat g, GLfloat b, GLfloat a);
     void ClearAttachmentI(const std::string& attachmentName, GLint r, GLint g = 0, GLint b = 0, GLint a = 0);
-    void ClearAttachmentUI(const std::string& attachmentName, GLint r, GLint g = 0, GLint b = 0, GLint a = 0);
+    void ClearAttachmentUI(const std::string& attachmentName, GLuint r, GLuint g = 0, GLuint b = 0, GLuint a = 0);
     void ClearAttachmenSubRegion(const std::string& attachmentName, GLint xOffset, GLint yOffset, GLsizei width, GLsizei height, GLfloat r, GLfloat g = 0.0f, GLfloat b = 0.0f, GLfloat a = 0.0f);
     void ClearAttachmenSubRegionInt(const std::string& attachmentName, GLint xOffset, GLint yOffset, GLsizei width, GLsizei height, GLint r, GLint g = 0, GLint b = 0, GLint a = 0);
     void ClearAttachmenSubRegionUInt(const std::string& attachmentName, GLint xOffset, GLint yOffset, GLsizei width, GLsizei height, GLuint r, GLuint g = 0, GLuint b = 0, GLuint a = 0);

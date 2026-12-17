@@ -1,13 +1,10 @@
 #include "Camera.h"
 
 #include "Hell/Common/Constants.h"
-#include "Hell/Input.h"
 
 #include <glm/gtc/type_ptr.hpp>
 
 #include <algorithm>
-
-namespace Input = Hell::Input;
 
 namespace Unloved {
 
@@ -114,13 +111,6 @@ const glm::vec3& Camera::GetRight() const {
 
 const glm::vec3 Camera::GetForwardXZ() const {
     return glm::normalize(glm::vec3(m_forward.x, 0.0f, m_forward.z));
-}
-
-void Camera::Orbit(float pitchOffset, float yawOffset) {
-
-    float sensitivity = 0.002f;
-    AddPitch(-Input::GetMouseOffsetY() * sensitivity);
-    AddYaw(-Input::GetMouseOffsetX() * sensitivity);
 }
 
 }

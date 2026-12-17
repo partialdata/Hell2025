@@ -109,7 +109,7 @@ namespace UIBackEnd {
 
         CanvasState& canvasState = GetCanvasState(canvas);
         const glm::ivec2 resolution(static_cast<int32_t>(canvasState.resolution.x), static_cast<int32_t>(canvasState.resolution.y));
-        TextBlitter::BlitText(text, fontName, originX, originY, resolution, alignment, scale, textureIndex, g_vertices, g_indices);
+        TextBlitter::BlitText(text, fontName, originX, originY, resolution, alignment, scale, g_vertices, g_indices);
 
         size_t indexCount = g_indices.size() - baseIndex;
         if (indexCount == 0) return;

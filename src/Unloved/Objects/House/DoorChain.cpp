@@ -11,7 +11,7 @@ namespace Unloved {
 namespace Input = Hell::Input;
 
 
-DoorChain::DoorChain(uint64_t id, DoorChainCreateInfo& createInfo, SpawnOffset& spawnOffset) {
+DoorChain::DoorChain(uint64_t, DoorChainCreateInfo& createInfo, SpawnOffset&) {
 
     Model* model = Hell::ResourceManager::GetModelByName("ChainLink");
     if (!model) return;
@@ -57,7 +57,6 @@ DoorChain::DoorChain(uint64_t id, DoorChainCreateInfo& createInfo, SpawnOffset& 
     {
         float mass = 1.0f;
         m_kinematicOriginPhysicsId = Hell::Physics::CreateRigidDynamicFromBoxExtents(originTransform, sizeOfOriginBox, true, mass, filterData, glm::mat4(1.0f));
-        RigidDynamic* rigidDynamic = Hell::Physics::GetRigidDynamicById(m_kinematicOriginPhysicsId);
     }
 
     // Chain link
@@ -70,7 +69,7 @@ DoorChain::DoorChain(uint64_t id, DoorChainCreateInfo& createInfo, SpawnOffset& 
         Transform translation;
         translation.position = chainOrigin;
         translation.position -= linkBeginOffset;
-        translation.position += (linkAxisWorld * linkSpacing * glm::vec3(i));
+        translation.position += (linkAxisWorld * linkSpacing * static_cast<float>(i));
 
         Transform localRotation;
         if (!isEven) {
@@ -193,7 +192,6 @@ void DoorChain::SubmitRenderItems() {
             glm::mat4 modelMatrix = rigidDynamic->GetWorldTransform();
 
             const int32_t materialIndex = Hell::ResourceManager::GetMaterialIndexByName("Tokarev");
-            Material* material = Hell::ResourceManager::GetMaterialByIndex(materialIndex);
             RenderItem renderItem;
             renderItem.modelMatrix = modelMatrix;
             renderItem.inverseModelMatrix = glm::inverse(renderItem.modelMatrix);

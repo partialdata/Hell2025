@@ -52,7 +52,6 @@ namespace OpenGL::Renderer {
         glBindVertexArray(meshBuffer.GetVAO());
 
         const DrawCommandsSet& drawInfoSet = Unloved::RenderDataManager::GetDrawInfoSet();
-        const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
 
         for (int i = 0; i < 4; i++) {
             Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
@@ -93,7 +92,6 @@ namespace OpenGL::Renderer {
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, meshBuffer.GetEBO());
 
         const DrawCommandsSet& drawInfoSet = Unloved::RenderDataManager::GetDrawInfoSet();
-        const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
 
         // Default
         OpenGL::SetUniformBool("u_alphaDiscard", false);
@@ -145,7 +143,6 @@ namespace OpenGL::Renderer {
         ProfilerOpenGLZoneFunction();
 
         const DrawCommandsSet& drawInfoSet = Unloved::RenderDataManager::GetDrawInfoSet();
-        const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
 
         OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
         OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("GBuffer");
@@ -174,7 +171,6 @@ namespace OpenGL::Renderer {
         OpenGL::BindSSBO(SSBO_IDX_DRAW_RENDER_ITEM_INDICES, "DrawRenderItemIndices");
         OpenGL::SetUniformBool("u_flipNormalMapY", ShouldFlipNormalMapY());
 
-        OpenGLFrameBuffer* decalMasksFBO = OpenGL::ResourceManager::GetFrameBufferPtr("DecalMasks");
 
         gBuffer->Bind();
         //gBuffer->DrawBuffers({ "BaseColor", "Normal", "RMA", "Emissive", "VelocityXYOcclusionSubSurface" });

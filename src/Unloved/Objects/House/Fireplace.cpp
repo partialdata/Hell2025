@@ -93,7 +93,7 @@ void Fireplace::ConfigureMeshNodes() {
         door.openable.openAxis = OpenAxis::ROTATE_Y_NEG;
         door.openable.initialOpenState = OpenState::CLOSED;
         door.openable.minOpenValue = 0.0f;
-        door.openable.maxOpenValue = 1.7;
+        door.openable.maxOpenValue = 1.7f;
         door.openable.openSpeed = 7.25f;
         door.openable.closeSpeed = 7.25f;
         //door.openable.openingAudio = "BathroomCabinetOpen.wav";
@@ -221,7 +221,7 @@ void Fireplace::SetType(FireplaceType type) {
     HouseBuilder::MarkDirty();
 }
 
-void Fireplace::Update(float deltaTime) {
+void Fireplace::Update(float) {
     m_meshNodes.Update(m_worldMatrix);
 
     if (m_navMeshTransformDirty) {

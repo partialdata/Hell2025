@@ -163,7 +163,6 @@ namespace OpenGL::Renderer {
         OpenGL::Util::ScopedDebugGroup debugGroup("Spotlight shadow maps");
         ProfilerOpenGLZoneFunction();
 
-        OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("ShadowMap");
         OpenGLShadowMap* shadowMapsFBO = OpenGL::ResourceManager::GetShadowMapPtr("FlashlightShadowMaps");
         //const DrawCommandsSet& drawInfoSet = Unloved::RenderDataManager::GetDrawInfoSet();
         const FlashLightShadowMapDrawInfo& flashLightShadowMapDrawInfo = Unloved::RenderDataManager::GetFlashLightShadowMapDrawInfo();

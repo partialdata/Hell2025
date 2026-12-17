@@ -59,7 +59,6 @@ namespace Unloved {
             m_agroState == KanagarooAgroState::ANGRY &&
             m_timeSinceIdleBegan > coolDownDuration) {
 
-            Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(0);
             glm::vec3 playerPosition = player->GetCameraPosition();
             GoToTarget(playerPosition);
         }

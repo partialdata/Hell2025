@@ -17,7 +17,7 @@ namespace Unloved {
 
     void Kangaroo::CreateCharacterController(glm::vec3 position) {
         float capsuleHeight = 1.4f;
-        float capsuleRadius = 0.4;
+        float capsuleRadius = 0.4f;
 
         PhysicsFilterData physicsFilterData;
         physicsFilterData.raycastGroup = RaycastGroup::RAYCAST_ENABLED;

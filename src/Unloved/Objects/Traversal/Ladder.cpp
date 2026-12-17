@@ -78,7 +78,7 @@ bool Ladder::SetEditableAxisSpanPointPosition(uint32_t pointIndex, const glm::ve
     return true;
 }
 
-void Ladder::Update(float deltaTime) {
+void Ladder::Update(float) {
     m_meshNodes.Update(m_modelMatrix);
 
     //RenderDebug();

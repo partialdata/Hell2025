@@ -15,6 +15,6 @@ namespace Unloved::OpenableManager {
     void UnlockOpenablebyId(uint32_t openableId);
 
     bool OpenableExists(uint32_t openableId);
-    bool IsInteractable(uint32_t openableId, const glm::vec3& viewPos);
+    bool IsInteractable(uint32_t openableId);
     Openable* GetOpenableByOpenableId(uint32_t openableId);
 }

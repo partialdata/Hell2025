@@ -240,14 +240,14 @@ void DDGIVolume::UpdateDDGISceneBvh() {
     }
 
     // Add the house
-    PrimitiveInstance& instance = instances.emplace_back();
-    instance.worldAabbBoundsMin = houseMeshBvh->m_nodes[0].boundsMin; // This works because the house mesh never rotates
-    instance.worldAabbBoundsMax = houseMeshBvh->m_nodes[0].boundsMax; // This works because the house mesh never rotates
-    instance.objectId = 0;
-    instance.worldTransform = glm::mat4(1.0f);
-    instance.inverseWorldTransform = glm::inverse(instance.worldTransform);
-    instance.meshBvhId = m_houseBvhId;
-    instance.worldAabbCenter = (instance.worldAabbBoundsMin + instance.worldAabbBoundsMax) * 0.5f;
+    PrimitiveInstance& houseInstance = instances.emplace_back();
+    houseInstance.worldAabbBoundsMin = houseMeshBvh->m_nodes[0].boundsMin; // This works because the house mesh never rotates
+    houseInstance.worldAabbBoundsMax = houseMeshBvh->m_nodes[0].boundsMax; // This works because the house mesh never rotates
+    houseInstance.objectId = 0;
+    houseInstance.worldTransform = glm::mat4(1.0f);
+    houseInstance.inverseWorldTransform = glm::inverse(houseInstance.worldTransform);
+    houseInstance.meshBvhId = m_houseBvhId;
+    houseInstance.worldAabbCenter = (houseInstance.worldAabbBoundsMin + houseInstance.worldAabbBoundsMax) * 0.5f;
 
     const uint64_t doorProxyBvhId = CoarseWorldBVH::GetDoorProxyBvhId();
     if (doorProxyBvhId != 0) {
@@ -276,9 +276,9 @@ void DDGIVolume::DebugDraw() {
     AABB aabb = AABB(GetBoundsMin(), GetBoundsMax());
     DebugDraw::DrawAABB(aabb, YELLOW);
 
-    for (uint32_t x = 0; x < m_probeCountX; x++) {
-        for (uint32_t y = 0; y < m_probeCountY; y++) {
-            for (uint32_t z = 0; z < m_probeCountZ; z++) {
+    for (int32_t x = 0; x < m_probeCountX; x++) {
+        for (int32_t y = 0; y < m_probeCountY; y++) {
+            for (int32_t z = 0; z < m_probeCountZ; z++) {
                 glm::vec3 probePosition = GetProbeBaseWorldPosition(glm::ivec3(x, y, z));
                 DebugDraw::DrawPoint(probePosition, RED);
             }

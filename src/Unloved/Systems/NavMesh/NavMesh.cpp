@@ -199,7 +199,6 @@ namespace Unloved::NavMeshManager {
 
         // Clear all static paths at all levels
         for (auto& it : m_levelInfo) {
-            int key = it.first;
             LevelInfo& levelInfo = it.second;
             levelInfo.staticPaths.clear();
             levelInfo.staticObstaclePaths.clear();
@@ -243,7 +242,6 @@ namespace Unloved::NavMeshManager {
 
         // Boolean ops + Triangulation per level
         for (auto& it : m_levelInfo) {
-            int key = it.first;
             LevelInfo& levelInfo = it.second;
             Clipper2Lib::PathsD pathsUnion = Clipper2Lib::Union(levelInfo.staticPaths, Clipper2Lib::FillRule::NonZero);
 
@@ -264,7 +262,6 @@ namespace Unloved::NavMeshManager {
 
         // Clear all dynamic paths at all levels
         for (auto& it : m_levelInfo) {
-            int key = it.first;
             LevelInfo& levelInfo = it.second;
             levelInfo.dynamicObstaclePaths.clear();
             levelInfo.solutionDynamic.clear();
@@ -281,7 +278,6 @@ namespace Unloved::NavMeshManager {
 
         // Boolean ops + Triangulation per level
         for (auto& it : m_levelInfo) {
-            int key = it.first;
             LevelInfo& levelInfo = it.second;
             levelInfo.solutionDynamic = Clipper2Lib::Union(levelInfo.dynamicObstaclePaths, Clipper2Lib::FillRule::NonZero);
         }
@@ -1102,7 +1098,7 @@ namespace Unloved::NavMeshManager {
     }
 
     Clipper2Lib::PathsD DeflatePaths(const Clipper2Lib::PathsD& paths, float agentRadius) {
-        float delta = -static_cast<double>(agentRadius);
+        const float delta = -agentRadius;
         Clipper2Lib::JoinType jointType = Clipper2Lib::JoinType::Miter;
         Clipper2Lib::EndType polygon = Clipper2Lib::EndType::Polygon;
         double miterLimit = 2.0f;

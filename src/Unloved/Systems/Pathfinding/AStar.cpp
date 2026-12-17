@@ -172,8 +172,6 @@ void AStar::PrintPath() {
                 }
             }
 
-            int idx = Index1D(x, y);
-
             if (x == m_start->x && y == m_start->y) {
                 std::cout << "A";
             }
@@ -184,7 +182,7 @@ void AStar::PrintPath() {
                 std::cout << ".";
             }
             else if (AStarMap::IsCellObstacle(x, y)) {
-                std::cout << char(219);
+                std::cout << '\xDB';
             }
             else {
                 std::cout << " ";
@@ -230,9 +228,8 @@ void AStar::BuildFinalPath() {
     glm::vec2 startPoint = glm::vec2(m_start->x + 0.5f, m_start->y + 0.5f);
     glm::vec2 endPoint = glm::vec2(m_destination->x + 0.5f, m_destination->y + 0.5f);
     m_intersectionPoints.push_back(startPoint);
-    for (int j = 0; j < m_finalPath.size(); j++) {
-        Cell* cell = m_finalPath[j];
-        m_intersectionPoints.push_back(glm::vec2(cell->x, cell->y));
+    for (const Cell* pathCell : m_finalPath) {
+        m_intersectionPoints.push_back(glm::vec2(pathCell->x, pathCell->y));
     }
     m_intersectionPoints.push_back(endPoint);
 }

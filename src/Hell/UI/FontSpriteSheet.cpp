@@ -90,7 +90,7 @@ namespace FontSpriteSheetPacker {
         int textureWidth = static_cast<int>(std::ceil(std::sqrt(totalArea)));
 
         // Calculate the first character's data
-        int charCount = imageDataList.size();
+        const size_t charCount = imageDataList.size();
 
         std::vector<FontSpriteSheet::CharData> charDataList(charCount);
         charDataList[0].id = codepoints[0];
@@ -104,7 +104,7 @@ namespace FontSpriteSheetPacker {
         int cursorX = charDataList[0].atlasX + charDataList[0].width + padX;
         int cursorY = padY;
 
-        for (int i = 1; i < charCount; i++) {
+        for (size_t i = 1; i < charCount; i++) {
             int charWidth = imageDataList[i].m_width;
 
             if (cursorX + charWidth > textureWidth) {

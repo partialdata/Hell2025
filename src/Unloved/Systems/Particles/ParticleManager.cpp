@@ -20,7 +20,6 @@ namespace ParticleManager {
 
         const glm::vec3& cameraPosition = player->GetCameraPosition();
         const glm::vec3& cameraForward = player->GetCameraForward();
-        const glm::vec3& cameraRight = player->GetCameraRight();
         const glm::vec3& cameraUp = player->GetCameraUp();
         const float yVel = player->m_yVelocity;
 
@@ -77,10 +76,7 @@ namespace ParticleManager {
             bool spawn = Hell::Random::Float(0.0f, 1.0f) < spawnChance;
 
             if (spawn) {
-                const glm::vec3& cameraPosition = player->GetCameraPosition();
-                const glm::vec3& cameraForward = player->GetCameraForward();
                 const glm::vec3& cameraRight = player->GetCameraRight();
-                const glm::vec3& cameraUp = player->GetCameraUp();
 
                 glm::vec3 spawnPos = cameraPosition;
                 spawnPos += cameraForward * 0.1f;
@@ -107,12 +103,10 @@ namespace ParticleManager {
 
         //std::cout << "Particle count: " << g_particles.size() << "\n";
 
-        for (int i = 0; i < g_particles.size(); i++) {
-            if (g_particles[i].position.y > Ocean::GetOceanOriginY()) {
-                g_particles.erase(g_particles.begin() + i);
-                i--;
-            }
-        }
+        const float oceanHeight = Ocean::GetOceanOriginY();
+        std::erase_if(g_particles, [oceanHeight](const Particle& particle) {
+            return particle.position.y > oceanHeight;
+        });
 
         if (player->CameraIsUnderwater()) {
             //std::cout << player->m_yVelocity << "\n";
@@ -122,11 +116,11 @@ namespace ParticleManager {
     void SpawnParticle(const glm::vec3& position) {
         Particle& particle = g_particles.emplace_back();
         particle.position = position;
-        particle.velocity.x = Hell::Random::Float(-0.1, 0.1);
-        particle.velocity.y = Hell::Random::Float(0.25, 0.5);
-        particle.velocity.z = Hell::Random::Float(-0.1, 0.1);
+        particle.velocity.x = Hell::Random::Float(-0.1f, 0.1f);
+        particle.velocity.y = Hell::Random::Float(0.25f, 0.5f);
+        particle.velocity.z = Hell::Random::Float(-0.1f, 0.1f);
         particle.rotation = Hell::Random::Float(0, HELL_PI * 2.0f);
-        particle.scale = Hell::Random::Float(0.025, 0.075);
+        particle.scale = Hell::Random::Float(0.025f, 0.075f);
         particle.alphaFade = 1.0f;
     }
 

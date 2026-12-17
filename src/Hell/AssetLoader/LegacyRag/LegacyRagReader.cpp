@@ -159,7 +159,7 @@ namespace Hell::AssetLoader::LegacyRag {
         glm::dmat4 matrix(1.0);
         for (size_t column = 0; column < 4; column++) {
             for (size_t row = 0; row < 4; row++) {
-                matrix[column][row] = values[column * 4 + row].get<double>();
+                matrix[static_cast<int>(column)][static_cast<int>(row)] = values[column * 4 + row].get<double>();
             }
         }
         return matrix;

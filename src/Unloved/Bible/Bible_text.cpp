@@ -2,12 +2,15 @@
 #include "Hell/Common/Constants.h"
 #include "Hell/Common/Random.h"
 
-namespace Unloved::Bible {
-    const std::string& PickRandom(const std::vector<std::string>& vector) {
-        if (vector.empty()) return UNDEFINED_STRING;
+#include <random>
 
-        int rand = Hell::Random::Int(0, vector.size() - 1);
-        return vector[rand];
+namespace Unloved::Bible {
+    const std::string& PickRandom(const std::vector<std::string>& options) {
+        static const std::string undefined = UNDEFINED_STRING;
+        if (options.empty()) return undefined;
+
+        std::uniform_int_distribution<size_t> pick(0, options.size() - 1);
+        return options[pick(Hell::Random::Generator())];
     }
 
     const std::string& MermaidShopGreeting() {

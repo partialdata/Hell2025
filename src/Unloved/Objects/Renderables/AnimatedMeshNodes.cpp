@@ -9,7 +9,7 @@
 
 namespace Unloved {
 
-void AnimatedMeshNodes::Init(uint64_t parentId, const std::string& modelName, const std::vector<AnimatedMeshNodeCreateInfo>& createInfoSet) {
+void AnimatedMeshNodes::Init(uint64_t, const std::string&, const std::vector<AnimatedMeshNodeCreateInfo>&) {
 
 }
 

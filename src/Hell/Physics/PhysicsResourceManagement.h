@@ -41,13 +41,13 @@ namespace Hell::Physics {
     void RemoveAnyCharacterControllerMarkedForRemoval();
     void MarkCharacterControllerForRemoval(uint64_t characterControllerId);
     bool CharacterControllerExists(uint64_t characterControllerId);
-    int GetCharacterControllerCount();
+    size_t GetCharacterControllerCount();
 
     D6Joint* GetD6JointById(uint64_t d6JointId);
     void RemoveAnyD6JointMarkedForRemoval();
     void MarkD6JointForRemoval(uint64_t d6JointId);
     bool D6JointExists(uint64_t d6JointId);
-    int GetD6JointCount();
+    size_t GetD6JointCount();
 
     void RemoveAnyHeightFieldMarkedForRemoval();
     void MarkAllHeightFieldsForRemoval();
@@ -63,14 +63,14 @@ namespace Hell::Physics {
     void MarkRigidDynamicForRemoval(uint64_t rigidDynamicId);
     void RemoveAnyRigidDynamicMarkedForRemoval();
     RigidDynamic* GetRigidDynamicById(uint64_t rigidDynamicId);
-    int GetRigidDynamicCount();
+    size_t GetRigidDynamicCount();
 
     bool RigidStaticExists(uint64_t rigidStaticId);
     RigidStatic* GetRigidStaitcById(uint64_t rigidStaticId);
     void MarkRigidStaticForRemoval(uint64_t rigidStaticId);
     void RemoveRigidStatic(uint64_t rigidStaticId);
     void RemoveAnyRigidStaticMarkedForRemoval();
-    int GetRigidStaticCount();
+    size_t GetRigidStaticCount();
 
     void CreateHeightField(Hell::vecXZ& worldSpaceOffset, const float* heightValues, float heightScale, float rowScale, float colScale);
 

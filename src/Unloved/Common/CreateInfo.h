@@ -317,7 +317,7 @@ struct MeshNodeCreateInfo {
     RigidDynamicCreateInfo rigidDynamic;
     RigidDynamicCreateInfo rigidDynamicConvexHull; // needs implementing
     RigidStaticCreateInfo rigidStatic;
-    int32_t customId;
+    uint32_t customId = 0;
     DecalType decalType = DecalType::PLASTER;
     bool forceDynamic = false;
 	bool castShadows = true;

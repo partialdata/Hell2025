@@ -58,7 +58,7 @@ namespace {
                 for (size_t destinationAxis = 0; destinationAxis < sourceAxes.size(); destinationAxis++) {
                     const size_t sourceAxis = sourceAxes[destinationAxis];
                     const float direction = (signMask & (1U << destinationAxis)) == 0 ? 1.0f : -1.0f;
-                    basis[destinationAxis] = AXES[sourceAxis] * direction;
+                    basis[static_cast<glm::length_t>(destinationAxis)] = AXES[sourceAxis] * direction;
                     candidate.limits[destinationAxis] = authoredLimits[sourceAxis];
                 }
 

@@ -1187,7 +1187,6 @@ namespace Unloved::EditorSession::Inspector {
             };
 
             const WallCreateInfo& createInfo = wall->GetCreateInfo();
-            const std::vector<std::string>& interiorMaterials = ObjectOptions::GetInteriorMaterials();
             const std::vector<std::string>& weatherBoardMaterials = ObjectOptions::GetWeatherBoardMaterials();
             std::string editorName = World::GetEditorNameById(objectId);
             glm::vec3 position = World::GetPositionById(objectId);

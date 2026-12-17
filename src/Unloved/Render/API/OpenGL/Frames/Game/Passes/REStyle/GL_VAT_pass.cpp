@@ -30,7 +30,6 @@ namespace OpenGL::Renderer {
     void VATPass() {
         ProfilerOpenGLZoneFunction();
 
-        Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("AssetGeometry");
 
         OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
         if (!gBuffer) return;
@@ -51,7 +50,6 @@ namespace OpenGL::Renderer {
 
         OpenGL::RasterizerStateManager::SetRasterizerState(state);
 
-        const float deltaTime = Hell::Time::DeltaTime();
 
         glBindVertexArray(OpenGL::ResourceManager::GetMeshBuffer("AssetGeometry").GetVAO());
 

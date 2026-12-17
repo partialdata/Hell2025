@@ -18,7 +18,6 @@ void GrassMesh::Create() {
     std::vector<GLuint> indices;
 
     // Grass blade parameters
-    float bladeWidth = 0.075f;
     float bladeHeight = 0.15f;
     int segmentCount = 2;
     float bottomWidth = 0.01f;
@@ -35,7 +34,7 @@ void GrassMesh::Create() {
         for (int z = 0; z < GRASS_SIZE; z++) {
             glm::vec3 basePos = m_bladePoints[x][z] + offset;
             basePos.x += randomJitter(generator);
-            basePos.y += randomJitter(generator) * 0.5;
+            basePos.y += randomJitter(generator) * 0.5f;
             basePos.z += randomJitter(generator);
 
             glm::vec3 bendDirection(
@@ -50,7 +49,7 @@ void GrassMesh::Create() {
             glm::vec3 prevOffset(0.0f); 
 
             // Front facing blade
-            int frontOffset = vertices.size();
+            const auto frontOffset = static_cast<GLuint>(vertices.size());
             std::vector<glm::vec3> positions;
 
             for (int s = 0; s <= segmentCount; s++) {
@@ -93,7 +92,7 @@ void GrassMesh::Create() {
             }
 
             // Back facing blade
-            int backOffset = vertices.size();
+            const auto backOffset = static_cast<GLuint>(vertices.size());
             prevOffset = glm::vec3(0.0f);
             positions.clear();
 

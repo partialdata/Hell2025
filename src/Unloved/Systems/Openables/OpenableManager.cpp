@@ -13,7 +13,7 @@ namespace Unloved::OpenableManager {
     }
 
     uint32_t CreateOpenable(const OpenableCreateInfo& createInfo, uint64_t parentObjectId) {
-        uint64_t openableId = GetNextID();
+        const uint32_t openableId = GetNextID();
         Openable& openable = g_openables[openableId];
         openable.Init(createInfo, parentObjectId);
 
@@ -56,9 +56,9 @@ namespace Unloved::OpenableManager {
         return (g_openables.find(openableId) != g_openables.end());
     }
 
-    bool IsInteractable(uint32_t openableId, const glm::vec3& viewPos) {
+    bool IsInteractable(uint32_t openableId) {
         if (Openable* openable = GetOpenableByOpenableId(openableId)) {
-            return openable->IsInteractable(viewPos);
+            return openable->IsInteractable();
         }
         return false;
     }

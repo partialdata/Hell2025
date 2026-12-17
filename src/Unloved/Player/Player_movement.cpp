@@ -80,7 +80,6 @@ void Player::UpdateWalkingMovement(float deltaTime) {
 
 
         float accelerationSpeed = 7.5f;
-        float decelerationSpeed = 4.0f;
         float airbornDamping = 2.5f;
 
         const glm::vec2& move = m_motionInput.movement;
@@ -192,7 +191,6 @@ void Player::UpdateSwimmingMovement(float deltaTime) {
 
 
     float accelerationSpeed = 7.5f;
-    float decelerationSpeed = 4.0f;
     float airbornDamping = 2.5f;
 
     m_walkingSpeed = 4.25f;

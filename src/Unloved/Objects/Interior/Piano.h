@@ -60,7 +60,6 @@ struct Piano {
     void PlayMajor(int rootNote);
     void PlayKey(int note, int velocity = 127, float duration = 0.05f);
 
-    bool PianoKeyExists(uint64_t pianoKeyId);
 	PianoKey* GetPianoKey(uint64_t pianoKeyId);
 
 	MeshNodes& GetMeshNodes()                               { return m_meshNodes; }

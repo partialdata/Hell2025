@@ -88,7 +88,7 @@ public:
     void UpdateFlashlightFrustum();
     void UpdateUI(float deltaTime);
     void UpdateSpriteSheets(float deltaTime);
-    void UpdatePlayingPiano(float deltaTime);
+    void UpdatePlayingPiano();
     void UpdateShop(float deltaTime);
     void UpdateVignette(float deltaTime);
 

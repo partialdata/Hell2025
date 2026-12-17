@@ -10,7 +10,6 @@ struct Camera {
     void SetPosition(glm::vec3 position, const glm::mat4& viewOffset);
     void ResetViewOffset();
     void SetEulerRotation(glm::vec3 rotation);
-    void Orbit(float pitchOffset, float yawOffset);
     void AddPitch(float value);
     void AddYaw(float value);
     void AddHeight(float value);

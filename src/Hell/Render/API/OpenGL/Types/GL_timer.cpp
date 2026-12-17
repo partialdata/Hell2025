@@ -142,7 +142,7 @@ void OpenGLFrameTimer::BuildStringsFromCurrentFrame() {
 
 	m_totalCpuFrameTime = "Total: " + FormatMs(mCpuFrameRollingAverage.GetValue(), kOutputPrecision);
 	m_totalGpuFrameTime = "Total: " + FormatMs(mGpuFrameRollingAverage.GetValue(), kOutputPrecision);
-    m_totalGpuFrameTimeFloat = mGpuFrameRollingAverage.GetValue();
+    m_totalGpuFrameTimeFloat = static_cast<float>(mGpuFrameRollingAverage.GetValue());
 }
 
 void OpenGLFrameTimer::CollectReadyGpuFrames() {

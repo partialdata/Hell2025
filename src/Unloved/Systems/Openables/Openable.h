@@ -37,7 +37,7 @@ struct Openable {
 
     void Init(const OpenableCreateInfo& createInfo, uint64_t parentObjectId);
     void SetParentObjectId(uint64_t parentObjectId);
-    bool IsInteractable(const glm::vec3& cameraPosition);
+    bool IsInteractable();
     std::string Interact(const glm::vec3& cameraPosition, const glm::vec3& cameraForward);
     void Update(float deltaTime);
     bool IsDirty();

@@ -128,7 +128,7 @@ void Window::SetRotationY(float value) {
     HouseBuilder::MarkDirty();
 }
 
-void Window::Update(float deltaTime) {
+void Window::Update(float) {
     // Nothing as of yet
 }
 }

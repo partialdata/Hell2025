@@ -228,9 +228,6 @@ std::vector<glm::vec2> FlattenEarcutInput(const std::vector<std::vector<glm::vec
 
 std::vector<std::vector<glm::vec2>> ConvertClipperToEarcut(const Clipper2Lib::PathsD& solution) {
     std::vector<std::vector<glm::vec2>> earcutInput;
-    std::vector<uint32_t> holeIndices;
-
-    size_t totalVertices = 0;
     for (size_t i = 0; i < solution.size(); ++i) {
         std::vector<glm::vec2> polygon;
         for (const auto& p : solution[i]) {
@@ -238,10 +235,6 @@ std::vector<std::vector<glm::vec2>> ConvertClipperToEarcut(const Clipper2Lib::Pa
         }
 
         if (!polygon.empty()) {
-            if (ComputeSignedArea(polygon) < 0) {
-                holeIndices.push_back(totalVertices);
-            }
-            totalVertices += polygon.size();
             earcutInput.push_back(std::move(polygon));
         }
     }

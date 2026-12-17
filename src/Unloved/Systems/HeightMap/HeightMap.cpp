@@ -298,11 +298,11 @@ namespace Unloved::HeightMap {
     }
 
     float GetWorldSpaceWidth() {
-        return g_chunkCountX * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
+        return static_cast<float>(g_chunkCountX) * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
     }
 
     float GetWorldSpaceDepth() {
-        return g_chunkCountZ * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
+        return static_cast<float>(g_chunkCountZ) * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
     }
 
     const std::vector<float>& GetWorldHeightData() {

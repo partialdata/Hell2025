@@ -762,16 +762,10 @@ namespace Gizmo {
 
         const Resolutions& resolutions = Config::GetResolutions();
         float desiredGizmoHeightPixels = 75.0f;
-
-        int renderTargetWidth = resolutions.gBuffer.x;
         int renderTargetHeight = resolutions.gBuffer.y;
-        float viewportWidth = viewport->GetSize().x * renderTargetWidth;
         float viewportHeight = viewport->GetSize().y * renderTargetHeight;
 
         if (viewport->IsOrthographic()) {
-            float m_aspect = viewportWidth / viewportHeight;
-            float left = -viewport->GetOrthoSize() * m_aspect;
-            float right = viewport->GetOrthoSize() * m_aspect;
             float bottom = -viewport->GetOrthoSize();
             float top = viewport->GetOrthoSize();
             float worldHeight = top - bottom;

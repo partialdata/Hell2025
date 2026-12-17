@@ -14,11 +14,11 @@ namespace Unloved::Bible {
         aks74u.magSize = 30;
         aks74u.muzzleFlashBoneName = "Weapon";
         aks74u.casingEjectionBoneName = "SlideCatch";
-        aks74u.animationCancelFrames.fire = 3.0f;
-        aks74u.animationCancelFrames.reload = 80.0f;
-        aks74u.animationCancelFrames.reloadFromEmpty = 95.0f;
-        aks74u.animationCancelFrames.draw = 75.0f;
-        aks74u.animationCancelFrames.adsFire = 3.0f;
+        aks74u.animationCancelFrames.fire = 3;
+        aks74u.animationCancelFrames.reload = 80;
+        aks74u.animationCancelFrames.reloadFromEmpty = 95;
+        aks74u.animationCancelFrames.draw = 75;
+        aks74u.animationCancelFrames.adsFire = 3;
         aks74u.audioFiles.fire.push_back("AKS74U_Fire0.wav");
         aks74u.audioFiles.fire.push_back("AKS74U_Fire1.wav");
         aks74u.audioFiles.fire.push_back("AKS74U_Fire2.wav");
@@ -63,7 +63,7 @@ namespace Unloved::Bible {
         glock.muzzleFlashBoneName = "Muzzle";
         glock.casingEjectionBoneName = "EjectionPort";
         glock.pistolSlideBoneName = "Slide";
-        glock.pistolSlideOffset = 0.05;
+        glock.pistolSlideOffset = 0.05f;
         glock.reloadMagInFrameNumber = 20;
         glock.reloadEmptyMagInFrameNumber = 20;
         glock.audioFiles.fire.push_back("Glock_Fire0.wav");
@@ -85,7 +85,7 @@ namespace Unloved::Bible {
         glock.animationCancelFrames.adsFire = 2;
         glock.animationCancelFrames.reload = 40;
         glock.animationCancelFrames.reloadFromEmpty = 40;
-        glock.animationCancelFrames.draw = 75.0f;
+        glock.animationCancelFrames.draw = 75;
         glock.damage = 15;
         glock.magSize = 15;
         glock.emptyReloadRequiresSlideOffset = true;
@@ -121,7 +121,7 @@ namespace Unloved::Bible {
         goldeneGlock.muzzleFlashBoneName = "Muzzle";
         goldeneGlock.casingEjectionBoneName = "EjectionPort";
         goldeneGlock.pistolSlideBoneName = "Slide";
-        goldeneGlock.pistolSlideOffset = 0.05;
+        goldeneGlock.pistolSlideOffset = 0.05f;
         goldeneGlock.reloadMagInFrameNumber = 20;
         goldeneGlock.reloadEmptyMagInFrameNumber = 20;
         goldeneGlock.audioFiles.fire.push_back("Glock_Fire0.wav");
@@ -137,7 +137,7 @@ namespace Unloved::Bible {
         goldeneGlock.animationCancelFrames.adsFire = 2;
         goldeneGlock.animationCancelFrames.reload = 40;
         goldeneGlock.animationCancelFrames.reloadFromEmpty = 40;
-        goldeneGlock.animationCancelFrames.draw = 75.0f;
+        goldeneGlock.animationCancelFrames.draw = 75;
         goldeneGlock.damage = 16;
         goldeneGlock.magSize = 80;
         goldeneGlock.emptyReloadRequiresSlideOffset = true;
@@ -220,15 +220,15 @@ namespace Unloved::Bible {
         tokarev.damage = 35;
         tokarev.magSize = 15;
         tokarev.ammo = Ammo::TOKAREV;
-        tokarev.animationCancelFrames.draw = 50.0f;
+        tokarev.animationCancelFrames.draw = 50;
         tokarev.animationCancelFrames.fire = 5;
         tokarev.animationCancelFrames.adsFire = 5;
-        tokarev.animationCancelFrames.reload = 40.0f;
-        tokarev.animationCancelFrames.reloadFromEmpty = 40.0f;
-        tokarev.animationCancelFrames.draw = 75.0f;
+        tokarev.animationCancelFrames.reload = 40;
+        tokarev.animationCancelFrames.reloadFromEmpty = 40;
+        tokarev.animationCancelFrames.draw = 75;
         tokarev.pistolSlideBoneName = "Slide";
         //tokarev.pistolSlideOffset = 5;
-        tokarev.pistolSlideOffset = 0.05;
+        tokarev.pistolSlideOffset = 0.05f;
         tokarev.reloadMagInFrameNumber = 20;
         tokarev.reloadEmptyMagInFrameNumber = 20;
         tokarev.emptyReloadRequiresSlideOffset = true;
@@ -335,11 +335,11 @@ namespace Unloved::Bible {
         p90.magSize = 50;
 
         p90.casingEjectionBoneName = "Ejection_Port";
-        p90.animationCancelFrames.fire = 15.0f;
-        p90.animationCancelFrames.reload = 95.0f;
-        p90.animationCancelFrames.reloadFromEmpty = 95.0f;
-        p90.animationCancelFrames.draw = 75.0f;
-        p90.animationCancelFrames.adsFire = 10.0;
+        p90.animationCancelFrames.fire = 15;
+        p90.animationCancelFrames.reload = 95;
+        p90.animationCancelFrames.reloadFromEmpty = 95;
+        p90.animationCancelFrames.draw = 75;
+        p90.animationCancelFrames.adsFire = 10;
         p90.audioFiles.fire.push_back("P90_Fire0.wav");
         p90.audioFiles.fire.push_back("P90_Fire1.wav");
         p90.audioFiles.fire.push_back("P90_Fire2.wav");
@@ -354,11 +354,11 @@ namespace Unloved::Bible {
         p90.reloadMagInFrameNumber = 23;
         p90.reloadEmptyMagInFrameNumber = 21;
 
-		p90.animationCancelFrames.fire = 3.0f;
-		p90.animationCancelFrames.reload = 80.0f;
-		p90.animationCancelFrames.reloadFromEmpty = 95.0f;
-		p90.animationCancelFrames.draw = 75.0f;
-		p90.animationCancelFrames.adsFire = 3.0f;
+		p90.animationCancelFrames.fire = 3;
+		p90.animationCancelFrames.reload = 80;
+		p90.animationCancelFrames.reloadFromEmpty = 95;
+		p90.animationCancelFrames.draw = 75;
+		p90.animationCancelFrames.adsFire = 3;
 		p90.animationSpeeds.fire = 2.5f;
 		p90.animationSpeeds.reload = 1.125f;
 		p90.animationSpeeds.reloadempty = 1.125f;

@@ -32,8 +32,8 @@ namespace Hell::Input {
     int g_mouseScreenX = 0;
     int g_mouseScreenY = 0;
     int g_scrollWheelYOffset = 0;
-    int g_mouseXPreviousFrame = 0;
-    int g_mouseYPreviousFrame = 0;
+    double g_mouseXPreviousFrame = 0;
+    double g_mouseYPreviousFrame = 0;
     GLFWwindow* g_window;
 
     void MouseScrollCallback(GLFWwindow* window, double xoffset, double yoffset);

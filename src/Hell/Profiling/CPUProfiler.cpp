@@ -273,7 +273,7 @@ namespace Hell::CPUProfiler {
     float GetZoneTime(const std::string& zoneName) {
         for (ActiveZone& zone : GetState().activeZones) {
             if (GetState().nodes[zone.nodeIndex].name == zoneName) {
-                return GetState().nodes[zone.nodeIndex].rollingAverage.GetValue();
+                return static_cast<float>(GetState().nodes[zone.nodeIndex].rollingAverage.GetValue());
             }
         }
         return 0.0f;

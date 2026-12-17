@@ -75,7 +75,7 @@ struct MeshNodes {
     void SetBlendingModes(BlendingMode blendingMode);
     void SetBlendingModeByMeshName(const std::string& meshName, BlendingMode blendingMode);
     void SetObjectIdByMeshName(const std::string& meshName, uint64_t id);
-    void SetOpenableByMeshName(const std::string& meshName, uint64_t openableId, uint64_t parentObjectId);
+    void SetOpenableByMeshName(const std::string& meshName, uint32_t openableId);
 
     void SetMeshMaterials(const std::string& materialName);
     void SetMaterialByMeshName(const std::string& meshName, const std::string& materialName);

@@ -43,7 +43,7 @@ namespace OpenGL::Renderer {
     void UpdateDistanceTexture(Unloved::DDGIVolume& ddgiVolume);
     void UpdateIrradianceTexture(Unloved::DDGIVolume& ddgiVolume);
     void ComputePointCloudLighting(Unloved::DDGIVolume& ddgiVolume, bool forceUpdate);
-    void ComputeProbeRelevance(Unloved::DDGIVolume& ddgiVolume);
+    void ComputeProbeRelevance();
     void ComputeProbeDistance(Unloved::DDGIVolume& ddgiVolume);
     void ComputeProbeDistanceBorder(Unloved::DDGIVolume& ddgiVolume);
     void ComputeIrradianceDirtyPointCheck(Unloved::DDGIVolume& ddgiVolume);
@@ -214,7 +214,7 @@ namespace OpenGL::Renderer {
         UpdateProbeStates(ddgiVolume);
 
         ComputePointCloudLighting(ddgiVolume, forcePointCloudLighting);
-        ComputeProbeRelevance(ddgiVolume);
+        ComputeProbeRelevance();
         ComputeProbeDistance(ddgiVolume);
         ComputeProbeDistanceBorder(ddgiVolume);
         ComputeIrradianceDirtyPointCheck(ddgiVolume);
@@ -320,12 +320,14 @@ namespace OpenGL::Renderer {
         OpenGL::BindSSBO(7, "Samplers");
         OpenGL::BindSSBO(8, ddgiVolume.GetPointCloudDirtyFlagsSSBOName());
 
-        OpenGL::DispatchCompute((ddgiVolume.GetPointCloundPoints().size() + 127) / 128, 1, 1);
+        const size_t groupCount = (ddgiVolume.GetPointCloundPoints().size() + 127) / 128;
+        if (groupCount > UINT32_MAX) return;
+        OpenGL::DispatchCompute(static_cast<uint32_t>(groupCount), 1, 1);
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
         ddgiVolume.MarkPointCloudLightingUpdated(lightListRevision);
     }
 
-	void ComputeProbeRelevance(Unloved::DDGIVolume& ddgiVolume) {
+	void ComputeProbeRelevance() {
 		ProfilerOpenGLZoneFunctionLightGreen();
 
 		OpenGL::ClearSSBO("ProbeIrradianceCounter");

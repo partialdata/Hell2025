@@ -85,9 +85,6 @@ namespace OpenGL::Renderer {
         OpenGLFrameBuffer& gBuffer = OpenGL::ResourceManager::GetFrameBuffer(gBufferName);
 
         OpenGLFrameBuffer* outlineFBO = OpenGL::ResourceManager::GetFrameBufferPtr("Outline");
-        OpenGLShader* maskShader = OpenGL::ResourceManager::GetShaderPtr("OutlineMask");
-        OpenGLShader* outlineShader = OpenGL::ResourceManager::GetShaderPtr("Outline");
-        OpenGLShader* compositeShader = OpenGL::ResourceManager::GetShaderPtr("OutlineComposite");
 
         // Compute offsets given the outline width
         const int outlineWidth = 3;
@@ -162,7 +159,7 @@ namespace OpenGL::Renderer {
             // Render the outline (by drawing an instanced quad offset many times)
             OpenGL::BindShader("Outline");
             OpenGL::SetUniformVec2Array("u_offsets", offsets);
-            int instanceCount = offsets.size();
+            const GLsizei instanceCount = static_cast<GLsizei>(offsets.size());
             Model* primitives = Hell::ResourceManager::GetModelByName("Primitives");
             if (!primitives || primitives->GetMeshIndices().empty()) return;
             if (primitives->GetMeshCount() == 0) return;

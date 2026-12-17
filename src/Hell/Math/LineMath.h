@@ -13,7 +13,7 @@ namespace Hell::LineMath {
 
     glm::vec3 GetLineNormal(const glm::vec3& p1, const glm::vec3& p2);
     glm::vec3 GetLineMidPoint(const glm::vec3& p1, const glm::vec3& p2);
-    bool IsPointOnOtherSideOfLine(const glm::vec3& lineStart, const glm::vec3& lineEnd, const glm::vec3& lineNormal, const glm::vec3& point);
+    bool IsPointOnOtherSideOfLine(const glm::vec3& lineStart, const glm::vec3& lineNormal, const glm::vec3& point);
     glm::vec3 ClosestPointOnLine(const glm::vec3& lineStart, const glm::vec3& lineEnd, const glm::vec3& testPoint);
     bool LineIntersectsLine(const glm::vec2& p1, const glm::vec2& p2, const glm::vec2& q1, const glm::vec2& q2);
     bool LineIntersectsLine(const glm::vec3& p1, const glm::vec3& p2, const glm::vec3& q1, const glm::vec3& q2);

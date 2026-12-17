@@ -219,12 +219,11 @@ void Player::SubmitP90MagsRenderItems() {
 			offset.position = glm::vec3(0.0f, 0.0f, -1.000003f);
 			glm::mat4 offsetMatrix = offset.to_mat4();
 
-			glm::mat4 globalBlendedNodeTransform = viewWeapon->GetNodeModelSpaceMatrix("Magazine2");
-			glm::mat4 boneOffset = skinnedModel->GetBoneOffset("Magazine2");
-			glm::mat4 modelMatrix = viewWeapon->GetModelMatrix();
-			glm::mat4 finalMatrix = modelMatrix * globalBlendedNodeTransform * boneOffset * offsetMatrix;
+			glm::mat4 secondMagazineTransform = viewWeapon->GetNodeModelSpaceMatrix("Magazine2");
+			glm::mat4 secondMagazineBoneOffset = skinnedModel->GetBoneOffset("Magazine2");
+			glm::mat4 secondMagazineMatrix = modelMatrix * secondMagazineTransform * secondMagazineBoneOffset * offsetMatrix;
 
-            m_p90MagMeshNodes.Update(finalMatrix);
+            m_p90MagMeshNodes.Update(secondMagazineMatrix);
             RenderDataManager::SubmitMeshNodes(m_p90MagMeshNodes, true);
         }
 

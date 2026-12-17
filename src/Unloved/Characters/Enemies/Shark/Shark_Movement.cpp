@@ -167,7 +167,7 @@ namespace Unloved {
         m_left = -m_right;
     }
 
-    void Shark::CalculateForwardVectorFromArrowKeys(float deltaTime) {
+    void Shark::CalculateForwardVectorFromArrowKeys(float) {
         float maxRotation = 5.0f;
         if (Input::KeyDown(HELL_KEY_LEFT)) {
             float blendFactor = glm::clamp(glm::abs(-maxRotation) / 90.0f, 0.0f, 1.0f);
@@ -211,7 +211,7 @@ namespace Unloved {
         glm::vec3 lineEnd = GetCollisionLineEnd();
         glm::vec3 lineNormal = Hell::LineMath::GetLineNormal(lineStart, lineEnd);
         glm::vec3 midPoint = Hell::LineMath::GetLineMidPoint(lineStart, lineEnd);
-        return Hell::LineMath::IsPointOnOtherSideOfLine(lineStart, lineEnd, lineNormal, targetPosition);
+        return Hell::LineMath::IsPointOnOtherSideOfLine(lineStart, lineNormal, targetPosition);
     }
 
     float Shark::GetDistanceToTarget2D() {

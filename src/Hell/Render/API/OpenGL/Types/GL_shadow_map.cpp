@@ -63,7 +63,9 @@ void OpenGLShadowMap::Unbind() {
 }
 
 void OpenGLShadowMap::Resize(int width, int height, int layers) {
-    if (width == m_width && height == m_height && layers == m_layers) return;
+    if (width <= 0 || height <= 0 || layers <= 0) return;
+    if (static_cast<GLuint>(width) == m_width && static_cast<GLuint>(height) == m_height &&
+        static_cast<GLuint>(layers) == m_layers) return;
 
     m_width = width;
     m_height = height;

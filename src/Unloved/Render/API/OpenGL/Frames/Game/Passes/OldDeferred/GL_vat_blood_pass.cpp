@@ -16,7 +16,6 @@ namespace OpenGL::Renderer {
 
         OpenGL::RasterizerStateManager::ForceRasterizerState("GeometryPass_Default");
 
-        const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
 
         OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("VatBlood");
         OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");

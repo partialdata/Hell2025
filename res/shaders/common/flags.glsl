@@ -9,16 +9,6 @@
 
 #ifdef __cplusplus
 #pragma once
-
-static float EncodeMiscFlags(unsigned int flags) {
-    return float(flags & 3u) / 3.0f;
-}
-
-static unsigned int DecodeMiscFlags(float value) {
-    float clamped = value < 0.0f ? 0.0f : value > 1.0f ? 1.0f : value;
-    return static_cast<unsigned int>(clamped * 3.0f + 0.5f);
-}
-
 #else
 
 float EncodeMiscFlags(uint flags) {

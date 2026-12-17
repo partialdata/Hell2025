@@ -159,11 +159,6 @@ namespace Unloved {
 
     void PlanarQuadObject::RebuildRoofingIron() {
         const HouseGeometrySourceMesh& sourceMesh = HouseGeometryBuilder::GetRoofingIronSourceMesh();
-        std::vector<Vertex> vertices; // start empty
-        std::vector<uint32_t> indices; // Start empty
-
-        uint32_t sourceMeshVertexCount = sourceMesh.vertices.size();
-
         const glm::mat4& worldMatrix = m_planarQuad.GetWorldMatrixP0();
         const glm::mat3 rotationMatrix = glm::mat3(worldMatrix);
         const float width = m_planarQuad.GetWidth();
@@ -172,84 +167,89 @@ namespace Unloved {
         //const bool rotateUVs = m_createInfo.customBools[0];
 
         float sheetWidth = 0.85f;
-        int32_t sheetCount = static_cast<int32_t>(std::ceil(depth / sheetWidth));
+        const int32_t sheetCount = static_cast<int32_t>(std::ceil(depth / sheetWidth));
+        if (sheetCount > 0 && sourceMesh.vertices.size() > UINT32_MAX / static_cast<uint32_t>(sheetCount)) return;
 
-        float myBoardCountPerMetre = 14.0f;
-        float theirBoardCountPerMetre = 24.0f;
+        {
+            std::vector<Vertex> vertices;
+            std::vector<uint32_t> indices;
 
-        float uvScale = myBoardCountPerMetre / theirBoardCountPerMetre;
+            float myBoardCountPerMetre = 14.0f;
+            float theirBoardCountPerMetre = 24.0f;
 
-        for (int32_t i = 0; i < sheetCount; i++) {
-            uint32_t baseVertex = i * sourceMeshVertexCount;
+            float uvScale = myBoardCountPerMetre / theirBoardCountPerMetre;
 
-            for (const Vertex& sourceVertex : sourceMesh.vertices) {
-                Vertex& vertex = vertices.emplace_back(sourceVertex);
+            for (int32_t i = 0; i < sheetCount; i++) {
+                const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
 
-                // Stretch it on x
-                if (vertex.position.x > 0.5f) {
-                    vertex.position.x = width;
+                for (const Vertex& sourceVertex : sourceMesh.vertices) {
+                    Vertex& vertex = vertices.emplace_back(sourceVertex);
+
+                    // Stretch it on x
+                    if (vertex.position.x > 0.5f) {
+                        vertex.position.x = width;
+                    }
+
+                    // Physically move it on z
+                    vertex.position.z += sheetWidth * i;
+
+                    vertex.uv.x = vertex.position.z * uvScale;
+                    vertex.uv.y = vertex.position.x * uvScale;
                 }
 
-                // Physically move it on z
-                vertex.position.z += sheetWidth * i;
-
-                vertex.uv.x = vertex.position.z * uvScale;
-                vertex.uv.y = vertex.position.x * uvScale;
+                for (uint32_t index : sourceMesh.indices) {
+                    indices.push_back(index + baseVertex);
+                }
             }
 
-            for (uint32_t index : sourceMesh.indices) {
-                indices.push_back(index + baseVertex);
+            // Now physically remove with force any triangles that are larger than the depth of your planar quad
+            for (size_t i = 0; i < indices.size(); i += 3) {
+
+                Vertex& v0 = vertices[indices[i + 0]];
+                Vertex& v1 = vertices[indices[i + 1]];
+                Vertex& v2 = vertices[indices[i + 2]];
+
+                // If any of these have a z pos, greater than your planar quad depth then remove the whole tri
+                if (v0.position.z > depth || v1.position.z > depth || v2.position.z > depth) {
+                    indices.erase(indices.begin() + i);
+                    indices.erase(indices.begin() + i);
+                    indices.erase(indices.begin() + i);
+                    i -= 3;
+                }
             }
-        }
 
-        // Now physically remove with force any triangles that are larger than the depth of your planar quad
-        for (size_t i = 0; i < indices.size(); i += 3) {
-
-            Vertex& v0 = vertices[indices[i + 0]];
-            Vertex& v1 = vertices[indices[i + 1]];
-            Vertex& v2 = vertices[indices[i + 2]];
-
-            // If any of these have a z pos, greater than your planar quad depth then remove the whole tri
-            if (v0.position.z > depth || v1.position.z > depth || v2.position.z > depth) {
-                indices.erase(indices.begin() + i);
-                indices.erase(indices.begin() + i);
-                indices.erase(indices.begin() + i);
-                i -= 3;
+            // Now move that mesh from local space into world space
+            for (Vertex& vertex : vertices) {
+                vertex.position = glm::vec3(worldMatrix * glm::vec4(vertex.position, 1.0f));
+                vertex.normal = rotationMatrix * vertex.normal;
+                vertex.tangent = rotationMatrix * vertex.tangent;
             }
+
+            // Create mesh
+            Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("Procedural");
+            const uint32_t meshId = meshBuffer.AddMesh(vertices, indices, "RoofingIron");
+            m_meshIds.push_back(meshId);
+
+            Mesh* mesh = meshBuffer.GetMeshById(meshId);
+            if (!mesh) return;
+
+            // Create BVH
+            mesh->meshBvhId = Hell::Bvh::CreateMeshBvhFromVertexData(vertices, indices);
+
+            // Create render item
+            const int32_t materialIndex = Hell::ResourceManager::GetMaterialIndexByName("CorrugatedRoofing");
+            const RenderItem renderItem = RendererUtil::CreateProceduralGeometryRenderItem(meshId, materialIndex, m_objectId);
+            m_renderItems.push_back(renderItem);
+
+            // Create physics object
+            PhysicsFilterData filterData;
+            filterData.raycastGroup = RAYCAST_ENABLED;
+            filterData.collisionGroup = CollisionGroup::ENVIROMENT_OBSTACLE;
+            filterData.collidesWith = (CollisionGroup)(GENERIC_BOUNCEABLE | BULLET_CASING | RAGDOLL_PLAYER | RAGDOLL_ENEMY | CHARACTER_CONTROLLER | ITEM_PICK_UP);
+
+            uint64_t physicsId = Hell::Physics::CreateRigidStaticTriangleMeshFromVertexData(Hell::Transform(), vertices, indices, filterData);
+            if (physicsId) m_physicsIds.push_back(physicsId);
         }
-
-        // Now move that mesh from local space into world space
-        for (Vertex& vertex : vertices) {
-            vertex.position = glm::vec3(worldMatrix * glm::vec4(vertex.position, 1.0f));
-            vertex.normal = rotationMatrix * vertex.normal;
-            vertex.tangent = rotationMatrix * vertex.tangent;
-        }
-
-        // Create mesh
-        Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("Procedural");
-        const uint32_t meshId = meshBuffer.AddMesh(vertices, indices, "RoofingIron");
-        m_meshIds.push_back(meshId);
-
-        Mesh* mesh = meshBuffer.GetMeshById(meshId);
-        if (!mesh) return;
-
-        // Create BVH
-        mesh->meshBvhId = Hell::Bvh::CreateMeshBvhFromVertexData(vertices, indices);
-
-        // Create render item
-        const int32_t materialIndex = Hell::ResourceManager::GetMaterialIndexByName("CorrugatedRoofing");
-        const RenderItem renderItem = RendererUtil::CreateProceduralGeometryRenderItem(meshId, materialIndex, m_objectId);
-        m_renderItems.push_back(renderItem);
-
-        // Create physics object
-        PhysicsFilterData filterData;
-        filterData.raycastGroup = RAYCAST_ENABLED;
-        filterData.collisionGroup = CollisionGroup::ENVIROMENT_OBSTACLE;
-        filterData.collidesWith = (CollisionGroup)(GENERIC_BOUNCEABLE | BULLET_CASING | RAGDOLL_PLAYER | RAGDOLL_ENEMY | CHARACTER_CONTROLLER | ITEM_PICK_UP);
-
-        uint64_t physicsId = Hell::Physics::CreateRigidStaticTriangleMeshFromVertexData(Hell::Transform(), vertices, indices, filterData);
-        if (physicsId) m_physicsIds.push_back(physicsId);
-
 
         // Now create left flashing
         {

@@ -45,7 +45,6 @@ namespace OpenGL::Renderer {
 
         const DrawCommandsSet& drawInfoSet = Unloved::RenderDataManager::GetDrawInfoSet();
         const RendererSettings& renderSettings = Unloved::Renderer::GetCurrentRendererSettings();
-        const Resolutions& resolutions = Config::GetResolutions();
 
         OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
         OpenGLFrameBuffer* hairFrameBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("Hair");

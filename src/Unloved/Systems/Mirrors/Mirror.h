@@ -23,7 +23,7 @@ struct Mirror {
 
     uint64_t GetObjectId() const            { return m_objectId; }
     uint64_t GetParentId() const            { return m_parentId; }
-    uint64_t GetMeshNodeIndex() const       { return m_meshNodeIndex; }
+    uint32_t GetMeshNodeIndex() const       { return m_meshNodeIndex; }
     uint32_t GetGlobalMeshIndex() const     { return m_globalMeshIndex; }
     const AABB& GetLocalAABB() const        { return m_localAabb; }
     const glm::mat4& GetWorldMatrix() const { return m_worldMatrix; }
@@ -32,7 +32,7 @@ struct Mirror {
 
     uint64_t m_objectId = 0;
     uint64_t m_parentId = 0;
-    uint64_t m_meshNodeIndex = 0;
+    uint32_t m_meshNodeIndex = 0;
     uint32_t m_globalMeshIndex = 0;
     bool m_facingViewportCamera[4] = {};
     float m_farDistance = 5.0f;

@@ -57,8 +57,8 @@ namespace OpenGL::Renderer {
         OpenGL::BindSSBO(SSBO_IDX_LIGHTING_TILE_LIGHTS, "TileLights");
         OpenGL::BindSSBO(SSBO_IDX_LIGHTING_TILE_SPOT_LIGHTS, "TileSpotLights");
 
-        OpenGL::SetUniformFloat("u_viewportWidth", gBuffer->GetWidth());
-        OpenGL::SetUniformFloat("u_viewportHeight", gBuffer->GetHeight());
+        OpenGL::SetUniformFloat("u_viewportWidth", static_cast<float>(gBuffer->GetWidth()));
+        OpenGL::SetUniformFloat("u_viewportHeight", static_cast<float>(gBuffer->GetHeight()));
         OpenGL::SetUniformInt("u_tileXCount", gBuffer->GetWidth() / TILE_SIZE);
         OpenGL::SetUniformInt("u_tileYCount", gBuffer->GetHeight() / TILE_SIZE);
 
@@ -68,8 +68,8 @@ namespace OpenGL::Renderer {
 
         // Warning this CSM shit is p1 only atm, especially cause of hardcoded FULL SCREEN viewport dimensions
 
-        float viewportWidth = gBuffer->GetWidth();
-        float viewportHeight = gBuffer->GetHeight();
+        const float viewportWidth = static_cast<float>(gBuffer->GetWidth());
+        const float viewportHeight = static_cast<float>(gBuffer->GetHeight());
 
         std::vector<float>& cascadeLevels = GetShadowCascadeLevels();
         OpenGL::SetUniformFloat("u_cascadeFarPlane", 256.0f); // ???

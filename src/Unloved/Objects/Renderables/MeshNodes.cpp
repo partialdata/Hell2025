@@ -25,6 +25,11 @@ void MeshNodes::Init(uint64_t parentId, const std::string& modelName, const std:
         return;
     }
 
+    if (model->GetMeshCount() > INT32_MAX) {
+        Logging::Error() << "MeshNodes::Init() failed because the model has too many mesh nodes";
+        return;
+    }
+
     CleanUp();
 
     m_modelName = modelName;
@@ -32,7 +37,7 @@ void MeshNodes::Init(uint64_t parentId, const std::string& modelName, const std:
     m_meshNodes.resize(m_nodeCount);
 
     // Defaults
-    for (size_t i = 0; i < m_nodeCount; i++) {
+    for (uint32_t i = 0; i < m_nodeCount; i++) {
         int globalMeshIndex = model->GetMeshIndices()[i];
 
         Mesh* mesh = Hell::ResourceManager::GetMeshBuffer("AssetGeometry").GetMeshById(globalMeshIndex);
@@ -113,8 +118,6 @@ void MeshNodes::Init(uint64_t parentId, const std::string& modelName, const std:
         meshNode->addToNavMesh = createInfo.addtoNavMesh;
         meshNode->scaleMatrix = glm::scale(glm::mat4(1.0f), createInfo.scale);
 
-        int nodeIndex = m_localIndexMap[createInfo.meshName];
-
         if (createInfo.openable.isOpenable) {
             uint32_t openableId = Unloved::OpenableManager::CreateOpenable(createInfo.openable, parentId);
             meshNode->openableId = openableId;
@@ -154,11 +157,7 @@ void MeshNodes::Init(uint64_t parentId, const std::string& modelName, const std:
                     if (Model* physicsModel = Hell::ResourceManager::GetModelByName(createInfo.rigidDynamic.convexMeshModelName)) {
                         Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("AssetGeometry");
                         int32_t meshId = physicsModel->GetMeshIndices()[0]; // you wanna do all mesh not just the first
-                        Mesh* mesh = Hell::ResourceManager::GetMeshBuffer("AssetGeometry").GetMeshById(meshId);
-                        if (mesh) {
-                            std::span<Vertex> vertices(meshBuffer.GetVertices().data() + mesh->baseVertex, mesh->vertexCount);
-                            std::span<uint32_t> indices(meshBuffer.GetIndices().data() + mesh->baseIndex, mesh->indexCount);
-                            //meshNode->rigidDynamicId = Hell::Physics::CreateRigidDynamicFromConvexMeshVertices(spawnTransform, vertices, indices, mass, filterData);
+                        if (meshBuffer.GetMeshById(meshId)) {
                             meshNode->rigidDynamicId = Hell::Physics::CreateRigidDynamicWithCompoundConvexMeshesFromModel(createInfo.rigidDynamic.convexMeshModelName, mass, kinematic, filterData);
 
                             // DIRTY (fix me)
@@ -381,7 +380,7 @@ void MeshNodes::SetObjectIdByMeshName(const std::string& meshName, uint64_t id) 
     }
 }
 
-void MeshNodes::SetOpenableByMeshName(const std::string& meshName, uint64_t openableId, uint64_t parentObjectId) {
+void MeshNodes::SetOpenableByMeshName(const std::string& meshName, uint32_t openableId) {
     Openable* openable = Unloved::OpenableManager::GetOpenableByOpenableId(openableId);
     if (!openable) {
         Logging::Error() << "MeshNodes::SetOpenableByMeshName failed: openableId " << openableId << " not found\n";
@@ -568,7 +567,6 @@ void MeshNodes::Update(const glm::mat4& worldMatrix) {
 
     for (size_t i = 0; i < m_meshNodes.size(); i++) {
         MeshNode& meshNode = m_meshNodes[i];
-        Material* material = GetMaterial(i);
         //if (!material) {
         //    if (Mesh* mesh = Hell::ResourceManager::GetMeshBuffer("AssetGeometry").GetMeshById(meshNode.globalMeshIndex)) {
         //        Logging::Error() << "Mesh node '" << mesh->name << "' has no material!!!\n";
@@ -585,10 +583,11 @@ void MeshNodes::Update(const glm::mat4& worldMatrix) {
         meshNode.renderItem.modelMatrix = meshNode.worldMatrix;
         meshNode.renderItem.prevModelMatrix = meshNode.prevWorldMatrix;
         meshNode.renderItem.inverseModelMatrix = meshNode.inverseWorldMatrix;
-        meshNode.renderItem.meshId = GetGlobalMeshIndex(i);
+        const int32_t localNodeIndex = static_cast<int32_t>(i);
+        meshNode.renderItem.meshId = GetGlobalMeshIndex(localNodeIndex);
         meshNode.renderItem.aabbMin = glm::vec4(meshNode.worldspaceAabb.GetBoundsMin(), 0.0f);
         meshNode.renderItem.aabbMax = glm::vec4(meshNode.worldspaceAabb.GetBoundsMax(), 0.0f);
-        meshNode.renderItem.localMeshNodeIndex = i;
+        meshNode.renderItem.localMeshNodeIndex = localNodeIndex;
 		meshNode.renderItem.emissiveR = meshNode.emissiveColor.r;
 		meshNode.renderItem.emissiveG = meshNode.emissiveColor.g;
         meshNode.renderItem.emissiveB = meshNode.emissiveColor.b;
@@ -605,7 +604,8 @@ void MeshNodes::Update(const glm::mat4& worldMatrix) {
         meshNode.renderItem.roughnessFactor = meshNode.roughnessFactor;
         meshNode.renderItem.metallicFactor = meshNode.metallicFactor;
 
-        Hell::Bit::SetState(meshNode.renderItem.miscFlags, MISC_FLAG_DYNAMIC_OBJECT, !MeshNodeIsStatic((int32_t)i));
+        const bool isStatic = MeshNodeIsStatic(localNodeIndex);
+        Hell::Bit::SetState(meshNode.renderItem.miscFlags, MISC_FLAG_DYNAMIC_OBJECT, !isStatic);
         Hell::Bit::SetState(meshNode.renderItem.shadowFlags, SHADOW_FLAG_POINT_LIGHT, meshNode.castShadows);
         Hell::Bit::SetState(meshNode.renderItem.shadowFlags, SHADOW_FLAG_CSM, meshNode.castCSMShadows);
         Hell::Bit::SetState(meshNode.renderItem.vulkanFlags, VULKAN_FLAG_EXCLUDE_FROM_TLAS, meshNode.excludeFromVulkanTLAS);
@@ -621,7 +621,7 @@ void MeshNodes::Update(const glm::mat4& worldMatrix) {
         }
 
         // If this is a static node and its transform is different than the previous frame, mark the World's static scene as dirty
-        if (m_marksStaticSceneBvhAsDirty && MeshNodeIsStatic(i) && !Hell::Math::NearlyEqual(meshNode.worldMatrix, meshNode.prevWorldMatrix)) {
+        if (m_marksStaticSceneBvhAsDirty && isStatic && !Hell::Math::NearlyEqual(meshNode.worldMatrix, meshNode.prevWorldMatrix)) {
             Unloved::WorldBVH::MarkStaticSceneBvhDirty();
         }
     }
@@ -1032,10 +1032,10 @@ const glm::mat4& MeshNodes::GetInverseBindTransform(int32_t nodeIndex) const {
 }
 
 const std::string& MeshNodes::GetMeshNameByNodeIndex(int32_t nodeIndex) const {
-    static std::string notFound = "NOT_FOUND";
+    static const std::string notFound = "NOT_FOUND";
 
     for (const auto& [name, idx] : m_localIndexMap) {
-        if (idx == nodeIndex) return name;
+        if (nodeIndex >= 0 && idx == static_cast<uint32_t>(nodeIndex)) return name;
     }
     return notFound;
 }

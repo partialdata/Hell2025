@@ -8,7 +8,7 @@ namespace FeatureTest {
     
     void InventoryTextTest();
 
-    void Update(float deltaTime) {
+    void Update(float) {
         InventoryTextTest();
     }
 

@@ -188,7 +188,6 @@ namespace OpenGL::Renderer {
     // Misc
     void CreateGrassGeometry();
 
-    void DebugHack(const std::string& message);
 
     // Drawing
     void MultiDrawIndirect(const std::vector<DrawIndexedIndirectCommand>& commands);

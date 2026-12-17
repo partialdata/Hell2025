@@ -87,7 +87,7 @@ void SkinnedModel::BuildRuntimeData() {
     m_boneNodeIndices.assign(m_boneMapping.size(), -1);
     m_bindPose.resize(m_nodes.size());
     m_globalBindPoseMatrices.resize(m_nodes.size());
-    for (int nodeIdx = 0; nodeIdx < GetNodeCount(); ++nodeIdx) {
+    for (uint32_t nodeIdx = 0; nodeIdx < GetNodeCount(); ++nodeIdx) {
         const auto& name = m_nodes[nodeIdx].name;
         auto it = m_boneMapping.find(name);
         if (it != m_boneMapping.end()) {
@@ -176,7 +176,7 @@ void SkinnedModel::AddMeshIndex(uint32_t meshId) {
 }
 
 uint32_t SkinnedModel::GetMeshCount() {
-    return m_meshIndices.size();
+    return static_cast<uint32_t>(m_meshIndices.size());
 }
 
 std::vector<uint32_t>& SkinnedModel::GetMeshIndices() {
@@ -188,11 +188,11 @@ uint32_t SkinnedModel::GetVertexCount() {
 }
 
 uint32_t SkinnedModel::GetBoneCount() {
-    return m_boneMapping.size();
+    return static_cast<uint32_t>(m_boneMapping.size());
 }
 
 uint32_t SkinnedModel::GetNodeCount() {
-    return m_nodes.size();
+    return static_cast<uint32_t>(m_nodes.size());
 }
 
 int32_t SkinnedModel::GetBoneIndex(const std::string& boneName) {

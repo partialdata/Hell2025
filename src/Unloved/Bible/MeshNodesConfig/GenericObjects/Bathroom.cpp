@@ -33,7 +33,7 @@ namespace Unloved::Bible {
         seat.openable.openAxis = Unloved::OpenAxis::ROTATE_X;
         seat.openable.initialOpenState = Unloved::OpenState::CLOSED;
         seat.openable.minOpenValue = 0.0f;
-        seat.openable.maxOpenValue = 1.7;
+        seat.openable.maxOpenValue = 1.7f;
         seat.openable.openSpeed = 7.25f;
         seat.openable.closeSpeed = 7.25f;
         seat.openable.openingAudio = "ToiletSeatUp.wav";
@@ -61,7 +61,6 @@ namespace Unloved::Bible {
 
         meshNodes->Init(id, "BathroomBasin", meshNodeCreateInfoSet);
 
-        Model* model = Hell::ResourceManager::GetModelByName(meshNodes->GetModelName());
     }
 
     void ConfigureMeshNodesBathroomCabinet(uint64_t id, MeshNodes* meshNodes) {
@@ -78,7 +77,7 @@ namespace Unloved::Bible {
         door.openable.openAxis = Unloved::OpenAxis::ROTATE_Y;
         door.openable.initialOpenState = Unloved::OpenState::CLOSED;
         door.openable.minOpenValue = 0.0f;
-        door.openable.maxOpenValue = 1.7;
+        door.openable.maxOpenValue = 1.7f;
         door.openable.openSpeed = 7.25f;
         door.openable.closeSpeed = 7.25f;
         door.openable.openingAudio = "BathroomCabinetOpen.wav";
@@ -93,7 +92,6 @@ namespace Unloved::Bible {
 
         meshNodes->Init(id, "BathroomCabinet", meshNodeCreateInfoSet);
 
-        Model* model = Hell::ResourceManager::GetModelByName(meshNodes->GetModelName());
     }
 
     

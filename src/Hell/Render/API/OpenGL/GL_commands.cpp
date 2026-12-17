@@ -280,11 +280,9 @@ namespace OpenGL {
     }
 
     void BlitFrameBufferDepth(OpenGLFrameBuffer* srcFrameBuffer, OpenGLFrameBuffer* dstFrameBuffer) {
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, srcFrameBuffer->GetHandle());
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dstFrameBuffer->GetHandle());
-        BlitRect srcRect{ 0, 0, srcFrameBuffer->GetWidth(), srcFrameBuffer->GetHeight() };
-        BlitRect dstRect{ 0, 0, dstFrameBuffer->GetWidth(), dstFrameBuffer->GetHeight() };
-        glBlitFramebuffer(srcRect.x0, srcRect.y0, srcRect.x1, srcRect.y1, dstRect.x0, dstRect.y0, dstRect.x1, dstRect.y1, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+        const BlitRect srcRect{ 0, 0, static_cast<GLint>(srcFrameBuffer->GetWidth()), static_cast<GLint>(srcFrameBuffer->GetHeight()) };
+        const BlitRect dstRect{ 0, 0, static_cast<GLint>(dstFrameBuffer->GetWidth()), static_cast<GLint>(dstFrameBuffer->GetHeight()) };
+        BlitFrameBufferDepth(srcFrameBuffer, dstFrameBuffer, srcRect, dstRect);
     }
 
     void BlitFrameBufferDepth(OpenGLFrameBuffer* srcFrameBuffer, OpenGLFrameBuffer* dstFrameBuffer, BlitRect srcRect, BlitRect dstRect) {
@@ -302,7 +300,8 @@ namespace OpenGL {
             return;
         }
 
-        if (srcLayerIndex >= src.GetLayerCount() || dstLayerIndex >= dst.GetLayerCount()) {
+        if (static_cast<unsigned int>(srcLayerIndex) >= src.GetLayerCount() ||
+            static_cast<unsigned int>(dstLayerIndex) >= dst.GetLayerCount()) {
             std::cout << "BlitShadowCubeMapArray(): cubemap index out of range\n";
             return;
         }

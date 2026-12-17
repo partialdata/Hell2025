@@ -298,10 +298,6 @@ namespace OpenGL::Renderer {
         DrawFullscreenTriangle();
     }
 
-    void DebugHack(const std::string& message) {
-
-    }
-
     void BindEmptyVAO() {
         if (g_emptyVao == 0) glGenVertexArrays(1, &g_emptyVao);
         glBindVertexArray(g_emptyVao);

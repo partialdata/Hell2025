@@ -241,7 +241,7 @@ const bool Texture::BakeComplete() {
 }
 
 const int Texture::GetTextureDataCount() {
-    return m_imageData.mips.size();
+    return static_cast<int>(m_imageData.mips.size());
 }
 
 void Texture::RequestMipmaps() {

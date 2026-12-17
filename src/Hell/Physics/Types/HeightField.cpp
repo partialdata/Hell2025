@@ -8,7 +8,6 @@ void HeightField::Create(Hell::vecXZ& worldSpaceOffset, const float* heightValue
     m_physicsId = Hell::Physics::CreatePhysicsId(Hell::Physics::PhysicsObjectType::HEIGHT_FIELD);
 
     PxPhysics* pxPhysics = Hell::Physics::GetPxPhysics();
-    PxScene* pxScene = Hell::Physics::GetPxScene();
 
     int numRows = 33;
     int numCols = 33;

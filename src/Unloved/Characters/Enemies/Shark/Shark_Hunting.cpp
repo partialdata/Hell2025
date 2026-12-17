@@ -10,7 +10,7 @@ namespace Audio = Hell::Audio;
 
 namespace Unloved {
 
-    void Shark::UpdateHuntingLogic(float deltaTime) {
+    void Shark::UpdateHuntingLogic(float) {
         Unloved::SkinnedGameObject* skinnedGameObject = GetSkinnedGameObject();
         if (!skinnedGameObject) return;
 
@@ -49,8 +49,8 @@ namespace Unloved {
         // Issue bite to player in range
         if (m_huntingState == SharkHuntingState::BITING_PLAYER && !m_hasBitPlayer) {
             if (m_huntedPlayerId != 0) {
-                Unloved::Player* player = Unloved::Session::GetPlayerById(m_huntedPlayerId);
-                glm::vec3 playerPos = player->GetFootPosition() * glm::vec3(1.0f, 0.0f, 1.0f);
+                Unloved::Player* huntedPlayer = Unloved::Session::GetPlayerById(m_huntedPlayerId);
+                glm::vec3 playerPos = huntedPlayer->GetFootPosition() * glm::vec3(1.0f, 0.0f, 1.0f);
 
                 float distanceFromHead2D = glm::distance(playerPos, GetHeadPosition2D());
                 glm::vec3 dirToPlayer = glm::normalize(playerPos - GetHeadPosition2D());
@@ -104,9 +104,9 @@ namespace Unloved {
 
                 if (!playerSafe) {
                     m_hasBitPlayer = true;
-                    player->Kill(m_objectId);
+                    huntedPlayer->Kill(m_objectId);
 
-                    if (Ragdoll* ragdoll = player->GetRagdoll()) {
+                    if (Ragdoll* ragdoll = huntedPlayer->GetRagdoll()) {
                         glm::vec3 biteForce = glm::normalize(GetForwardVector() + glm::vec3(0.0f, 0.15f, 0.35f)) * 2.5f;
                         glm::vec3 biteSpinAxis = glm::normalize(glm::cross(GetForwardVector(), glm::vec3(0.0f, 1.0f, 0.5f)));
                         ragdoll->AddForce("CC_Base_Head", biteForce, false);

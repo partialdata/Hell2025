@@ -87,7 +87,7 @@ namespace Debug {
 
         float ms = std::stof(report.timingColumns[0]);
         float fps = 1000.0f / ms;
-        int fpsRounded = std::round(fps);
+        const int fpsRounded = static_cast<int>(std::round(fps));
         return std::to_string(fpsRounded) + " FPS";
     }
 
@@ -103,11 +103,11 @@ namespace Debug {
         static std::string color = "[COL=1.0,0.698039,0.2]";
 
         float scale = 2.0f;
-        float size0 = TextBlitter::GetTextSize("60 FPS", "StandardFont", scale).x;
-        float size1 = TextBlitter::GetTextSize("0.00 ms" + spacing + "60 FPS", "StandardFont", scale).x;
-        float size2 = TextBlitter::GetTextSize("Render: 0.00 ms" + spacing + "60 FPS", "StandardFont", scale).x;
-        float size3 = TextBlitter::GetTextSize("0.00 ms" + spacing + "Render: 0.00 ms" + spacing + "60 FPS", "StandardFont", scale).x;
-        float spaceSize = TextBlitter::GetTextSize(" ", "StandardFont", scale).x;
+        int size0 = TextBlitter::GetTextSize("60 FPS", "StandardFont", scale).x;
+        int size1 = TextBlitter::GetTextSize("0.00 ms" + spacing + "60 FPS", "StandardFont", scale).x;
+        int size2 = TextBlitter::GetTextSize("Render: 0.00 ms" + spacing + "60 FPS", "StandardFont", scale).x;
+        int size3 = TextBlitter::GetTextSize("0.00 ms" + spacing + "Render: 0.00 ms" + spacing + "60 FPS", "StandardFont", scale).x;
+        int spaceSize = TextBlitter::GetTextSize(" ", "StandardFont", scale).x;
 
         if (renderTime >= 10.0f) {
             size1 += spaceSize;
@@ -202,8 +202,8 @@ namespace Debug {
         int windowHeight = Hell::BackEnd::GetCurrentWindowHeight();
         int gBufferWidth = resolutions.gBuffer.x;
         int gBufferHeight = resolutions.gBuffer.y;
-        int viewportWidth = gBufferWidth * viewport->GetSize().x;
-        int viewportHeight = gBufferHeight * viewport->GetSize().y;
+        const int viewportWidth = static_cast<int>(gBufferWidth * viewport->GetSize().x);
+        const int viewportHeight = static_cast<int>(gBufferHeight * viewport->GetSize().y);
         float normalizedMouseX = Hell::Math::MapRange(mouseX, 0, windowWidth, 0, gBufferWidth);
         float normalizedMouseY = Hell::Math::MapRange(mouseY, 0, windowHeight, 0, gBufferHeight);
 
@@ -293,9 +293,6 @@ namespace Debug {
             }
         }
         if (g_debugRenderMode == DebugRenderMode::BONE_TANGENTS) {
-            for (SkinnedGameObject& skinnedGameObject : Unloved::World::GetSkinnedGameObjects()) {
-                //skinnedGameObject.DrawBoneTangentVectors();
-            }
             for (int i = 0; i < Unloved::Session::GetLocalPlayerCount(); i++) {
                 Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
                 player->GetViewWeaponSkinnedGameObject()->DrawBoneTangentVectors(0.0025f, i);

@@ -192,7 +192,7 @@ namespace Unloved {
         Unloved::NavMeshManager::DrawPath(m_path, WHITE);
     }
 
-    void Snake::UpdateMovement(float deltaTime) {
+    void Snake::UpdateMovement(float) {
         Unloved::SkinnedGameObject* skinnedGameObject = GetSkinnedGameObject();
         Ragdoll* ragdoll = GetRagdoll();
 
@@ -304,7 +304,7 @@ namespace Unloved {
 
     void Snake::CreateCharacterController(const glm::vec3& position) {
         float capsuleHeight = 0.2f;
-        float capsuleRadius = 0.15;
+        float capsuleRadius = 0.15f;
 
         PhysicsFilterData physicsFilterData;
         physicsFilterData.raycastGroup = RaycastGroup::RAYCAST_ENABLED;

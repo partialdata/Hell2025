@@ -150,7 +150,7 @@ void Player::UpdateSlideLogic() {
     }
 }
 
-void Player::UpdateADSLogic(float deltaTime) {
+void Player::UpdateADSLogic(float) {
     // Zoom
     float zoomSpeed = 0.075f;
     if (m_weaponAction == ADS_IN || m_weaponAction == ADS_IDLE || m_weaponAction == ADS_FIRE) {
@@ -217,7 +217,6 @@ bool Player::CanFireGun() {
 }
 
 bool Player::CanEnterADS() {
-    WeaponState* weaponState = GetCurrentWeaponState();
     WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
 
     if (!weaponInfo->hasADS) return false;

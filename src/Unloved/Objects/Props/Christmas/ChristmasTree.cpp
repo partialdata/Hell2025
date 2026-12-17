@@ -61,7 +61,7 @@ void ChristmasTree::CreateRenderItems() {
     //}
 }
 
-void ChristmasTree::Update(float deltaTime) {
+void ChristmasTree::Update(float) {
     // Nothing as of yet
 }
 

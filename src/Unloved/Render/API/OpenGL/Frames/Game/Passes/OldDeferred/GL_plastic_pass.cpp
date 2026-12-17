@@ -80,13 +80,13 @@ namespace OpenGL::Renderer {
 		// Bind plastic material
 		// It'd be great if you didn't have to blend in these hacky plastic material properties
 		// and could derive the result you want directly from the source material
-		Material* material = Hell::ResourceManager::GetMaterialByName("Plastic");
+		Material* plasticMaterial = Hell::ResourceManager::GetMaterialByName("Plastic");
 		glActiveTexture(GL_TEXTURE7);
-		glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(material->m_basecolor)->GetGLTexture().GetHandle());
+		glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(plasticMaterial->m_basecolor)->GetGLTexture().GetHandle());
 		glActiveTexture(GL_TEXTURE8);
-		glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(material->m_normal)->GetGLTexture().GetHandle());
+		glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(plasticMaterial->m_normal)->GetGLTexture().GetHandle());
 		glActiveTexture(GL_TEXTURE9);
-		glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(material->m_rma)->GetGLTexture().GetHandle());
+		glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(plasticMaterial->m_rma)->GetGLTexture().GetHandle());
 
 		glActiveTexture(GL_TEXTURE10);
 		glBindTexture(GL_TEXTURE_2D, miscFullSizeFbo->GetColorAttachmentHandleByName("FinalLightingCopy"));
@@ -118,13 +118,13 @@ namespace OpenGL::Renderer {
 				Mesh* mesh = Hell::ResourceManager::GetMeshBuffer("AssetGeometry").GetMeshById(renderItem.meshId);
 				if (!mesh) continue;
 
-				Material* material = Hell::ResourceManager::GetMaterialByIndex(renderItem.materialIndex);
+				Material* renderItemMaterial = Hell::ResourceManager::GetMaterialByIndex(renderItem.materialIndex);
 				glActiveTexture(GL_TEXTURE4);
-				glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(material->m_basecolor)->GetGLTexture().GetHandle());
+				glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(renderItemMaterial->m_basecolor)->GetGLTexture().GetHandle());
 				glActiveTexture(GL_TEXTURE5);
-				glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(material->m_normal)->GetGLTexture().GetHandle());
+				glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(renderItemMaterial->m_normal)->GetGLTexture().GetHandle());
 				glActiveTexture(GL_TEXTURE6);
-				glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(material->m_rma)->GetGLTexture().GetHandle());
+				glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(renderItemMaterial->m_rma)->GetGLTexture().GetHandle());
 
 				OpenGL::SetUniformMat4("u_model", renderItem.modelMatrix);
 				OpenGL::SetUniformMat4("u_inverseModel", renderItem.inverseModelMatrix);

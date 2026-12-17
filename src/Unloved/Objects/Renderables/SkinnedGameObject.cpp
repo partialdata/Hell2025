@@ -78,10 +78,10 @@ void SkinnedGameObject::UpdateBoneTransformsFromRagdoll() {
     if (!ragdoll) return;
     if (!m_skinnedModel) return;
 
-    int nodeCount = m_skinnedModel->m_nodes.size();
+    const size_t nodeCount = m_skinnedModel->m_nodes.size();
     m_ragdollWorldNodeTransforms.resize(nodeCount);
 
-    for (int i = 0; i < m_skinnedModel->m_nodes.size(); i++) {
+    for (size_t i = 0; i < nodeCount; i++) {
         std::string NodeName = m_skinnedModel->m_nodes[i].name;
         glm::mat4 nodeTransformation = glm::mat4(1);
         nodeTransformation = m_skinnedModel->m_nodes[i].localBindTransform;
@@ -541,7 +541,7 @@ void SkinnedGameObject::SetRotationZ(float rotation) {
 
 void SkinnedGameObject::PrintNodeNames() {
     std::cout << m_skinnedModel->GetName() << "\n";
-    for (int i = 0; i < m_skinnedModel->m_nodes.size(); i++) {
+    for (size_t i = 0; i < m_skinnedModel->m_nodes.size(); i++) {
         std::cout << "-" << i << " " << m_skinnedModel->m_nodes[i].name << "\n";
     }
 }
@@ -561,7 +561,7 @@ void SkinnedGameObject::DrawBones(int exclusiveViewportIndex) {
     if (!m_skinnedModel) return;
 
     // Traverse the tree
-    for (int i = 0; i < m_skinnedModel->m_nodes.size(); i++) {
+    for (size_t i = 0; i < m_skinnedModel->m_nodes.size(); i++) {
         int parentIndex = m_skinnedModel->m_nodes[i].parentIndex;
         if (parentIndex < 0) continue;
 

@@ -97,7 +97,7 @@ struct WeaponInfo {
     float casingEjectionImpulse = 0.025f;
     float pistolSlideOffset = 0;
     int reloadMagInFrameNumber = 0;
-    float reloadEmptyMagInFrameNumber = 0;
+    int reloadEmptyMagInFrameNumber = 0;
     int revolverCockFrameNumber = 0;
     bool relolverStyleReload = false;
     bool emptyReloadRequiresSlideOffset = false;

@@ -58,7 +58,7 @@ namespace Unloved::BloodSystem {
 
     // OLD BROKEN WIP BULLSHIIT BELOW
 
-    void SpawnVatBlood(const glm::vec3& position, const glm::vec3& forward, float scale, uint64_t parentHitObjectId);
+    void SpawnVatBlood(const glm::vec3& position, const glm::vec3& forward, float scale);
 
     const std::vector<VATRenderItem>& GetVATRenderItems();
     const std::vector<TestBloodDecal>& GetBloodDecals();

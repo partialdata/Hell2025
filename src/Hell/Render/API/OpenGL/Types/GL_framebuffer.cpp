@@ -232,7 +232,7 @@ void OpenGLFrameBuffer::ClearAttachmentI(const std::string& attachmentName, GLin
     }
 }
 
-void OpenGLFrameBuffer::ClearAttachmentUI(const std::string& attachmentName, GLint r, GLint g, GLint b, GLint a) {
+void OpenGLFrameBuffer::ClearAttachmentUI(const std::string& attachmentName, GLuint r, GLuint g, GLuint b, GLuint a) {
     for (int i = 0; i < m_colorAttachments.size(); i++) {
         if (attachmentName == m_colorAttachments[i].name) {
             GLuint texture = m_colorAttachments[i].handle;

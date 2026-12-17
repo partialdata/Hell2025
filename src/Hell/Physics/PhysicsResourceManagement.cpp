@@ -67,7 +67,7 @@ namespace Hell::Physics {
         return GetCharacterControllers().find(characterControllerId) != GetCharacterControllers().end();
     }
 
-    int GetCharacterControllerCount() {
+    size_t GetCharacterControllerCount() {
         return GetCharacterControllers().size();
     }
 
@@ -107,7 +107,7 @@ namespace Hell::Physics {
         return GetD6Joints().find(d6JointId) != GetD6Joints().end();
     }
 
-    int GetD6JointCount() {
+    size_t GetD6JointCount() {
         return GetD6Joints().size();
     }
 
@@ -214,7 +214,7 @@ namespace Hell::Physics {
         return nullptr;
     }
 
-    int GetRigidDynamicCount() {
+    size_t GetRigidDynamicCount() {
         return GetRigidDynamics().size();
     }
 
@@ -331,7 +331,7 @@ namespace Hell::Physics {
         }
     }
 
-    int GetRigidStaticCount() {
+    size_t GetRigidStaticCount() {
         return GetRigidStatics().size();
     }
 
@@ -451,7 +451,6 @@ namespace Hell::Physics {
     }
 
     uint64_t CreateCharacterController(uint64_t parentObjectId, glm::vec3 position, float height, float radius, PhysicsFilterData physicsFilterData) {
-        PxPhysics* pxPhysics = Hell::Physics::GetPxPhysics();
 
         PxMaterial* material = Hell::Physics::GetDefaultMaterial();
         PxCapsuleControllerDesc desc;
@@ -569,7 +568,7 @@ namespace Hell::Physics {
             }
 
             PxConvexMeshDesc convexDesc;
-            convexDesc.points.count = pxVertices.size();
+            convexDesc.points.count = mesh->vertexCount;
             convexDesc.points.stride = sizeof(PxVec3);
             convexDesc.points.data = pxVertices.data();
             convexDesc.flags = PxConvexFlag::eSHIFT_VERTICES | PxConvexFlag::eCOMPUTE_CONVEX;
@@ -610,6 +609,7 @@ namespace Hell::Physics {
     }
 
     uint64_t CreateRigidDynamicFromConvexMeshVertices(Transform transform, const std::span<Vertex>& vertices, const std::span<uint32_t>& indices, float mass, PhysicsFilterData filterData, glm::vec3 initialForce, glm::vec3 initialTorque) {
+        if (vertices.size() > UINT32_MAX) return 0;
         PxPhysics* pxPhysics = Hell::Physics::GetPxPhysics();
         PxScene* pxScene = Hell::Physics::GetPxScene();
         PxMaterial* material = Hell::Physics::GetDefaultMaterial();
@@ -631,7 +631,7 @@ namespace Hell::Physics {
         }
 
         PxConvexMeshDesc convexDesc;
-        convexDesc.points.count = pxVertices.size();
+        convexDesc.points.count = static_cast<PxU32>(pxVertices.size());
         convexDesc.points.stride = sizeof(PxVec3);
         convexDesc.points.data = pxVertices.data();
         convexDesc.flags = PxConvexFlag::eSHIFT_VERTICES | PxConvexFlag::eCOMPUTE_CONVEX;
@@ -1048,6 +1048,7 @@ namespace Hell::Physics {
     }
 
     uint64_t CreateRigidStaticConvexMeshFromVertices(Transform transform, const std::span<Vertex>& vertices, PhysicsFilterData filterData) {
+       if (vertices.size() > UINT32_MAX) return 0;
        PxPhysics* pxPhysics = Hell::Physics::GetPxPhysics();
        PxScene* pxScene = Hell::Physics::GetPxScene();
        PxMaterial* material = Hell::Physics::GetDefaultMaterial();
@@ -1064,7 +1065,7 @@ namespace Hell::Physics {
        }
   
        PxConvexMeshDesc convexDesc;
-       convexDesc.points.count = pxVertices.size();
+       convexDesc.points.count = static_cast<PxU32>(pxVertices.size());
        convexDesc.points.stride = sizeof(PxVec3);
        convexDesc.points.data = pxVertices.data();
        convexDesc.flags = PxConvexFlag::eSHIFT_VERTICES | PxConvexFlag::eCOMPUTE_CONVEX;
@@ -1142,7 +1143,7 @@ namespace Hell::Physics {
            }
 
            PxConvexMeshDesc convexDesc;
-           convexDesc.points.count = pxVertices.size();
+           convexDesc.points.count = mesh->vertexCount;
            convexDesc.points.stride = sizeof(PxVec3);
            convexDesc.points.data = pxVertices.data();
            convexDesc.flags = PxConvexFlag::eSHIFT_VERTICES | PxConvexFlag::eCOMPUTE_CONVEX;
@@ -1196,7 +1197,7 @@ namespace Hell::Physics {
            Mesh* mesh = Hell::ResourceManager::GetMeshBuffer("AssetGeometry").GetMeshById(meshId);
            if (!mesh) continue;
 
-           for (int i = mesh->baseIndex; i < mesh->baseIndex + mesh->indexCount; i++) {
+           for (size_t i = mesh->baseIndex; i < size_t(mesh->baseIndex) + mesh->indexCount; i++) {
                uint32_t index = globalIndices[i];
                const Vertex& vertex = globalVertices[index + mesh->baseVertex];
                vertices.push_back(vertex);
@@ -1231,11 +1232,14 @@ namespace Hell::Physics {
        pxFilterData.word1 = (PxU32)filterData.collisionGroup;
        pxFilterData.word2 = (PxU32)filterData.collidesWith;
 
+       const size_t triangleCount = indices.size() / 3;
+       if (vertices.size() > UINT32_MAX || triangleCount > UINT32_MAX) return 0;
+
        PxTriangleMeshDesc meshDesc;
-       meshDesc.points.count = vertices.size();
+       meshDesc.points.count = static_cast<PxU32>(vertices.size());
        meshDesc.points.data = vertices.data();
        meshDesc.points.stride = sizeof(Vertex);
-       meshDesc.triangles.count = indices.size() / 3;
+       meshDesc.triangles.count = static_cast<PxU32>(triangleCount);
        meshDesc.triangles.data = indices.data();
        meshDesc.triangles.stride = 3 * sizeof(PxU32);
 

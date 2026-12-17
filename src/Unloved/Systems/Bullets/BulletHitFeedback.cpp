@@ -15,7 +15,7 @@
 namespace Unloved::BulletHitFeedback {
     void SpawnImpactBlood(const BulletHit& hit) {
         const glm::vec3 forward = glm::normalize(hit.normal * glm::vec3(1.0f, 0.0f, 1.0f));
-        BloodSystem::SpawnVatBlood(hit.position, forward, 0.05f, hit.objectId);
+        BloodSystem::SpawnVatBlood(hit.position, forward, 0.05f);
     }
 
     void PlayFleshImpact(const Bullet& bullet, const BulletHit& hit, FleshTarget target) {

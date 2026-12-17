@@ -35,7 +35,7 @@ void DeadLock::Init(uint64_t parentDoorId, const glm::vec3& localOffset, DeadLoc
     }
 }
 
-void DeadLock::Update(float deltaTime) {
+void DeadLock::Update(float) {
     Door* parentDoor = Unloved::World::GetDoorByObjectId(m_parentDoorId);
     if (!parentDoor) return;
 

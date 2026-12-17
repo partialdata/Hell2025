@@ -29,7 +29,7 @@ GenericObject::GenericObject(uint64_t id, const GenericObjectCreateInfo& createI
     Bible::ConfigureMeshNodes(id, m_createInfo.type, &m_meshNodes);
 }
 
-void GenericObject::Update(float deltaTime) {
+void GenericObject::Update(float) {
     m_meshNodes.Update(m_transform.to_mat4());
 
     if (m_navMeshTransformDirty) {

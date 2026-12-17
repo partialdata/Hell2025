@@ -538,7 +538,7 @@ namespace Hell::AssetCompiler {
         uint64_t importedMorphPositionDeltaCount = 0;
         uint64_t importedMorphNormalDeltaCount = 0;
         uint64_t importedMorphTangentDeltaCount = 0;
-        for (int i = 0; i < scene->mNumMeshes; i++) {
+        for (unsigned int i = 0; i < scene->mNumMeshes; i++) {
             const aiMesh* assimpMesh = scene->mMeshes[i];
 
             SkinnedMeshData& meshData = modelData.meshes[i];;
@@ -675,8 +675,8 @@ namespace Hell::AssetCompiler {
             // compounded the lossy 5% cutoff that used to follow.
             std::vector<std::vector<BoneInfluence>> vertexInfluences(meshData.vertices.size());
 
-            for (unsigned int i = 0; i < assimpMesh->mNumBones; i++) {
-                const aiBone* assimpBone = assimpMesh->mBones[i];
+            for (unsigned int sourceBoneIndex = 0; sourceBoneIndex < assimpMesh->mNumBones; sourceBoneIndex++) {
+                const aiBone* assimpBone = assimpMesh->mBones[sourceBoneIndex];
                 if (!BoneHasRelevantWeight(assimpBone)) {
                     continue;
                 }
@@ -727,8 +727,8 @@ namespace Hell::AssetCompiler {
 
                 VertexWeight& vertexWeight = meshData.vertexWeights[vertexIndex];
                 for (std::size_t influenceIndex = 0; influenceIndex < influenceCount; influenceIndex++) {
-                    vertexWeight.boneID[influenceIndex] = static_cast<int>(influences[influenceIndex].boneIndex);
-                    vertexWeight.weight[influenceIndex] = influences[influenceIndex].weight / weightSum;
+                    vertexWeight.boneID[static_cast<int>(influenceIndex)] = static_cast<int>(influences[influenceIndex].boneIndex);
+                    vertexWeight.weight[static_cast<int>(influenceIndex)] = influences[influenceIndex].weight / weightSum;
                 }
             }
 
@@ -749,8 +749,8 @@ namespace Hell::AssetCompiler {
             bool allVerticesAlsoOnlyReferenceTheSameBone = allVerticesHaveOnlyOneWeight;
 
             if (allVerticesHaveOnlyOneWeight) {
-                for (std::size_t i = 1; i < meshData.vertexWeights.size(); i++) {
-                    const VertexWeight& vertexWeight = meshData.vertexWeights[i];
+                for (std::size_t vertexIndex = 1; vertexIndex < meshData.vertexWeights.size(); vertexIndex++) {
+                    const VertexWeight& vertexWeight = meshData.vertexWeights[vertexIndex];
                     if (vertexWeight.boneID.x != foundBoneIndex) {
                         allVerticesAlsoOnlyReferenceTheSameBone = false;
                         break;

@@ -55,7 +55,6 @@ RenderItem CreateAssetGeometryRenderItem(const std::string& modelName, const std
     Hell::Bit::PackUint64(objectId, renderItem.objectIdLowerBit, renderItem.objectIdUpperBit);
 
     // Emissive
-    int32_t localMeshNodeIndex = 0;
     renderItem.emissiveR = 0.0f;
     renderItem.emissiveG = 0.0f;
     renderItem.emissiveB = 0.0f;

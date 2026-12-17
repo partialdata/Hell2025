@@ -151,7 +151,7 @@ namespace Hell::BackEnd::SDL {
         }
     }
 
-    bool CreateSurface(void* surface) {
+    bool CreateSurface(void*) {
         // Vulkan surface creation will be rewired with the new backend.
         return false;
     }
@@ -177,7 +177,7 @@ namespace Hell::BackEnd::SDL {
             // TODO InputMulti::ProcessEvent(e);
         }
 
-        Uint32 flags = SDL_GetWindowFlags(g_window);
+        const SDL_WindowFlags flags = SDL_GetWindowFlags(g_window);
         g_windowHasFocus = (flags & SDL_WINDOW_INPUT_FOCUS) != 0;
     }
 

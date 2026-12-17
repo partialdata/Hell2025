@@ -133,7 +133,7 @@ private:
     uint64_t m_animatorInstanceId = 0;
     uint64_t m_ownerObjectId = 0;
     uint64_t m_ragdollId = 0;
-    uint32_t baseTransformIndex = -1;
+    uint32_t baseTransformIndex = UINT32_MAX;
     bool m_useModelMatrixOverride = false;
     bool m_castsShadows = true;
     bool m_isViewWeapon = false;

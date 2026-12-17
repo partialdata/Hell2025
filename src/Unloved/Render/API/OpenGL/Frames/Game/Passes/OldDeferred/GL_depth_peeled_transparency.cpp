@@ -157,7 +157,6 @@ namespace OpenGL::Renderer {
 					glBindTexture(GL_TEXTURE_2D, Hell::ResourceManager::GetTextureByBindlessIndex(material->m_rma)->GetGLTexture().GetHandle());
 
 
-					OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
 					glActiveTexture(GL_TEXTURE6);
 					glBindTexture(GL_TEXTURE_2D, gBuffer->GetColorAttachmentHandleByName("Lighting"));
 					glActiveTexture(GL_TEXTURE7);

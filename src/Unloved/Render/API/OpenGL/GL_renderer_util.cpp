@@ -8,8 +8,18 @@ namespace OpenGL::Renderer {
     void BlitFrameBufferDepth(OpenGLFrameBuffer* srcFrameBuffer, OpenGLFrameBuffer* dstFrameBuffer, const Unloved::Viewport* viewport) {
         glm::vec2 position = viewport->GetPosition();
         glm::vec2 size = viewport->GetSize();
-        BlitRect srcRect{ position.x * srcFrameBuffer->GetWidth(), position.y * srcFrameBuffer->GetHeight(), (position.x + size.x) * srcFrameBuffer->GetWidth(), (position.y + size.y) * srcFrameBuffer->GetHeight() };
-        BlitRect dstRect{ position.x * dstFrameBuffer->GetWidth(), position.y * dstFrameBuffer->GetHeight(), (position.x + size.x) * dstFrameBuffer->GetWidth(), (position.y + size.y) * dstFrameBuffer->GetHeight() };
+        const BlitRect srcRect{
+            static_cast<GLint>(position.x * srcFrameBuffer->GetWidth()),
+            static_cast<GLint>(position.y * srcFrameBuffer->GetHeight()),
+            static_cast<GLint>((position.x + size.x) * srcFrameBuffer->GetWidth()),
+            static_cast<GLint>((position.y + size.y) * srcFrameBuffer->GetHeight())
+        };
+        const BlitRect dstRect{
+            static_cast<GLint>(position.x * dstFrameBuffer->GetWidth()),
+            static_cast<GLint>(position.y * dstFrameBuffer->GetHeight()),
+            static_cast<GLint>((position.x + size.x) * dstFrameBuffer->GetWidth()),
+            static_cast<GLint>((position.y + size.y) * dstFrameBuffer->GetHeight())
+        };
         OpenGL::BlitFrameBufferDepth(srcFrameBuffer, dstFrameBuffer, srcRect, dstRect);
     }
 
@@ -69,33 +79,18 @@ namespace OpenGL::Renderer {
     }
 
     void ClearFrameBufferByViewport(OpenGLFrameBuffer* framebuffer, const char* attachmentName, Unloved::Viewport* viewport, GLfloat r, GLfloat g, GLfloat b, GLfloat a) {
-        int xOffset = viewport->GetPosition().x * framebuffer->GetWidth();
-        int yOffset = viewport->GetPosition().y * framebuffer->GetHeight();
-        int width = viewport->GetSize().x * framebuffer->GetWidth();
-        int height = viewport->GetSize().y * framebuffer->GetHeight();
-        framebuffer->ClearAttachmenSubRegion(attachmentName, xOffset, yOffset, width, height, r, g, b, a);
+        const BlitRect rect = BlitRectFromFrameBufferViewport(framebuffer, viewport);
+        framebuffer->ClearAttachmenSubRegion(attachmentName, rect.x0, rect.y0, rect.x1 - rect.x0, rect.y1 - rect.y0, r, g, b, a);
     }
 
     void ClearFrameBufferByViewportInt(OpenGLFrameBuffer* framebuffer, const char* attachmentName, Unloved::Viewport* viewport, GLint r, GLint g, GLint b, GLint a) {
-        int xOffset = viewport->GetPosition().x * framebuffer->GetWidth();
-        int yOffset = viewport->GetPosition().y * framebuffer->GetHeight();
-        int width = viewport->GetSize().x * framebuffer->GetWidth();
-        int height = viewport->GetSize().y * framebuffer->GetHeight();
-        framebuffer->ClearAttachmenSubRegionInt(attachmentName, xOffset, yOffset, width, height, r, g, b, a);
+        const BlitRect rect = BlitRectFromFrameBufferViewport(framebuffer, viewport);
+        framebuffer->ClearAttachmenSubRegionInt(attachmentName, rect.x0, rect.y0, rect.x1 - rect.x0, rect.y1 - rect.y0, r, g, b, a);
     }
 
     void ClearFrameBufferByViewportUInt(OpenGLFrameBuffer* framebuffer, const char* attachmentName, Unloved::Viewport* viewport, GLuint r, GLuint g, GLuint b, GLuint a) {
-        int xOffset = viewport->GetPosition().x * framebuffer->GetWidth();
-        int yOffset = viewport->GetPosition().y * framebuffer->GetHeight();
-        int width = viewport->GetSize().x * framebuffer->GetWidth();
-        int height = viewport->GetSize().y * framebuffer->GetHeight();
-
-        float vx = viewport->GetPosition().x;
-        float vy = viewport->GetPosition().y;
-        float vw = viewport->GetSize().x;
-        float vh = viewport->GetSize().y;
-
-        framebuffer->ClearAttachmenSubRegionUInt(attachmentName, xOffset, yOffset, width, height, r, g, b, a);
+        const BlitRect rect = BlitRectFromFrameBufferViewport(framebuffer, viewport);
+        framebuffer->ClearAttachmenSubRegionUInt(attachmentName, rect.x0, rect.y0, rect.x1 - rect.x0, rect.y1 - rect.y0, r, g, b, a);
     }
 
 }

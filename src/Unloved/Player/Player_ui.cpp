@@ -39,18 +39,19 @@ void Player::UpdateUI(float deltaTime) {
 
 
     const Resolutions& resolutions = Config::GetResolutions();
-    int width = resolutions.ui.x * viewport->GetSize().x;
-    int height = resolutions.ui.y * viewport->GetSize().y;
-    int xLeft = resolutions.ui.x * viewport->GetPosition().x;
+    const int width = static_cast<int>(resolutions.ui.x * viewport->GetSize().x);
+    const int height = static_cast<int>(resolutions.ui.y * viewport->GetSize().y);
+    const int xLeft = static_cast<int>(resolutions.ui.x * viewport->GetPosition().x);
     int xRight = xLeft + width;
 
     float viewportTop = viewport->GetPosition().y;
-    int yTop = resolutions.ui.y * viewportTop;
+    const int yTop = static_cast<int>(resolutions.ui.y * viewportTop);
     int yBottom = yTop + height;
     int centerX = xLeft + (width / 2);
     int centerY = yTop + (height / 2);
-    int ammoX = xRight - (width * 0.17f);
-    int ammoY = yBottom - (height * 0.145f) - TextBlitter::GetFontSpriteSheet("AmmoFont")->m_charHeight - -TextBlitter::GetFontSpriteSheet("AmmoFont")->m_lineSpacing;
+    const int ammoX = static_cast<int>(xRight - width * 0.17f);
+    const auto* ammoFont = TextBlitter::GetFontSpriteSheet("AmmoFont");
+    const int ammoY = static_cast<int>(yBottom - height * 0.145f - ammoFont->m_charHeight + ammoFont->m_lineSpacing);
 
     // Set type writer position based on viewport coords
     int margin = 100;
@@ -71,7 +72,7 @@ void Player::UpdateUI(float deltaTime) {
    //}
 
     // Info text
-    int infoTextX = xLeft + (width * 0.1f);
+    const int infoTextX = static_cast<int>(xLeft + width * 0.1f);
     int infoTextY = ammoY;
 
     if (m_inventoryMenu.IsOpen()) {
@@ -161,15 +162,14 @@ void Player::UpdateUI(float deltaTime) {
                 if (GetCurrentWeaponType() == WeaponType::SHOTGUN && texture) {
                     int modifierPadding = 29;
                     int modifierX = TextBlitter::GetTextSize(totalText, "AmmoFont", smallScale).x + modifierPadding;
-                    int gridSize = 10;
                     modifierX = (modifierX / 10) * 10;
-                    int modifierScaleX = texture->GetWidth() * smallScale;
-                    int modifierScaleY = texture->GetHeight() * smallScale;
+                    const int modifierScaleX = static_cast<int>(texture->GetWidth() * smallScale);
+                    const int modifierScaleY = static_cast<int>(texture->GetHeight() * smallScale);
                     glm::vec4 unselectedColor = glm::vec4(0.541, 0.51, 0.392, 0.5f);
                     glm::vec4 colorAuto = weaponState->shotgunInAutoMode ? WHITE : unselectedColor;
                     glm::vec4 colorPump = weaponState->shotgunInAutoMode ? unselectedColor : WHITE;
                     float padding = 4;
-                    float autoY = ammoY;
+                    const float autoY = static_cast<float>(ammoY);
                     float pumpY = autoY + ((texture->GetHeight() + padding) * smallScale);
 
                     int negHack = -9 + 9;
@@ -179,9 +179,9 @@ void Player::UpdateUI(float deltaTime) {
                     if (weaponState->shotgunSlug) {
                         shellTextureName = "ShotgunShellGreen";
                     }
-                    Texture* texture = Hell::ResourceManager::GetTextureByName(shellTextureName);
-                    int shellScaleX = texture->GetWidth() * smallScale;
-                    int shellScaleY = texture->GetHeight() * smallScale * 1.1f;
+                    Texture* shellTexture = Hell::ResourceManager::GetTextureByName(shellTextureName);
+                    const int shellScaleX = static_cast<int>(shellTexture->GetWidth() * smallScale);
+                    const int shellScaleY = static_cast<int>(shellTexture->GetHeight() * smallScale * 1.1f);
 
                     UIBackEnd::BlitTexture(shellTextureName, glm::ivec2(ammoX + modifierX + negHack, autoY), Alignment::TOP_LEFT, WHITE, glm::ivec2(shellScaleX, shellScaleY), TextureFilter::LINEAR);
                     UIBackEnd::BlitTexture("Weapon_Auto", glm::ivec2(ammoX + modifierX + hack, autoY), Alignment::TOP_LEFT, colorAuto, glm::ivec2(modifierScaleX, modifierScaleY), TextureFilter::LINEAR);
@@ -224,7 +224,6 @@ void Player::UpdateUI(float deltaTime) {
 
 
         if (Debug::GetDebugTextMode() == DebugTextMode::PER_PLAYER_WEAPON_INFO) {
-            WeaponInfo* weaponInfo = GetCurrentWeaponInfo();
             WeaponState* weaponstate = GetCurrentWeaponState();
             const AmmoInfo* ammoInfo = GetCurrentAmmoInfo();
             AmmoState* ammoState = GetCurrentAmmoState();
@@ -353,7 +352,6 @@ void Player::UpdateUI(float deltaTime) {
             text += "\n";
 
             SkinnedGameObject* viewWeapon = GetViewWeaponSkinnedGameObject();
-            SkinnedModel* model = viewWeapon->GetSkinnedModel();
 
 
 			// Some matrices
@@ -473,7 +471,6 @@ void Player::UpdateUI(float deltaTime) {
 
             glm::vec3 rayOrigin = GetCameraPosition();
             glm::vec3 rayDir = GetCameraForward();
-            float maxRayDistance = 100.0f;
 
             if (false) {
                 text += "\n";
@@ -527,10 +524,10 @@ void Player::UpdateUI(float deltaTime) {
     if (RespawnAllowed()) {
         static Texture* texture = Hell::ResourceManager::GetTextureByName("PressStart");
         if (texture) {
-            static int width = texture->GetWidth() * 2;
-            static int height = texture->GetHeight() * 2;
+            const int promptWidth = texture->GetWidth() * 2;
+            const int promptHeight = texture->GetHeight() * 2;
             glm::ivec2 location = glm::ivec2(centerX, centerY);
-            glm::ivec2 size = glm::ivec2(width, height);
+            const glm::ivec2 size(promptWidth, promptHeight);
             UIBackEnd::BlitTexture("PressStart", location, Alignment::CENTERED, RED, size, TextureFilter::LINEAR);
         }
     }

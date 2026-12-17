@@ -21,14 +21,13 @@ namespace OpenGL::Renderer {
 
         uint32_t totalVertexCount = Unloved::RenderDataManager::GetRequiredSkinnedVertexCount();
 
-        if (skinningDispatchGroups.empty()) return;
+        if (skinningDispatchGroups.empty() || skinningDispatchGroups.size() > UINT32_MAX) return;
         if (skinningJobs.empty()) return;
         if (skinningMorphJobs.size() != skinningJobs.size()) return;
         if (skinningTransforms.empty()) return;
         if (previousSkinningTransforms.size() != skinningTransforms.size()) return;
 
         // Calculate total amount of vertices to skin and allocate space
-        Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("AssetGeometry");
         OpenGLMeshBuffer& glMeshBuffer = OpenGL::ResourceManager::GetMeshBuffer("AssetGeometry");
 
         // Make sure there is enough space allocated on the GPU to store them all
@@ -56,7 +55,7 @@ namespace OpenGL::Renderer {
         BindSSBO(SSBO_IDX_SKINNING_MORPH_DELTAS, glMeshBuffer.GetMorphDeltaSSBO());
 
         BindShader("ComputeSkinning");
-        DispatchCompute(skinningDispatchGroups.size(), 1, 1);
+        DispatchCompute(static_cast<uint32_t>(skinningDispatchGroups.size()), 1, 1);
 
         glMemoryBarrier(GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
     }

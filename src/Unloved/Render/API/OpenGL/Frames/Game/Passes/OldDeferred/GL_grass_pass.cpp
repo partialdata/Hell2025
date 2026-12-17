@@ -219,7 +219,7 @@ namespace OpenGL::Renderer {
     void RenderGrass(int viewportIndex);
 
     void InitGrass() {
-        int bladesPerHeightMapAxis = HEIGHT_MAP_SIZE * HEIGHTMAP_SCALE_XZ / MIN_GRASS_BLADE_SPACING;
+        const int bladesPerHeightMapAxis = static_cast<int>(HEIGHT_MAP_SIZE * HEIGHTMAP_SCALE_XZ / MIN_GRASS_BLADE_SPACING);
         int bufferSize = bladesPerHeightMapAxis * bladesPerHeightMapAxis * sizeof(glm::vec4);
         //std::cout << "Grass SSBO allocated: " << Hell::String::FormatBytesMB(bufferSize) << "\n";
         OpenGL::ResourceManager::CreateSSBO("BladePositions").Create(bufferSize, GL_DYNAMIC_STORAGE_BIT);
@@ -247,7 +247,6 @@ namespace OpenGL::Renderer {
             GRASS_BLADE_VARIANT_COUNT * g_grassVertexCountPerBlade,
             GRASS_BLADE_VARIANT_COUNT * g_grassIndexCountPerBlade);
 
-        OpenGLShader* geometryShader = OpenGL::ResourceManager::GetShaderPtr("GrassGeometryGeneration");
         OpenGL::BindShader("GrassGeometryGeneration");
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_IDX_GRASS_GEOMETRY_OUTPUT_VERTICES, g_grassGeometryMesh.GetVBO());
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_IDX_GRASS_GEOMETRY_OUTPUT_INDICES, g_grassGeometryMesh.GetEBO());
@@ -782,8 +781,6 @@ namespace OpenGL::Renderer {
 
             std::vector<Hell::vecXZ> chunkOffsets;
             AABB chunkAABB;
-            glm::vec3 chunkBoundsMin;
-            glm::vec3 chunkBoundsMax;
 
             /*
             for (int x = xBegin; x < xEnd; x++) {
@@ -830,8 +827,8 @@ namespace OpenGL::Renderer {
                 }
 
                 if (frustum.IntersectsAABBFast(chunkAABB)) {
-                    float xOffset = chunk.coord.x * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
-                    float zOffset = chunk.coord.z * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
+                    float xOffset = static_cast<float>(chunk.coord.x) * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
+                    float zOffset = static_cast<float>(chunk.coord.z) * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
                     chunkOffsets.emplace_back(Hell::vecXZ(xOffset, zOffset));
                     //DrawAABB(chunkAABB, GREEN);
                 }
@@ -857,7 +854,6 @@ namespace OpenGL::Renderer {
         const float spacing = Config::Grass::GetSettings().spacing;
 
         // Uniforms
-        OpenGLShader* generationShader = OpenGL::ResourceManager::GetShaderPtr("GrassPositionGeneration");
         OpenGL::BindShader("GrassPositionGeneration");
         OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
         OpenGL::SetUniformInt("gridSize", int(gridSize));
@@ -883,8 +879,6 @@ namespace OpenGL::Renderer {
 
         const std::vector<ViewportData>& viewportData = Unloved::RenderDataManager::GetViewportData();
 
-        OpenGLSSBO* bladeositionsSSBO = OpenGL::ResourceManager::GetSSBOPtr("BladePositions");
-        OpenGLShader* geometryShader = OpenGL::ResourceManager::GetShaderPtr("Grass");
         OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
 
         Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(viewportIndex);

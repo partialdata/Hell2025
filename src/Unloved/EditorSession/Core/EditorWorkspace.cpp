@@ -452,7 +452,9 @@ namespace Unloved::EditorSession::Workspace {
 
         MapData* mapData = MapManager::GetMapDataByName(g_mapName);
         if (!mapData) return false;
-        if (chunkWidth == mapData->GetChunkCountX() && chunkDepth == mapData->GetChunkCountZ()) return true;
+        if (chunkWidth > INT32_MAX || chunkDepth > INT32_MAX) return false;
+        if (static_cast<int32_t>(chunkWidth) == mapData->GetChunkCountX() &&
+            static_cast<int32_t>(chunkDepth) == mapData->GetChunkCountZ()) return true;
 
         if (!mapData->Resize(chunkWidth, chunkDepth)) return false;
 

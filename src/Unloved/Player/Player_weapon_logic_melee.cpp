@@ -6,7 +6,7 @@ namespace Audio = Hell::Audio;
 
 namespace Unloved {
 
-void Player::UpdateMeleeLogic(float deltaTime) {
+void Player::UpdateMeleeLogic(float) {
     if (InventoryIsClosed()) {
         if (HoldingAction(PlayerAction::Fire) && CanFireMelee()) {
             FireMelee();

@@ -55,6 +55,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
    - [x] Submit terrain editing state and the optional brush preview with the frame. Terrain materials, grass, and the preview pass use those inputs.
    - [x] Submit pickup highlight meshes for each view. OpenGL draws the submitted target without looking up a player or pickup.
    - [x] Count DDGI point lights from the uploaded frame list. Refresh each volume on its next scheduled update after the list changes so removed or hidden lights clear their old contribution.
+   - [x] Use the submitted editor state to skip wound decal painting in both OpenGL renderer modes.
    - [ ] Review the remaining OpenGL reads from World, Session, and the editor. Move inputs one pass at a time and preserve their frame timing.
 2. **Separate engine and game startup.** Pass window and graphics settings into Hell. Keep campaign and session startup in Unloved.
 3. **Pass game-specific policy into engine services.** Start by passing physics settings into Hell from Unloved.

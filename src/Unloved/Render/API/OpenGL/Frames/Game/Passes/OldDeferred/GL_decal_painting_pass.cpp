@@ -1,7 +1,6 @@
 #include "Hell/Math/GLM.h"
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
-#include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 
@@ -34,7 +33,7 @@ namespace OpenGL::Renderer {
     void DecalPaintingPass() {
         ProfilerOpenGLZoneFunction();
 
-        if (EditorSession::IsActive()) return;
+        if (RenderDataManager::GetEditorRenderMode()) return;
 
         OpenGLFrameBuffer* decalPaintingFBO = OpenGL::ResourceManager::GetFrameBufferPtr("DecalPainting");
         OpenGLShader* uvShader = OpenGL::ResourceManager::GetShaderPtr("DecalPaintUVs");

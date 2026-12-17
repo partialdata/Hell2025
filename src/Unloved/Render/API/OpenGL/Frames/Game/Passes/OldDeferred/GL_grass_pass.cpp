@@ -8,7 +8,6 @@
 
 #include "Unloved/Config/Config.h"
 #include "Unloved/Debug/Scratch.h"
-#include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Objects/Exterior/GrassMesh.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Viewport/ViewportManager.h"
@@ -363,7 +362,7 @@ namespace OpenGL::Renderer {
             roadMaskHandle != g_newGrassCachedRoadMaskHandle ||
             terrainMeshVersion != g_newGrassCachedTerrainMeshVersion ||
             Config::Grass::GetSettings().spacing != g_newGrassCachedSpacing ||
-            EditorSession::IsHeightMapEditorActive();
+            Unloved::RenderDataManager::IsHeightMapEditing();
         if (sourceDataChanged) {
             g_newGrassChunkLookup.clear();
             for (NewGrassChunkSlot& slot : g_newGrassChunkSlots) slot = {};
@@ -770,7 +769,7 @@ namespace OpenGL::Renderer {
             int32_t zBegin = cameraChunk.z - maxChunkDrawDistance;
             int32_t zEnd = cameraChunk.z + maxChunkDrawDistance;
 
-            if (EditorSession::IsActive()) {
+            if (Unloved::RenderDataManager::GetEditorRenderMode()) {
                 xBegin = 0;
                 zBegin = 0;
                 xEnd = HeightMap::GetChunkCountX();

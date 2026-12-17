@@ -55,6 +55,12 @@ namespace Unloved::RenderDataManager {
         std::array<Frustum, 6> frustums;
     };
 
+    struct HeightMapBrushPreview {
+        glm::vec3 position;
+        float radius;
+        uint32_t viewportIndex;
+    };
+
     void BeginFrame();
     void Update(float sessionTime);
     void UpdateDrawCommandsUI();
@@ -67,6 +73,7 @@ namespace Unloved::RenderDataManager {
     // Submissions
     void SubmitView(uint32_t viewportIndex, RenderView view);
     void SubmitEditorRenderMode(EditorRenderMode mode);
+    void SubmitHeightMapEditor(const std::optional<HeightMapBrushPreview>& preview);
     void SubmitMoonlightDirection(const glm::vec3& direction);
     void SubmitOceanSurfaceHeight(float height);
     void SubmitOceanReadbackPosition(uint32_t viewportIndex, const glm::vec3& position);
@@ -99,6 +106,8 @@ namespace Unloved::RenderDataManager {
     const RendererData& GetRendererData();
     const RenderView* GetSubmittedView(uint32_t viewportIndex);
     std::optional<EditorRenderMode> GetEditorRenderMode();
+    bool IsHeightMapEditing();
+    const std::optional<HeightMapBrushPreview>& GetHeightMapBrushPreview();
     std::optional<float> GetOceanSurfaceHeight();
     const std::array<glm::vec3, MAX_VIEWPORT_COUNT>& GetOceanReadbackPositions();
     const std::vector<glm::mat4>& GetSkinningTransforms();

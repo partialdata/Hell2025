@@ -9,6 +9,7 @@
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Maps/MapData.h"
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
+#include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
 #include "Unloved/Systems/Map/MapManager.h"
 #include "Unloved/World/World.h"
@@ -17,6 +18,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -87,7 +89,7 @@ namespace Unloved::EditorSession::HeightMapEditor {
         float g_brushGamma = 1.0f;
         BrushType g_brushType = BrushType::CIRCLE_0;
         uint8_t g_selectedTerrainMaterial = 0;
-        BrushPreview g_brushPreview;
+        std::optional<RenderDataManager::HeightMapBrushPreview> g_brushPreview;
         std::vector<float> g_brushData;
         int32_t g_brushWidth = 0;
         int32_t g_brushHeight = 0;
@@ -601,12 +603,12 @@ namespace Unloved::EditorSession::HeightMapEditor {
         return g_selectedTerrainMaterial;
     }
 
-    const BrushPreview& GetBrushPreview() {
-        return g_brushPreview;
+    void SubmitRenderData() {
+        RenderDataManager::SubmitHeightMapEditor(g_brushPreview);
     }
 
     void Update(bool allowMouseInput) {
-        g_brushPreview.visible = false;
+        g_brushPreview.reset();
         const bool leftMouseDown = Hell::Input::LeftMouseDown();
         const bool rightMouseDown = Hell::Input::RightMouseDown();
 
@@ -695,10 +697,11 @@ namespace Unloved::EditorSession::HeightMapEditor {
 
         // Update the brush preview
         if (hit.found) {
-            g_brushPreview.position = hit.position;
-            g_brushPreview.radius = g_brushSize * 0.5f;
-            g_brushPreview.viewportIndex = viewportIndex;
-            g_brushPreview.visible = true;
+            g_brushPreview = RenderDataManager::HeightMapBrushPreview{
+                hit.position,
+                g_brushSize * 0.5f,
+                static_cast<uint32_t>(viewportIndex)
+            };
         }
     }
 }

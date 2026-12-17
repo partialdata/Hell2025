@@ -2,6 +2,7 @@
 
 #include "Unloved/EditorSession/Core/EditorViewports.h"
 #include "Unloved/EditorSession/EditorSession.h"
+#include "Unloved/EditorSession/HeightMap/EditorHeightMap.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/RenderView.h"
 #include "Unloved/Session/Session.h"
@@ -15,6 +16,9 @@ void SubmitRenderViews() {
     const bool editorActive = EditorSession::IsActive();
     if (editorActive) {
         RenderDataManager::SubmitEditorRenderMode(EditorSession::GetRenderMode());
+        if (EditorSession::IsHeightMapEditorActive()) {
+            EditorSession::HeightMapEditor::SubmitRenderData();
+        }
     }
     for (Viewport& viewport : GetViewports()) {
         if (!viewport.IsVisible()) continue;

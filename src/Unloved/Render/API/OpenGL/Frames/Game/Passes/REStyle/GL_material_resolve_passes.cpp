@@ -1,7 +1,7 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
-#include "Unloved/EditorSession/EditorSession.h"
+#include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Render/Renderer.h"
 
 #include "Unloved/Render/RendererConstants.h"
@@ -85,7 +85,7 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformInt("u_terrainMaterial3", sandMaterialIndex == -1 ? fallbackMaterialIndex : sandMaterialIndex);
 
         float textureScaling = 1.0f;
-        if (Unloved::EditorSession::IsHeightMapEditorActive()) {
+        if (Unloved::RenderDataManager::IsHeightMapEditing()) {
             textureScaling = 0.1f;
         }
         OpenGL::SetUniformFloat("u_textureScaling", textureScaling);

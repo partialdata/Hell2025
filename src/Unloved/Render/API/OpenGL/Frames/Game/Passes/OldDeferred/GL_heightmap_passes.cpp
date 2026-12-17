@@ -1,7 +1,6 @@
 #include "Hell/Render/API/OpenGL/GL_resource_manager.h"
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
-#include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Maps/Map.h"
 #include "Unloved/Maps/MapData.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
@@ -170,7 +169,7 @@ namespace OpenGL::Renderer {
         }
 
         float textureScaling = 1.0f;
-        if (EditorSession::IsHeightMapEditorActive()) textureScaling = 0.1f;
+        if (RenderDataManager::IsHeightMapEditing()) textureScaling = 0.1f;
         g_terrainDisplacementDirty |= textureScaling != g_previousDisplacementTextureScaling;
         if (!g_terrainDisplacementDirty) return;
 
@@ -272,7 +271,7 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformInt("u_terrainMaterial2", rockFaceMaterialIndex == -1 ? fallbackMaterialIndex : rockFaceMaterialIndex);
         OpenGL::SetUniformInt("u_terrainMaterial3", sandMaterialIndex == -1 ? fallbackMaterialIndex : sandMaterialIndex);
 
-        if (EditorSession::IsHeightMapEditorActive()) {
+        if (RenderDataManager::IsHeightMapEditing()) {
             OpenGL::SetUniformFloat("u_textureScaling", 0.1);
         }
 

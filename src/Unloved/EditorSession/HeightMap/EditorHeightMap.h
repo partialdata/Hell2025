@@ -55,15 +55,9 @@ namespace Unloved::EditorSession::HeightMapEditor {
         COUNT
     };
 
-    struct BrushPreview {
-        glm::vec3 position = glm::vec3(0.0f);
-        float radius = 0.0f;
-        int32_t viewportIndex = -1;
-        bool visible = false;
-    };
-
     void ResetTools();
     void Update(bool allowMouseInput);
+    void SubmitRenderData();
 
     void SetActive(bool active);
     void SetTool(Tool tool);
@@ -88,5 +82,4 @@ namespace Unloved::EditorSession::HeightMapEditor {
     const char* GetBrushTypeName(BrushType value);
     std::string GetBrushTextureName(BrushType value);
     uint8_t GetSelectedTerrainMaterial();
-    const BrushPreview& GetBrushPreview();
 }

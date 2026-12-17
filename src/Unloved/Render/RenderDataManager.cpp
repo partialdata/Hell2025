@@ -107,6 +107,8 @@ namespace Unloved::RenderDataManager {
     std::vector<ViewportData> g_viewportData;
     std::array<RenderView, MAX_VIEWPORT_COUNT> g_submittedViews;
     static std::optional<EditorRenderMode> g_editorRenderMode;
+    static bool g_heightMapEditing = false;
+    static std::optional<HeightMapBrushPreview> g_heightMapBrushPreview;
     uint32_t g_submittedViewMask = 0;
 
     std::vector<DecalPaintingInfo> g_decalPaintingInfo;
@@ -199,6 +201,8 @@ namespace Unloved::RenderDataManager {
         BeginFramePointLights();
         g_submittedViewMask = 0;
         g_editorRenderMode.reset();
+        g_heightMapEditing = false;
+        g_heightMapBrushPreview.reset();
         g_sceneRenderItems.clear();
         g_skinnedBoundsByObject.clear();
         g_submittedSpotLights.clear();
@@ -303,6 +307,19 @@ namespace Unloved::RenderDataManager {
 
     std::optional<EditorRenderMode> GetEditorRenderMode() {
         return g_editorRenderMode;
+    }
+
+    void SubmitHeightMapEditor(const std::optional<HeightMapBrushPreview>& preview) {
+        g_heightMapEditing = true;
+        g_heightMapBrushPreview = preview;
+    }
+
+    bool IsHeightMapEditing() {
+        return g_heightMapEditing;
+    }
+
+    const std::optional<HeightMapBrushPreview>& GetHeightMapBrushPreview() {
+        return g_heightMapBrushPreview;
     }
 
     void Update(float sessionTime) {
@@ -1215,7 +1232,7 @@ namespace Unloved::RenderDataManager {
         if (materialIndex == -1) {
             materialIndex = Hell::ResourceManager::GetMaterialIndexByName("CheckerBoard");
         }
-        if (EditorSession::IsHeightMapEditorActive()) {
+        if (IsHeightMapEditing()) {
             materialIndex = Hell::ResourceManager::GetMaterialIndexByName("CheckerBoard");
         }
 
@@ -1248,7 +1265,7 @@ namespace Unloved::RenderDataManager {
 
         for (uint32_t renderItemIndex : g_heightMapRenderItemIndices) {
             const RenderItem& renderItem = g_sceneRenderItems[renderItemIndex];
-            if (EditorSession::IsInactive() && !frustum.IntersectsAABBFast(renderItem)) continue;
+            if (!GetEditorRenderMode() && !frustum.IntersectsAABBFast(renderItem)) continue;
 
             uint32_t drawIndex = static_cast<uint32_t>(g_drawRenderItemIndices.size());
             g_drawRenderItemIndices.push_back(renderItemIndex);

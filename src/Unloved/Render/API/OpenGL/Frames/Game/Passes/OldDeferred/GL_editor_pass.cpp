@@ -1,8 +1,7 @@
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
-#include "Unloved/EditorSession/HeightMap/EditorHeightMap.h"
-#include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Viewport/ViewportManager.h"
 #include "Unloved/Render/RenderDataManager.h"
+#include "Unloved/Render/RenderView.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Render/RendererConstants.h"
 
@@ -12,28 +11,28 @@ namespace OpenGL::Renderer {
     using namespace Unloved;
 
     void HeightMapBrushPreviewPass() {
-        if (EditorSession::IsInactive()) return;
-
-        const EditorSession::HeightMapEditor::BrushPreview& preview = EditorSession::HeightMapEditor::GetBrushPreview();
-        if (!preview.visible || preview.viewportIndex < 0 || preview.viewportIndex >= 4) return;
+        const auto& preview = RenderDataManager::GetHeightMapBrushPreview();
+        if (!preview) return;
+        const auto* view = RenderDataManager::GetSubmittedView(preview->viewportIndex);
+        if (!view) return;
 
         OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
         OpenGLFrameBuffer* worldFbo = OpenGL::ResourceManager::GetFrameBufferPtr("World");
         OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("HeightMapBrushPreview");
-        Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(preview.viewportIndex);
-        if (!gBuffer || !worldFbo || !shader || !viewport || !viewport->IsVisible()) return;
+        if (!gBuffer || !worldFbo || !shader) return;
 
         gBuffer->Bind();
         gBuffer->DrawBuffer("Lighting");
-        OpenGL::Renderer::SetViewport(gBuffer, viewport);
+        const BlitRect rect = BlitRectFromFrameBufferViewport(gBuffer, view->position, view->size);
+        glViewport(rect.x0, rect.y0, rect.x1 - rect.x0, rect.y1 - rect.y0);
 
         OpenGL::BindShader("HeightMapBrushPreview");
         OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
         OpenGL::BindTextureUnit(0, gBuffer->GetDepthAttachmentHandle());
         OpenGL::BindTextureUnit(1, worldFbo->GetColorAttachmentHandleByName("HeightMap"));
-        OpenGL::SetUniformInt("u_viewportIndex", preview.viewportIndex);
-        OpenGL::SetUniformVec3("u_brushPosition", preview.position);
-        OpenGL::SetUniformFloat("u_brushRadius", preview.radius);
+        OpenGL::SetUniformInt("u_viewportIndex", static_cast<int>(preview->viewportIndex));
+        OpenGL::SetUniformVec3("u_brushPosition", preview->position);
+        OpenGL::SetUniformFloat("u_brushRadius", preview->radius);
         OpenGL::SetUniformBool("u_validateTerrainHeight", Unloved::Renderer::GetRendererMode() == RendererMode::OLD_DEFERRED);
 
         OpenGLRasterizerState state;
@@ -65,7 +64,7 @@ namespace OpenGL::Renderer {
         OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("SolidColor");
 
         if (!shader) return;
-        if (EditorSession::IsInactive()) return;
+        if (!RenderDataManager::GetEditorRenderMode()) return;
 
         OpenGLRasterizerState state;
         state.depthMask = true;

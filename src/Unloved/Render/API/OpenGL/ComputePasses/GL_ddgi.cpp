@@ -15,7 +15,6 @@
 #include "Unloved/Systems/DirtyTracker/DirtyTracker.h"
 #include "Unloved/Systems/DDGI/DDGIManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "Unloved/World/World.h"
 
 #include <algorithm>
 #include <string>
@@ -305,8 +304,15 @@ namespace OpenGL::Renderer {
         ProfilerOpenGLZoneFunctionLightGreen();
 
         OpenGLShader* shader = OpenGL::ResourceManager::GetShaderPtr("PointCloudLighting");
+        if (!shader || shader->GetHandle() == 0) return;
+
+        const auto& lights = Unloved::RenderDataManager::GetGPULights();
+        const uint64_t lightListRevision = Unloved::RenderDataManager::GetPointLightListRevision();
+        // A removed light cannot mark the points it previously lit as dirty.
+        forceUpdate |= ddgiVolume.GetPointCloudLightListRevision() != lightListRevision;
+
         OpenGL::BindShader("PointCloudLighting");
-        OpenGL::SetUniformInt("u_lightCount", Unloved::World::GetLightCount());
+        OpenGL::SetUniformInt("u_lightCount", static_cast<int>(lights.size()));
         OpenGL::SetUniformBool("u_forceUpdate", forceUpdate);
 
         OpenGL::BindSSBO(4, "Lights");
@@ -317,6 +323,7 @@ namespace OpenGL::Renderer {
 
         OpenGL::DispatchCompute((ddgiVolume.GetPointCloundPoints().size() + 127) / 128, 1, 1);
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+        ddgiVolume.MarkPointCloudLightingUpdated(lightListRevision);
     }
 
 	void ComputeProbeRelevance(Unloved::DDGIVolume& ddgiVolume) {

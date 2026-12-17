@@ -17,13 +17,23 @@ namespace Unloved::RenderDataManager {
         };
 
         std::vector<GPULight> g_gpuLights;
+        std::vector<uint64_t> g_submittedLightIds;
+        std::vector<uint64_t> g_previousLightIds;
+        uint64_t g_pointLightListRevision = 0;
         // Only lights with an allocated cubemap need per-face data.
         std::vector<SubmittedPointShadow> g_pointShadows;
     }
 
     void BeginFramePointLights() {
         g_gpuLights.clear();
+        g_submittedLightIds.clear();
         g_pointShadows.clear();
+    }
+
+    void UpdatePointLightListRevision() {
+        if (g_submittedLightIds == g_previousLightIds) return;
+        g_previousLightIds = g_submittedLightIds;
+        ++g_pointLightListRevision;
     }
 
     void SubmitPointLight(const Light& light) {
@@ -42,6 +52,7 @@ namespace Unloved::RenderDataManager {
 
         if (EditorSession::Visibility::ShouldHide(lightId)) return;
 
+        g_submittedLightIds.push_back(lightId);
         GPULight& gpuLight = g_gpuLights.emplace_back();
         gpuLight.colorR = light.GetColor().r;
         gpuLight.colorG = light.GetColor().g;
@@ -106,6 +117,10 @@ namespace Unloved::RenderDataManager {
 
     const std::vector<GPULight>& GetGPULights() {
         return g_gpuLights;
+    }
+
+    uint64_t GetPointLightListRevision() {
+        return g_pointLightListRevision;
     }
 
     const PointLightShadowData* GetPointLightShadowData(uint64_t lightId) {

@@ -163,6 +163,7 @@ namespace Unloved::RenderDataManager {
     const std::vector<uint32_t>& GetPersistentRayQueryRenderItemIndices()                  { return g_persistentRayQueryRenderItemIndices; }
 
     void BeginFramePointLights();
+    void UpdatePointLightListRevision();
     void CreateGPUSpotLights();
     void UpdateViewportData();
     void UpdateRendererData(float sessionTime);
@@ -325,6 +326,7 @@ namespace Unloved::RenderDataManager {
     void Update(float sessionTime) {
         ProfilerCPUZoneFunction();
 
+        UpdatePointLightListRevision();
         CreateGPUSpotLights();
         CreateSkinningDistpachGroups();
 

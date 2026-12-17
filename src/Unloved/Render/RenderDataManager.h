@@ -113,6 +113,7 @@ namespace Unloved::RenderDataManager {
     const std::vector<glm::mat4>& GetSkinningTransforms();
     const std::vector<glm::mat4>& GetPreviousSkinningTransforms();
     const std::vector<GPULight>& GetGPULights();
+    uint64_t GetPointLightListRevision();
     const PointLightShadowData* GetPointLightShadowData(uint64_t lightId);
     const std::vector<GPUSpotLight>& GetGPUSpotLights();
     const std::vector<GPUChristmasLight>& GetGPUChristmasLights();

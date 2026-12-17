@@ -42,6 +42,7 @@ struct DDGIVolume {
     void UpdateDDGISceneBvh();
 
     void MarkPointCloudAsUploaded() { m_pointCloudNeedsGpuUpload = false; }
+    void MarkPointCloudLightingUpdated(uint64_t lightListRevision) { m_pointCloudLightListRevision = lightListRevision; }
     void MarkProbesUpdated()        { m_framesSinceLastProbeUpdate = 0; }
     void SetProbeOffset(uint32_t offset) { m_probeOffset = offset; }
 
@@ -72,6 +73,7 @@ struct DDGIVolume {
     bool PointCloudNeedsGPUUpload() const                                      { return m_pointCloudNeedsGpuUpload; }
     uint64_t GetSceneBvhId() const                                             { return m_sceneBvhId; }
     uint32_t GetPointCloudCount() const                                        { return m_pointCloud.GetPointCount(); }
+    uint64_t GetPointCloudLightListRevision() const                            { return m_pointCloudLightListRevision; }
     uint32_t GetProbePointIndexPoolSize() const                                { return m_probePointIndexPoolSize; }
     uint32_t GetFramesSinceLastProbeUpdate() const                             { return m_framesSinceLastProbeUpdate; }
     uint32_t GetProbeOffset() const                                            { return m_probeOffset; }
@@ -117,6 +119,7 @@ private:
     int m_probeCountZ = 0;
     bool m_pointCloudNeedsGpuUpload = false;
     bool m_ddgiGeometryDirty = false;
+    uint64_t m_pointCloudLightListRevision = 0;
     uint32_t m_framesSinceLastProbeUpdate = 0;
     uint32_t m_probeOffset = 0;
 

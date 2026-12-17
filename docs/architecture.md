@@ -89,6 +89,8 @@ Use these regression checks when moving work between systems:
 
 ## Deferred fixes
 
+- [x] **FMOD startup failure.** Log the startup error and keep the frame loop, sound loading, and playback calls safe while FMOD audio is unavailable.
+- [ ] **Refresh compiled textures when their source changes.** Detect changes to source images and verify that a re-export replaces the DDS used at runtime.
 - Add dedicated third-person action animations for weapons that use the shared wrist attachment. Verify that aim, firing, and reload poses match the equipped weapon's world mesh and shadow.
 - Revisit editor tool boundaries after the current renderer work. Keep the shared editor shell, gizmo, and viewport controls. Review the House and Map workspaces for direct backend dependencies before splitting more code.
 - **Import glTF 2.0 models and materials.** Add `.glb` import alongside the existing FBX, OBJ, and texture paths. Re-export [the Blender chair](../res/blender/models/Chair.blend) and use it in the standalone scene to verify material assignments, base color, normals, and occlusion, roughness, and metallic values. Translate the source material data into Hell's runtime format during import. Try a rigged character with animation after the chair works, then assess whether batch migration of existing assets is worthwhile.

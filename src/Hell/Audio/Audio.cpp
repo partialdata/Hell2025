@@ -12,7 +12,7 @@ namespace Hell::Audio {
     std::vector<std::string> g_audioPlayedThisFrame;
     constexpr int AUDIO_CHANNEL_COUNT = 512;
     constexpr uint64_t INVALID_AUDIO_ID = 0;
-    FMOD::System* g_system;
+    FMOD::System* g_system = nullptr;
     uint64_t g_nextAudioId = 1;
 
     uint64_t GetNextAudioId() {
@@ -24,37 +24,29 @@ namespace Hell::Audio {
     }
 
     void Init() {
-        Logging::Init() << "Initialized audio";
+        if (g_system) return;
 
-        // Create the main system object
-        FMOD_RESULT result = FMOD::System_Create(&g_system);
+        FMOD::System* system = nullptr;
+        FMOD_RESULT result = FMOD::System_Create(&system);
         if (result != FMOD_OK) {
-            std::cerr << "FMOD: Failed to create system object: " << FMOD_ErrorString(result) << "\n";
-            g_system = nullptr;
+            Logging::Warning() << "FMOD audio disabled because system creation failed (" << FMOD_ErrorString(result) << ")\n";
             return;
         }
 
-        unsigned int dspBufferLength = 512;
-        int dspNumBuffers = 4;
-
-        //std::cout << "FMOD: Setting DSP buffer size to " << dspBufferLength << " samples * " << dspNumBuffers << " buffers\n";
-        result = g_system->setDSPBufferSize(dspBufferLength, dspNumBuffers);
+        result = system->setDSPBufferSize(512, 4);
         if (result != FMOD_OK) {
             std::cerr << "FMOD: Warning - Failed to set custom DSP buffer size: " << FMOD_ErrorString(result) << "\n";
         }
-  
-        result = g_system->init(AUDIO_CHANNEL_COUNT, FMOD_INIT_NORMAL, nullptr);
+
+        result = system->init(AUDIO_CHANNEL_COUNT, FMOD_INIT_NORMAL, nullptr);
         if (result != FMOD_OK) {
-            std::cerr << "FMOD: Failed to initialize system object: " << FMOD_ErrorString(result) << "\n";
-            // Clean up system if init fails
-            if (g_system) {
-                g_system->release();
-                g_system = nullptr;
-            }
+            system->release();
+            Logging::Warning() << "FMOD audio disabled because initialization failed (" << FMOD_ErrorString(result) << ")\n";
             return;
         }
 
-        //std::cout << "FMOD: System initialized successfully.\n";
+        g_system = system;
+        Logging::Init() << "Initialized audio";
 
         // Create the channel group.
         FMOD::ChannelGroup* channelGroup = nullptr; // Should this be stored globally or returned?
@@ -82,6 +74,8 @@ namespace Hell::Audio {
     }
 
     void LoadAudio(const std::string& filename) {
+        if (!g_system) return;
+
         FMOD_MODE eMode = FMOD_DEFAULT;
         FMOD::Sound* sound = nullptr;
         g_system->createSound(("res/audio/" + filename).c_str(), eMode, nullptr, &sound);
@@ -95,6 +89,8 @@ namespace Hell::Audio {
     }
 
     void Update() {
+        if (!g_system) return;
+
         const float deltaTime = 1.0f / 60.0f;
 
         auto it = g_playingAudio.begin();
@@ -155,6 +151,8 @@ namespace Hell::Audio {
     }
 
     uint64_t PlayAudio(const std::string& filename, float volume, float frequency) {
+        if (!g_system) return INVALID_AUDIO_ID;
+
         // Load if needed
         if (g_loadedAudio.find(filename) == g_loadedAudio.end()) {
             LoadAudio(filename);
@@ -220,6 +218,8 @@ namespace Hell::Audio {
     }
 
     uint64_t LoopAudio(const std::string& filename, float volume) {
+        if (!g_system) return INVALID_AUDIO_ID;
+
         // Load if needed
         if (g_loadedAudio.find(filename) == g_loadedAudio.end()) LoadAudio(filename);
 

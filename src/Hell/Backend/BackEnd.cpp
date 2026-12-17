@@ -71,6 +71,8 @@ namespace Hell::BackEnd {
         }
         else if (GetAPI() == API::VULKAN) {
             if (!Vulkan::BackEnd::Init()) {
+                Vulkan::BackEnd::CleanUp();
+                GLFW::Destroy();
                 return false;
             }
         }

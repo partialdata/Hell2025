@@ -6,12 +6,12 @@ namespace VulkanSwapchainManager {
     bool Init();
     void Cleanup();
 
-    void CreateSwapchain();
-    void RecreateSwapchain();
+    bool RecreateSwapchain();
 
     VkSwapchainKHR GetSwapchain();
     VkExtent2D GetSwapchainExtent();
     VkFormat GetSwapchainImageFormat();
+    VkSemaphore GetRenderFinishedSemaphore(uint32_t imageIndex);
     std::vector<VkImage>& GetSwapchainImages();
     std::vector<VkImageView>& GetSwapchainImageViews();
 }

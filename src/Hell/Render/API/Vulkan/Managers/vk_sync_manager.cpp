@@ -1,16 +1,12 @@
 #include "vk_sync_manager.h"
 #include "vk_device_manager.h"
-#include "vk_swapchain_manager.h"
 
 #include "Hell/Logging.h"
 
-#include <iostream>
-
 namespace VulkanSyncManager {
     struct FrameSyncData {
-        VkSemaphore presentSemaphore;
-        std::vector<VkSemaphore> renderFinishedSemaphores;
-        VkFence renderFence;
+        VkSemaphore imageAvailableSemaphore = VK_NULL_HANDLE;
+        VkFence renderFence = VK_NULL_HANDLE;
     };
 
     FrameSyncData g_frames[FRAME_OVERLAP];
@@ -18,7 +14,6 @@ namespace VulkanSyncManager {
 
     bool Init() {
         VkDevice device = VulkanDeviceManager::GetDevice();
-        uint32_t swapchainImageCount = static_cast<uint32_t>(VulkanSwapchainManager::GetSwapchainImages().size());
 
         VkSemaphoreCreateInfo semaphoreInfo{ VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
 
@@ -26,18 +21,10 @@ namespace VulkanSyncManager {
         signaledFenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
         for (uint32_t i = 0; i < FRAME_OVERLAP; i++) {
-            if (vkCreateSemaphore(device, &semaphoreInfo, nullptr, &g_frames[i].presentSemaphore) != VK_SUCCESS ||
+            if (vkCreateSemaphore(device, &semaphoreInfo, nullptr, &g_frames[i].imageAvailableSemaphore) != VK_SUCCESS ||
                 vkCreateFence(device, &signaledFenceInfo, nullptr, &g_frames[i].renderFence) != VK_SUCCESS) {
-                Logging::Fatal() << "VulkanSyncManager::Init() failed to create semaphore\n";
+                Logging::Fatal() << "VulkanSyncManager::Init() failed to create frame synchronization objects\n";
                 return false;
-            }
-
-            g_frames[i].renderFinishedSemaphores.resize(swapchainImageCount);
-            for (uint32_t j = 0; j < swapchainImageCount; j++) {
-                if (vkCreateSemaphore(device, &semaphoreInfo, nullptr, &g_frames[i].renderFinishedSemaphores[j]) != VK_SUCCESS) {
-                    Logging::Fatal() << "VulkanSyncManager::Init() failed to create semaphore\n";
-                    return false;
-                }
             }
         }
 
@@ -55,23 +42,17 @@ namespace VulkanSyncManager {
         VkDevice device = VulkanDeviceManager::GetDevice();
 
         for (uint32_t i = 0; i < FRAME_OVERLAP; i++) {
-            vkDestroySemaphore(device, g_frames[i].presentSemaphore, nullptr);
+            vkDestroySemaphore(device, g_frames[i].imageAvailableSemaphore, nullptr);
             vkDestroyFence(device, g_frames[i].renderFence, nullptr);
-
-            for (VkSemaphore semaphore : g_frames[i].renderFinishedSemaphores) {
-                vkDestroySemaphore(device, semaphore, nullptr);
-            }
+            g_frames[i] = {};
         }
 
         vkDestroyFence(device, g_uploadFence, nullptr);
+        g_uploadFence = VK_NULL_HANDLE;
     }
 
-    VkSemaphore GetPresentSemaphore(uint32_t frameIndex) {
-        return g_frames[frameIndex].presentSemaphore;
-    }
-
-    VkSemaphore GetRenderFinishedSemaphore(uint32_t frameIndex, uint32_t swapchainImageIndex) {
-        return g_frames[frameIndex].renderFinishedSemaphores[swapchainImageIndex];
+    VkSemaphore GetImageAvailableSemaphore(uint32_t frameIndex) {
+        return g_frames[frameIndex].imageAvailableSemaphore;
     }
 
     VkFence GetRenderFence(uint32_t frameIndex) {

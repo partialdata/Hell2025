@@ -658,6 +658,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Hell\Time\Time.cpp" />
     <ClCompile Include="src\Main.cpp" />
     <ClCompile Include="src\StandaloneScene.cpp" />
+    <ClCompile Include="sandbox\RayTracingRoom\VulkanRayTracingRoom.cpp" />
     <ClCompile Include="src\Unloved\Systems\Bullets\BulletSystem.cpp" />
     <ClCompile Include="src\Unloved\Systems\Bullets\BulletImpact.cpp" />
     <ClCompile Include="src\Unloved\Systems\Bullets\BulletHitFeedback.cpp" />
@@ -954,6 +955,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Systems\Shop\ShopCheckout.h" />
     <ClInclude Include="src\Unloved\Systems\Systems.h" />
     <ClInclude Include="src\StandaloneScene.h" />
+    <ClInclude Include="sandbox\RayTracingRoom\VulkanRayTracingRoom.h" />
     <ClInclude Include="src\Unloved\Unloved.h" />
     <ClInclude Include="src\Unloved\World\World.h" />
     <ClInclude Include="src\Unloved\Systems\PianoPlayback\PianoPlaybackManager.h" />
@@ -1161,8 +1163,19 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
   </ItemGroup>
   <ItemGroup>
     <Text Include="src\Unloved\Notes.txt" />
+    <None Include="sandbox\RayTracingRoom\shaders\*.frag" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="StageRayTracingRoomShaders" AfterTargets="Build"
+    Condition="'$(SkipPostBuildShaderCopy)' != 'true' Or '$(StageRayTracingRoom)' == 'true'">
+    <ItemGroup>
+      <RayTracingRoomShader Include="$(ProjectDir)sandbox\RayTracingRoom\shaders\*.frag" />
+    </ItemGroup>
+    <Copy SourceFiles="@(RayTracingRoomShader)" DestinationFolder="$(TargetDir)res\shaders\Vulkan\RayTracingRoom" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)res\shaders\Vulkan\VK_fullscreen_triangle.vert"
+      DestinationFolder="$(TargetDir)res\shaders\Vulkan" SkipUnchangedFiles="true"
+      Condition="'$(StageRayTracingRoom)' == 'true'" />
+  </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>

@@ -6,7 +6,6 @@
 #include <vector>
 #include <set>
 #include <cstring>
-#include <stdexcept>
 #include <iostream>
 
 namespace VulkanDeviceManager {
@@ -40,12 +39,16 @@ namespace VulkanDeviceManager {
 
         // Enumerate devices
         uint32_t deviceCount = 0;
-        vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr);
-        if (deviceCount == 0) {
-            throw std::runtime_error("No Vulkan devices found");
+        if (vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr) != VK_SUCCESS || deviceCount == 0) {
+            Logging::Error() << "No Vulkan devices found.\n";
+            return false;
         }
         std::vector<VkPhysicalDevice> physicalDevices(deviceCount);
-        vkEnumeratePhysicalDevices(instance, &deviceCount, physicalDevices.data());
+        if (vkEnumeratePhysicalDevices(instance, &deviceCount, physicalDevices.data()) != VK_SUCCESS) {
+            Logging::Error() << "Could not enumerate Vulkan devices.\n";
+            return false;
+        }
+        physicalDevices.resize(deviceCount);
 
         // Required extensions
         std::vector<const char*> requiredExtensions = {
@@ -59,8 +62,6 @@ namespace VulkanDeviceManager {
             VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME,
             VK_KHR_SPIRV_1_4_EXTENSION_NAME,
             VK_KHR_SHADER_FLOAT_CONTROLS_EXTENSION_NAME,
-            VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME,
-            VK_NV_DEVICE_DIAGNOSTICS_CONFIG_EXTENSION_NAME,
             VK_KHR_SWAPCHAIN_EXTENSION_NAME,
             VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME
         };
@@ -86,36 +87,52 @@ namespace VulkanDeviceManager {
             // Check required feature support.
             VkPhysicalDeviceVulkan11Features supportedFeatures11{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES };
             VkPhysicalDeviceVulkan12Features supportedFeatures12{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES };
+            VkPhysicalDeviceVulkan13Features supportedFeatures13{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
             VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR unifiedFeatures{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFIED_IMAGE_LAYOUTS_FEATURES_KHR };
             VkPhysicalDeviceAccelerationStructureFeaturesKHR accelerationStructureFeatures{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR };
             VkPhysicalDeviceRayQueryFeaturesKHR rayQueryFeatures{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR };
+            VkPhysicalDeviceRayTracingPipelineFeaturesKHR rayTracingFeatures{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR };
             VkPhysicalDeviceFeatures2 checkFeatures{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
             checkFeatures.pNext = &supportedFeatures11;
             supportedFeatures11.pNext = &supportedFeatures12;
-            supportedFeatures12.pNext = &unifiedFeatures;
+            supportedFeatures12.pNext = &supportedFeatures13;
+            supportedFeatures13.pNext = &unifiedFeatures;
             unifiedFeatures.pNext = &accelerationStructureFeatures;
             accelerationStructureFeatures.pNext = &rayQueryFeatures;
+            rayQueryFeatures.pNext = &rayTracingFeatures;
             vkGetPhysicalDeviceFeatures2(physicalDevice, &checkFeatures);
 
             // Scalar block layout is required by the compact 44-byte Vertex
             // used through PhysicalStorageBuffer buffer references.
-            if (!checkFeatures.features.shaderInt64 ||
+            if (!checkFeatures.features.samplerAnisotropy ||
+                !checkFeatures.features.shaderInt64 ||
                 !checkFeatures.features.drawIndirectFirstInstance ||
                 !checkFeatures.features.multiDrawIndirect ||
                 !checkFeatures.features.geometryShader ||
                 !checkFeatures.features.imageCubeArray ||
                 !checkFeatures.features.shaderClipDistance ||
                 !checkFeatures.features.shaderStorageImageArrayDynamicIndexing ||
+                !checkFeatures.features.shaderStorageImageExtendedFormats ||
                 !supportedFeatures11.shaderDrawParameters ||
+                !supportedFeatures12.descriptorIndexing ||
+                !supportedFeatures12.shaderSampledImageArrayNonUniformIndexing ||
+                !supportedFeatures12.runtimeDescriptorArray ||
+                !supportedFeatures12.descriptorBindingVariableDescriptorCount ||
+                !supportedFeatures12.descriptorBindingPartiallyBound ||
+                !supportedFeatures12.descriptorBindingSampledImageUpdateAfterBind ||
                 !supportedFeatures12.descriptorBindingStorageImageUpdateAfterBind ||
                 !supportedFeatures12.shaderStorageImageArrayNonUniformIndexing ||
                 !supportedFeatures12.bufferDeviceAddress ||
                 !supportedFeatures12.scalarBlockLayout ||
                 !supportedFeatures12.shaderOutputLayer ||
+                !supportedFeatures13.maintenance4 ||
+                !supportedFeatures13.dynamicRendering ||
+                !supportedFeatures13.synchronization2 ||
                 !unifiedFeatures.unifiedImageLayouts ||
                 !accelerationStructureFeatures.accelerationStructure ||
                 !accelerationStructureFeatures.descriptorBindingAccelerationStructureUpdateAfterBind ||
-                !rayQueryFeatures.rayQuery) {
+                !rayQueryFeatures.rayQuery ||
+                !rayTracingFeatures.rayTracingPipeline) {
                 continue;
             }
 
@@ -133,13 +150,7 @@ namespace VulkanDeviceManager {
                 if (presentSupport) presentFam = i;
                 if (graphicsFam != -1 && presentFam != -1) break;
             }
-            if (graphicsFam == -1 || presentFam != -1) { /* graphicsFam check sufficient for loop break logic */ }
             if (graphicsFam == -1 || presentFam == -1) continue;
-
-            // This device is usable
-            g_physicalDevice = physicalDevice;
-            g_graphicsQueueFamily = graphicsFam;
-            g_presentQueueFamily = presentFam;
 
             // Enable features
             VkPhysicalDeviceFeatures features{};
@@ -215,6 +226,20 @@ namespace VulkanDeviceManager {
             dci.ppEnabledExtensionNames = requiredExtensions.data();
             dci.pNext = &features2;
 
+            VkDevice device = VK_NULL_HANDLE;
+            const VkResult deviceResult = vkCreateDevice(physicalDevice, &dci, nullptr, &device);
+            if (deviceResult != VK_SUCCESS) {
+                VkPhysicalDeviceProperties properties{};
+                vkGetPhysicalDeviceProperties(physicalDevice, &properties);
+                Logging::Warning() << "Could not create a Vulkan device on " << properties.deviceName
+                                   << ": " << static_cast<int>(deviceResult) << "\n";
+                continue;
+            }
+            g_device = device;
+            g_physicalDevice = physicalDevice;
+            g_graphicsQueueFamily = graphicsFam;
+            g_presentQueueFamily = presentFam;
+
             // Properties
             g_memoryProperties = {};
             vkGetPhysicalDeviceMemoryProperties(g_physicalDevice, &g_memoryProperties);
@@ -245,16 +270,12 @@ namespace VulkanDeviceManager {
             g_accelerationStructureFeatures.pNext = &g_rayQueryFeatures;
             vkGetPhysicalDeviceFeatures2(g_physicalDevice, &g_features2);
 
-            if (vkCreateDevice(g_physicalDevice, &dci, nullptr, &g_device) != VK_SUCCESS) {
-                throw std::runtime_error("Failed to create logical device");
-            }
-
             vkGetDeviceQueue(g_device, graphicsFam, 0, &g_graphicsQueue);
             vkGetDeviceQueue(g_device, presentFam, 0, &g_presentQueue);
 
             volkLoadDevice(GetDevice());
 
-            Logging::Init() << "VulkanDeviceManager::Init()\n";
+            Logging::Init() << "Vulkan GPU: " << g_properties2.properties.deviceName << "\n";
             return true; // Done, first suitable device
         }
 

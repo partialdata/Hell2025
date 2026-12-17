@@ -1,6 +1,7 @@
 #include "VK_renderer.h"
 #include "Unloved/Render/API/Vulkan/VK_renderer_internal.h"
 
+#include "Hell/Backend/BackEnd.h"
 #include "Hell/Logging.h"
 #include "Hell/Profiling/CPUProfiler.h"
 #include "Hell/Render/API/Vulkan/Managers/vk_command_manager.h"
@@ -23,6 +24,16 @@ namespace VulkanRenderer {
     std::array<VulkanFrameData, FRAME_OVERLAP> g_frameData;
     std::vector<VkImageLayout> g_swapchainImageLayouts;
     bool g_staticSamplersUploaded = false;
+    bool g_swapchainNeedsRecreation = false;
+    bool g_frameSubmissionFailed = false;
+
+    bool HasFrameSubmissionFailed() { return g_frameSubmissionFailed; }
+
+    static bool FailFrame(const char* operation, VkResult result) {
+        Logging::Error() << "Vulkan frame failed to " << operation << ": " << static_cast<int>(result) << "\n";
+        g_frameSubmissionFailed = true;
+        return false;
+    }
 
     VkResult WaitForRenderFence(uint32_t frameIndex) {
         ProfilerCPUZoneFunction();
@@ -37,7 +48,7 @@ namespace VulkanRenderer {
             VulkanDeviceManager::GetDevice(),
             VulkanSwapchainManager::GetSwapchain(),
             UINT64_MAX,
-            VulkanSyncManager::GetPresentSemaphore(frame.frameIndex),
+            VulkanSyncManager::GetImageAvailableSemaphore(frame.frameIndex),
             VK_NULL_HANDLE,
             &frame.imageIndex
         );
@@ -46,8 +57,8 @@ namespace VulkanRenderer {
     VkResult SubmitSwapchainFrame(const SwapchainFrame& frame) {
         ProfilerCPUZoneFunction();
 
-        VkSemaphore waitSemaphore = VulkanSyncManager::GetPresentSemaphore(frame.frameIndex);
-        VkSemaphore signalSemaphore = VulkanSyncManager::GetRenderFinishedSemaphore(frame.frameIndex, frame.imageIndex);
+        VkSemaphore waitSemaphore = VulkanSyncManager::GetImageAvailableSemaphore(frame.frameIndex);
+        VkSemaphore signalSemaphore = VulkanSwapchainManager::GetRenderFinishedSemaphore(frame.imageIndex);
         VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
 
         VkSubmitInfo submitInfo{ VK_STRUCTURE_TYPE_SUBMIT_INFO };
@@ -71,7 +82,7 @@ namespace VulkanRenderer {
         ProfilerCPUZoneFunction();
 
         VkSwapchainKHR swapchain = VulkanSwapchainManager::GetSwapchain();
-        VkSemaphore waitSemaphore = VulkanSyncManager::GetRenderFinishedSemaphore(frame.frameIndex, frame.imageIndex);
+        VkSemaphore waitSemaphore = VulkanSwapchainManager::GetRenderFinishedSemaphore(frame.imageIndex);
 
         VkPresentInfoKHR presentInfo{ VK_STRUCTURE_TYPE_PRESENT_INFO_KHR };
         presentInfo.waitSemaphoreCount = 1;
@@ -197,7 +208,19 @@ namespace VulkanRenderer {
         return ProfilerVulkanTotalGPUFloat();
     }
 
-    bool BeginSwapchainFrame(SwapchainFrame& frame) {
+    bool BeginSwapchainFrame(SwapchainFrame& frame, bool usePresentImage) {
+        if (g_frameSubmissionFailed || Hell::BackEnd::WindowIsMinimized()) return false;
+
+        if (g_swapchainNeedsRecreation) {
+            if (!VulkanSwapchainManager::RecreateSwapchain()) {
+                g_frameSubmissionFailed = true;
+                return false;
+            }
+            g_swapchainImageLayouts.clear();
+            if (usePresentImage) CreatePresentRenderTarget();
+            g_swapchainNeedsRecreation = false;
+        }
+
         VkDevice device = VulkanDeviceManager::GetDevice();
         std::vector<VkImage>& swapchainImages = VulkanSwapchainManager::GetSwapchainImages();
         std::vector<VkImageView>& swapchainImageViews = VulkanSwapchainManager::GetSwapchainImageViews();
@@ -210,8 +233,7 @@ namespace VulkanRenderer {
 
         VkResult waitResult = WaitForRenderFence(frame.frameIndex);
         if (waitResult != VK_SUCCESS) {
-            Logging::Error() << "VulkanRenderer::BeginSwapchainFrame() failed while waiting for render fence: " << static_cast<int>(waitResult) << "\n";
-            return false;
+            return FailFrame("wait for the render fence", waitResult);
         }
 
         VulkanDeletionQueue::Flush(frame.frameIndex);
@@ -220,26 +242,24 @@ namespace VulkanRenderer {
         VkResult acquireResult = AcquireSwapchainImage(frame);
 
         if (acquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
-            VulkanSwapchainManager::RecreateSwapchain();
-            g_swapchainImageLayouts.clear();
-            CreatePresentRenderTarget();
+            g_swapchainNeedsRecreation = true;
             return false;
         }
         if (acquireResult != VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR) {
-            Logging::Error() << "VulkanRenderer::BeginSwapchainFrame() failed to acquire swapchain image\n";
-            return false;
+            return FailFrame("acquire a swapchain image", acquireResult);
         }
+        g_swapchainNeedsRecreation = acquireResult == VK_SUBOPTIMAL_KHR;
 
         frame.extent = VulkanSwapchainManager::GetSwapchainExtent();
         frame.swapchainImage = swapchainImages[frame.imageIndex];
         frame.swapchainImageView = swapchainImageViews[frame.imageIndex];
-        frame.presentImage = VulkanResourceManager::GetAllocatedImage("Present");
-        if (!frame.presentImage) return false;
-
-        VkResult resetFenceResult = VulkanSyncManager::ResetRenderFence(frame.frameIndex);
-        if (resetFenceResult != VK_SUCCESS) {
-            Logging::Error() << "VulkanRenderer::BeginSwapchainFrame() failed to reset render fence: " << static_cast<int>(resetFenceResult) << "\n";
-            return false;
+        if (usePresentImage) {
+            frame.presentImage = VulkanResourceManager::GetAllocatedImage("Present");
+            if (!frame.presentImage) {
+                Logging::Error() << "Vulkan presentation target is missing.\n";
+                g_frameSubmissionFailed = true;
+                return false;
+            }
         }
 
         VkCommandPool commandPool = VulkanCommandManager::GetGraphicsCommandPool(frame.frameIndex);
@@ -247,57 +267,61 @@ namespace VulkanRenderer {
 
         VkResult resetCommandPoolResult = vkResetCommandPool(device, commandPool, 0);
         if (resetCommandPoolResult != VK_SUCCESS) {
-            Logging::Error() << "VulkanRenderer::BeginSwapchainFrame() failed to reset command pool: " << static_cast<int>(resetCommandPoolResult) << "\n";
-            return false;
+            return FailFrame("reset the command pool", resetCommandPoolResult);
         }
 
         VkCommandBufferBeginInfo beginInfo{ VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
         beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
         VkResult beginCommandBufferResult = vkBeginCommandBuffer(frame.commandBuffer, &beginInfo);
         if (beginCommandBufferResult != VK_SUCCESS) {
-            Logging::Error() << "VulkanRenderer::BeginSwapchainFrame() failed to begin command buffer: " << static_cast<int>(beginCommandBufferResult) << "\n";
-            return false;
+            return FailFrame("begin the command buffer", beginCommandBufferResult);
         }
 
         ProfilerVulkanBeginFrame(frame.commandBuffer, frame.frameIndex);
 
         ResetDrawCommandOffset();
 
-        vktools::setImageLayout(frame.commandBuffer, frame.swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT, g_swapchainImageLayouts[frame.imageIndex], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        vktools::setImageLayout(frame.commandBuffer, frame.swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT,
+            g_swapchainImageLayouts[frame.imageIndex], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
         g_swapchainImageLayouts[frame.imageIndex] = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
         return true;
     }
 
-    void EndSwapchainFrame(SwapchainFrame& frame) {
-        vktools::setImageLayout(frame.commandBuffer, frame.swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+    bool EndSwapchainFrame(SwapchainFrame& frame) {
+        vktools::setImageLayout(frame.commandBuffer, frame.swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT,
+            VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+            VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
         g_swapchainImageLayouts[frame.imageIndex] = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 
         ProfilerVulkanEndFrame(frame.commandBuffer);
 
         VkResult endCommandBufferResult = vkEndCommandBuffer(frame.commandBuffer);
         if (endCommandBufferResult != VK_SUCCESS) {
-            Logging::Error() << "VulkanRenderer::EndSwapchainFrame() failed to end command buffer: " << static_cast<int>(endCommandBufferResult) << "\n";
-            return;
+            return FailFrame("end the command buffer", endCommandBufferResult);
+        }
+
+        VkResult resetFenceResult = VulkanSyncManager::ResetRenderFence(frame.frameIndex);
+        if (resetFenceResult != VK_SUCCESS) {
+            return FailFrame("reset the render fence", resetFenceResult);
         }
 
         VkResult submitResult = SubmitSwapchainFrame(frame);
         if (submitResult != VK_SUCCESS) {
-            Logging::Error() << "VulkanRenderer::EndSwapchainFrame() failed to submit command buffer: " << static_cast<int>(submitResult) << "\n";
-            return;
+            return FailFrame("submit the command buffer", submitResult);
         }
 
         VkResult presentResult = PresentSwapchainFrame(frame);
         if (presentResult == VK_ERROR_OUT_OF_DATE_KHR || presentResult == VK_SUBOPTIMAL_KHR) {
-            VulkanSwapchainManager::RecreateSwapchain();
-            g_swapchainImageLayouts.clear();
-            CreatePresentRenderTarget();
+            g_swapchainNeedsRecreation = true;
         }
         else if (presentResult != VK_SUCCESS) {
-            Logging::Error() << "VulkanRenderer::EndSwapchainFrame() failed to present swapchain image\n";
+            return FailFrame("present the swapchain image", presentResult);
         }
 
         ++g_frameIndex;
+        return presentResult == VK_SUCCESS || presentResult == VK_SUBOPTIMAL_KHR;
     }
 
 }

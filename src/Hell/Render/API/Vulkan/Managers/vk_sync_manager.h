@@ -6,8 +6,7 @@ namespace VulkanSyncManager {
     bool Init();
     void Cleanup();
 
-    VkSemaphore GetPresentSemaphore(uint32_t frameIndex);
-    VkSemaphore GetRenderFinishedSemaphore(uint32_t frameIndex, uint32_t swapchainImageIndex);
+    VkSemaphore GetImageAvailableSemaphore(uint32_t frameIndex);
     VkFence GetRenderFence(uint32_t frameIndex);
     VkFence GetUploadFence();
 

@@ -28,13 +28,12 @@ namespace Vulkan::BackEnd {
     void CleanUp() {
         if (VulkanDeviceManager::GetDevice() != VK_NULL_HANDLE) {
             vkDeviceWaitIdle(VulkanDeviceManager::GetDevice());
+            VulkanSyncManager::Cleanup();
+            VulkanCommandManager::Cleanup();
+            VulkanSwapchainManager::Cleanup();
+            VulkanMemoryManager::Cleanup();
+            VulkanDeviceManager::Cleanup();
         }
-
-        VulkanSyncManager::Cleanup();
-        VulkanCommandManager::Cleanup();
-        VulkanSwapchainManager::Cleanup();
-        VulkanMemoryManager::Cleanup();
-        VulkanDeviceManager::Cleanup();
         VulkanInstanceManager::Cleanup();
     }
 }

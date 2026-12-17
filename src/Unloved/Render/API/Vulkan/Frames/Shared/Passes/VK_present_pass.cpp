@@ -7,14 +7,13 @@
 
 namespace VulkanRenderer {
 
-    void PresentPass(VkCommandBuffer commandBuffer, VkImageView imageView, VkExtent2D extent) {
+    bool PresentPass(VkCommandBuffer commandBuffer, VkImageView imageView, VkExtent2D extent) {
         ProfilerVulkanZoneFunction();
 
         AllocatedImage* presentImage = VulkanResourceManager::GetAllocatedImage("Present");
         VulkanPipeline* pipeline = VulkanResourceManager::GetPipeline("Present");
         VulkanDescriptorSet* staticDescriptorSet = VulkanResourceManager::GetDescriptorSet("StaticDescriptorSet");
-        if (!presentImage) return;
-        if (!pipeline || !staticDescriptorSet) return;
+        if (!presentImage || !pipeline || !staticDescriptorSet) return false;
 
         presentImage->Sync(commandBuffer, VK_ACCESS_2_SHADER_READ_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT);
 
@@ -47,5 +46,6 @@ namespace VulkanRenderer {
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
 
         vkCmdEndRendering(commandBuffer);
+        return true;
     }
 }

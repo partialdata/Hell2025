@@ -7,6 +7,8 @@
 
 namespace VulkanRenderer {
     namespace {
+        uint32_t g_presentedGameFrameCount = 0;
+
         void SubmitDDGIGridDebugDraw() {
             const RendererSettings& rendererSettings = Unloved::Renderer::GetCurrentRendererSettings();
             if (!rendererSettings.debugDrawPointCloudGrid) return;
@@ -83,7 +85,7 @@ namespace VulkanRenderer {
         BlitImage(frame.commandBuffer, "FinalImage", "Present", VK_FILTER_NEAREST);
 
         RenderGameUIPass(frame.commandBuffer);
-        PresentPass(frame.commandBuffer, frame.swapchainImageView, frame.extent);
+        if (!PresentPass(frame.commandBuffer, frame.swapchainImageView, frame.extent)) return false;
         RenderEditorUIPass(frame.commandBuffer, frame.swapchainImage, frame.swapchainImageView, frame.extent);
         HiZPass(frame.commandBuffer);
 
@@ -99,6 +101,8 @@ namespace VulkanRenderer {
             return;
         }
 
-        EndSwapchainFrame(frame);
+        if (EndSwapchainFrame(frame)) ++g_presentedGameFrameCount;
     }
+
+    uint32_t GetPresentedGameFrameCount() { return g_presentedGameFrameCount; }
 }

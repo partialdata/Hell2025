@@ -33,31 +33,28 @@ namespace VulkanInstanceManager {
 
         std::vector<const char*> instanceExtensions = Hell::BackEnd::GLFW::GetRequiredInstanceExtensions();
 
-        if (g_validationEnabled) {
-            instanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-        }
+        if (instanceExtensions.empty()) return false;
 
         // Verify and enable validation layers
         std::vector<const char*> instanceLayers;
-        if (g_validationEnabled) {
-            uint32_t layerCount;
-            vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
+        g_validationEnabled = false;
+        uint32_t layerCount = 0;
+        VkResult layerResult = vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
+        if (layerResult == VK_SUCCESS && layerCount > 0) {
             std::vector<VkLayerProperties> availableLayers(layerCount);
-            vkEnumerateInstanceLayerProperties(&layerCount, availableLayers.data());
-
-            bool found = false;
-            for (const auto& layer : availableLayers) {
-                if (strcmp(layer.layerName, "VK_LAYER_KHRONOS_validation") == 0) {
-                    instanceLayers.push_back("VK_LAYER_KHRONOS_validation");
-                    found = true;
-                    break;
+            if (vkEnumerateInstanceLayerProperties(&layerCount, availableLayers.data()) == VK_SUCCESS) {
+                for (uint32_t i = 0; i < layerCount; ++i) {
+                    if (std::strcmp(availableLayers[i].layerName, "VK_LAYER_KHRONOS_validation") == 0) {
+                        g_validationEnabled = true;
+                        instanceLayers.push_back("VK_LAYER_KHRONOS_validation");
+                        instanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+                        break;
+                    }
                 }
             }
-
-            if (!found) {
-                std::cerr << "Validation layers requested but not available\n";
-                g_validationEnabled = false;
-            }
+        }
+        if (!g_validationEnabled) {
+            std::cerr << "Validation layers requested but not available\n";
         }
 
         VkApplicationInfo appInfo{};
@@ -86,7 +83,9 @@ namespace VulkanInstanceManager {
         createInfo.ppEnabledLayerNames = instanceLayers.data();
         createInfo.pNext = g_validationEnabled ? &debugCreateInfo : nullptr;
 
-        if (vkCreateInstance(&createInfo, nullptr, &g_instance) != VK_SUCCESS) {
+        const VkResult instanceResult = vkCreateInstance(&createInfo, nullptr, &g_instance);
+        if (instanceResult != VK_SUCCESS) {
+            std::cerr << "Could not create a Vulkan instance: " << static_cast<int>(instanceResult) << "\n";
             return false;
         }
 
@@ -103,7 +102,9 @@ namespace VulkanInstanceManager {
         }
 
         GLFWwindow* window = static_cast<GLFWwindow*>(Hell::BackEnd::GLFW::GetWindowPointer());
-        if (glfwCreateWindowSurface(g_instance, window, nullptr, &g_surface) != VK_SUCCESS) {
+        const VkResult surfaceResult = glfwCreateWindowSurface(g_instance, window, nullptr, &g_surface);
+        if (surfaceResult != VK_SUCCESS) {
+            std::cerr << "Could not create the Vulkan window surface: " << static_cast<int>(surfaceResult) << "\n";
             return false;
         }
 

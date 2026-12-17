@@ -57,8 +57,8 @@ namespace VulkanRenderer {
     bool EnsureBufferSize(uint64_t id, VkDeviceSize size);
     bool EnsureBufferSize(VulkanBuffer* buffer, VkDeviceSize size);
 
-    bool BeginSwapchainFrame(SwapchainFrame& frame);
-    void EndSwapchainFrame(SwapchainFrame& frame);
+    bool BeginSwapchainFrame(SwapchainFrame& frame, bool usePresentImage = true);
+    bool EndSwapchainFrame(SwapchainFrame& frame);
     void BlitImage(VkCommandBuffer commandBuffer, const std::string& srcName, const std::string& dstName, VkFilter filter);
     void BindVertexBuffer(VkCommandBuffer commandBuffer, VulkanBuffer* vertexBuffer);
     void BindIndexBuffer(VkCommandBuffer commandBuffer, VulkanBuffer* indexBuffer);
@@ -109,7 +109,7 @@ namespace VulkanRenderer {
     void IndirectSpecularResolveTemporalPass(VkCommandBuffer commandBuffer);
     void ResetIndirectSpecularAMDHistory();
 
-    void PresentPass(VkCommandBuffer commandBuffer, VkImageView imageView, VkExtent2D extent);
+    bool PresentPass(VkCommandBuffer commandBuffer, VkImageView imageView, VkExtent2D extent);
 
     bool BeginRenderState(VkCommandBuffer commandBuffer, const VulkanRenderState& state, VkExtent2D extent);
     void EndRenderState(VkCommandBuffer commandBuffer);

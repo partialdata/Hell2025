@@ -14,6 +14,8 @@ namespace VulkanRenderer {
     void RenderLoadingScreen();
     void RenderBlackFrame();
     void RenderGame();
+    uint32_t GetPresentedGameFrameCount();
+    bool HasFrameSubmissionFailed();
 
     VulkanFrameData& GetCurrentFrameData();
     VulkanFrameData& GetFrameDataByIndex(uint32_t frameIndex);

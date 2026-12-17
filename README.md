@@ -85,6 +85,28 @@ The task refreshes changed source assets and keeps local saves and generated fil
 
 Run in Release. PhysX runs like shit in Debug.
 
+### Vulkan campaign
+
+OpenGL is the default. To launch the experimental Vulkan renderer from PowerShell in the repository root, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Run-Hell2025.ps1 -Vulkan
+```
+
+Vulkan requests the Khronos validation layer when it is available. Run `Hell2025.exe --vulkan-smoke` from the staged run directory to load the default map, present frames at two window sizes, and exit.
+
+### Vulkan ray tracing room
+
+The room's C++ code and fragment shaders live together in [sandbox/RayTracingRoom](sandbox/RayTracingRoom).
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Run-Hell2025.ps1 -RayTracingRoom
+```
+
+The room runs from `Build/RayTracingRoom` with three shaders and generates its own geometry. It uses Vulkan hardware ray queries for visibility, soft area-light shadows, mirror and rough reflections, and indirect light. Use the arrow keys to orbit and zoom. Press **1** for the full render, **2** for direct lighting, and **Esc** to exit. The image accumulates samples while the camera is still.
+
+Run `Hell2025.exe --raytracing-room-preview` from `Build/RayTracingRoom` to save a higher-sample image as `raytracing-room.png`.
+
 ### Standalone room
 
 Run this from PowerShell in the workspace root.

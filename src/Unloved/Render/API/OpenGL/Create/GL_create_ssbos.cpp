@@ -99,7 +99,6 @@ namespace OpenGL::Renderer{
         OpenGL::ResourceManager::CreateSSBO("ProbePointCounts").Create(dummySize, GL_DYNAMIC_STORAGE_BIT);
         OpenGL::ResourceManager::CreateSSBO("ProbeStates").Create(dummySize, GL_DYNAMIC_STORAGE_BIT);
 
-        OpenGL::ResourceManager::CreateSSBO("LightAABBs").Create(dummySize, GL_DYNAMIC_STORAGE_BIT);
 
         // Tile data
         OpenGL::ResourceManager::CreateSSBO("TileChristmasLights").Create(GetTileCount() * sizeof(TileInstanceData), HELL_NONE_BIT);
@@ -115,9 +114,6 @@ namespace OpenGL::Renderer{
         OpenGL::ResourceManager::CreateSSBO("ChristmasLightCounter").Create(sizeof(uint32_t), GL_DYNAMIC_STORAGE_BIT);
         OpenGL::ResourceManager::CreateSSBO("ChristmasLightIndices").Create(sizeof(uint32_t) * GetTileCount() * 256, HELL_NONE_BIT);
         OpenGL::ResourceManager::CreateSSBO("ChristmasLightInstances").Create(MAX_CHRISTMAS_LIGHTS * sizeof(GPUChristmasLight), GL_DYNAMIC_STORAGE_BIT);
-
-        // Remove me at some point
-        OpenGL::ResourceManager::CreateSSBO("MetaBalls").Create(sizeof(glm::vec4) * 1000, GL_DYNAMIC_STORAGE_BIT);
 
         // Preallocate the indirect command buffer
         IndirectBuffer& indirectBuffer = GetIndirectBuffer();

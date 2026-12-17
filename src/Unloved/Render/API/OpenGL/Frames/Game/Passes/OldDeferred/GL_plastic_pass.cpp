@@ -7,7 +7,6 @@
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 
-#include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Mirrors/MirrorManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
 

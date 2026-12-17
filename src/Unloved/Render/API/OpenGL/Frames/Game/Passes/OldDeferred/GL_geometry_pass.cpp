@@ -8,10 +8,8 @@
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 
-#include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Mirrors/MirrorManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "Unloved/World/World.h"
 
 // get me out of here
 
@@ -287,59 +285,6 @@ namespace OpenGL::Renderer {
         }
 
         gBuffer->DrawBuffers({ "BaseColorMetallic", "NormalXYRoughnessMisc", "Emissive", "VelocityXYOcclusionSubSurface" });
-
-        // Debug draw ragdolls
-        //if (Unloved::Renderer::GetCurrentRendererSettings().debugDrawRagdolls) {
-        //    OpenGLShader* physicsShapesShader = OpenGL::ResourceManager::GetShaderPtr("PhysicsShapes");
-        //    OpenGL::BindShader("PhysicsShapes");
-        //    OpenGL::RasterizerStateManager::ForceRasterizerState("GeometryPass_Default");
-        //
-        //    MeshBuffer& physicsShapeGeometry = Hell::ResourceManager::GetMeshBuffer("PhysicsShapeGeometry");
-        //    OpenGLMeshBuffer& glPhysicsShapeGeometry = OpenGL::ResourceManager::GetMeshBuffer("PhysicsShapeGeometry");
-        //    if (physicsShapeGeometry.GetMeshCount() > 0) {
-        //        for (int i = 0; i < 4; i++) {
-        //            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-        //            if (viewport->IsVisible()) {
-        //                OpenGL::Renderer::SetViewport(gBuffer, viewport);
-        //
-        //                Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(i);
-        //                if (!player) continue;
-        //
-        //                OpenGL::SetUniformInt("u_playerIndex", i);
-        //                OpenGL::SetUniformMat4("u_projectionView", viewportData[i].jitteredProjectionViewReverseZ);
-        //
-        //                glBindVertexArray(glPhysicsShapeGeometry.GetVAO());
-        //
-        //                // Ragdoll
-        //                auto& ragdolls = Hell::Physics::GetRagdolls();
-        //
-        //                for (auto it = ragdolls.begin(); it != ragdolls.end(); ) {
-        //                    Ragdoll& ragdoll = it->second;
-        //
-        //                    // Dont render current viewports ragdoll. It blocks the screen.
-        //                    bool skipRendering = (player->GetRagdollId() == it->first);
-        //
-        //                    if (!skipRendering) {
-        //                        for (uint32_t rigidIndex = 0; rigidIndex < ragdoll.m_pxRigidDynamics.size(); rigidIndex++) {
-        //                            const uint32_t meshId = ragdoll.GetMarkerMeshIdByRigidIndex(rigidIndex);
-        //                            if (meshId == 0) continue;
-        //
-        //                            Mesh* mesh = physicsShapeGeometry.GetMeshById(meshId);
-        //                            if (!mesh) continue;
-        //
-        //                            glm::mat4 modelMatrix = ragdoll.GetModelMatrixByRigidIndex(rigidIndex);
-        //                            OpenGL::SetUniformMat4("u_model", modelMatrix);
-        //                            OpenGL::SetUniformVec3("u_color", ragdoll.GetMarkerColorByRigidIndex(rigidIndex));
-        //
-        //                            glDrawElementsBaseVertex(GL_TRIANGLES, mesh->indexCount, GL_UNSIGNED_INT, (void*)(sizeof(unsigned int) * mesh->baseIndex), mesh->baseVertex);
-        //                        }
-        //                    }
-        //                    it++;
-        //                }
-        //            }
-        //        }
-        //    }
-        //}
 
         glBindVertexArray(0);
 

@@ -316,7 +316,6 @@ namespace OpenGL::Renderer {
         OpenGL::SetUniformBool("u_forceUpdate", forceUpdate);
 
         OpenGL::BindSSBO(4, "Lights");
-        OpenGL::BindSSBO(5, "LightAABBs");
         OpenGL::BindSSBO(6, ddgiVolume.GetPointCloudSSBOName());
         OpenGL::BindSSBO(7, "Samplers");
         OpenGL::BindSSBO(8, ddgiVolume.GetPointCloudDirtyFlagsSSBOName());

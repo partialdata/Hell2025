@@ -271,7 +271,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Player\Player_animation.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_compute_ftt.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_compute_skinning.cpp" />
-    <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_compute_light_aabb.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_down_sample_final_image.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_gaussian_blur.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\ComputePasses\GL_tile_passes.cpp" />
@@ -341,7 +340,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Render\API\OpenGL\Frames\Game\Passes\OldDeferred\GL_decal_painting_pass.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\Frames\Game\Passes\OldDeferred\GL_fur_pass.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\Frames\Game\Passes\OldDeferred\GL_glass_pass.cpp" />
-    <ClCompile Include="src\Unloved\Render\API\OpenGL\Frames\Game\Passes\OldDeferred\GL_metalballs_pass.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\Frames\Game\Passes\Shared\GL_ocean_passes.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\Frames\Game\Passes\OldDeferred\GL_plastic_pass.cpp" />
     <ClCompile Include="src\Unloved\Render\API\OpenGL\Frames\Game\Passes\OldDeferred\GL_post_processing.cpp" />
@@ -722,8 +720,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <None Include="res\shaders\OpenGL\10.shadow_mapping_depth.vert" />
     <None Include="res\shaders\OpenGL\GL_blood_decals_new.frag" />
     <None Include="res\shaders\OpenGL\GL_blood_decals_new.vert" />
-    <None Include="res\shaders\OpenGL\GL_decal_test.frag" />
-    <None Include="res\shaders\OpenGL\GL_decal_test.vert" />
     <None Include="res\shaders\OpenGL\RE\GL_lighting_deferred_editor_render_mode.frag" />
     <None Include="res\shaders\Vulkan\VK_compute_skinning.comp" />
     <None Include="res\shaders\Vulkan\VK_compute_red_test.comp" />
@@ -763,7 +759,6 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <None Include="res\shaders\OpenGL\GL_blood_screenspace_decals.vert" />
     <None Include="res\shaders\OpenGL\GL_probe_relocation.comp" />
     <None Include="res\shaders\OpenGL\gl_height-map_image_generation.comp" />
-    <None Include="res\shaders\OpenGL\GL_metaballs.comp" />
     <None Include="res\shaders\OpenGL\GL_ocean_composite.comp" />
     <None Include="res\shaders\OpenGL\GL_shadow_map_flashlight.frag" />
     <None Include="res\shaders\OpenGL\GL_spirtesheet.frag" />

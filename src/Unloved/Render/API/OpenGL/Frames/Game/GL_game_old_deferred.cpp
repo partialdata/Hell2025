@@ -124,19 +124,6 @@ namespace OpenGL::Renderer {
 
         //DownSampleFinalImage();
 
-        //if (Input::KeyDown(HELL_KEY_U)) {
-        //    OpenGLFrameBuffer* bloodFluidFbo = OpenGL::ResourceManager::GetFrameBufferPtr("BloodFluid");
-        //    OpenGL::BlitFrameBuffer(bloodFluidFbo, &finalImageBuffer, "Depth", "Color", GL_COLOR_BUFFER_BIT, GL_LINEAR);
-        //}
-        //if (Input::KeyDown(HELL_KEY_Y)) {
-        //    OpenGLFrameBuffer* bloodFluidFbo = OpenGL::ResourceManager::GetFrameBufferPtr("BloodFluid");
-        //    OpenGL::BlitFrameBuffer(bloodFluidFbo, &finalImageBuffer, "Thickness", "Color", GL_COLOR_BUFFER_BIT, GL_LINEAR);
-        //}
-        //if (Input::KeyDown(HELL_KEY_T)) {
-        //    OpenGLFrameBuffer* bloodFluidFbo = OpenGL::ResourceManager::GetFrameBufferPtr("BloodFluid");
-        //    OpenGL::BlitFrameBuffer(bloodFluidFbo, &finalImageBuffer, "BlurIntermediate", "Color", GL_COLOR_BUFFER_BIT, GL_LINEAR);
-        //}
-
         //BlitFog();
 
         OpenGLFrameBuffer& finalImageFbo = OpenGL::ResourceManager::GetFrameBuffer("FinalImage");

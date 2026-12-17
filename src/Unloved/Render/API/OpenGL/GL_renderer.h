@@ -84,7 +84,6 @@ namespace OpenGL::Renderer {
     void FirePass();
     void FurPass();
     void GeometryPass();
-    void MetaBallsPass();
     void MirrorGeometryPass();
     void GlassPass();
     void GrassPass();
@@ -116,9 +115,6 @@ namespace OpenGL::Renderer {
     void DepthPeeledTransparencyPass();
     void VATPass();
 
-    void ComputeLightAABBs();
-    void ReserveLightAABBSSBOStorage();
-    void DebugDrawLightAABBs();
 
     void OceanUnderwaterBlurPass();
 

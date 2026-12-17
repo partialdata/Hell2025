@@ -9,7 +9,6 @@
 #include "Unloved/Config/Config.h"
 #include "Unloved/Debug/Scratch.h"
 #include "Unloved/Objects/Exterior/GrassMesh.h"
-#include "Unloved/Session/Session.h"
 #include "Unloved/Viewport/ViewportManager.h"
 
 #include "Unloved/Render/RenderDataManager.h"

@@ -58,7 +58,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
    - [x] Use the submitted editor state to skip wound decal painting in both OpenGL renderer modes.
    - [x] Resolve terrain control-map brush updates in HeightMap. Keep the assembled CPU data in sync and pass only the changed texture region to the renderer.
    - [x] Submit gizmo meshes, transforms, and colors per editor view. The editor uses the same mesh data for hit testing that OpenGL uses for drawing.
-   - [ ] Review the remaining OpenGL reads from World, Session, and the editor. Move inputs one pass at a time and preserve their frame timing.
+   - [x] Retire the unused light-bounds, test decal, and metaball experiments. OpenGL has no direct reads from World, Session, or the editor.
 2. **Separate engine and game startup.** Pass window and graphics settings into Hell. Keep campaign and session startup in Unloved.
 3. **Pass game-specific policy into engine services.** Start by passing physics settings into Hell from Unloved.
 4. **Load a small standalone scene.** Use a room, a light, a camera, and collision to identify campaign assumptions in scene loading.

@@ -84,13 +84,6 @@ namespace OpenGL::Renderer {
 
 
 
-        OpenGLCubemapFrameBuffer& lightAABBfbo = OpenGL::ResourceManager::CreateCubemapFrameBuffer("LightAABB");
-        lightAABBfbo.Create(512);
-        lightAABBfbo.CreateAttachment(GL_RGBA32F, GL_NEAREST);
-        lightAABBfbo.CreateDepthAttachment(GL_DEPTH_COMPONENT32F);
-
-
-
         OpenGLFrameBuffer& waterFbo = OpenGL::ResourceManager::CreateFrameBuffer("Water");
         waterFbo.Create(resolutions.gBuffer);
         waterFbo.CreateAttachment("Lighting", GL_RGBA16F);

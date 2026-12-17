@@ -10,7 +10,6 @@
 layout(local_size_x = 128) in;
 
 layout(std430, binding = 4) buffer lightsBuffer     { Light lights[];  };
-layout(std430, binding = 5) buffer lightsAABBBuffer { AABB  lightsAABB[];  };
 layout(std430, binding = 6) buffer PointCloudBuffer { CloudPoint points[]; };
 readonly restrict layout(std430, binding = 7) buffer textureSamplersBuffer { uvec2 textureSamplers[]; };
 layout(std430, binding = 8) buffer PointCloudDirtyFlagsBuffer { uint pointCloudDirtyFlags[]; };
@@ -39,15 +38,6 @@ void main() {
             // Is light dirty?
             if (light.isDirtyForRaytracing == 0) continue;
 
-            // Light was dirty. so now check the point is within the light's tight aabb bounds
-            // AABB lightAABB = lightsAABB[i];
-
-            //if (PointInAABBBounds(pointPosition.xyz, lightAABB.boundsMin.xyz, lightAABB.boundsMax.xyz)) {
-            //    needsUpdate = true;
-            //    break;
-            //}
-
-            // Above is sketchy. For now do point vs sphere intersection
             vec3 lightPosition = vec3(light.posX, light.posY, light.posZ);
             if (PointInSphere(pointPosition.xyz, lightPosition, light.radius)) {
                 needsUpdate = true;

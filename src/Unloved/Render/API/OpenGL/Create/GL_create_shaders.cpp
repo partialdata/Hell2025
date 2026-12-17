@@ -10,7 +10,6 @@ namespace OpenGL::Renderer {
         OpenGL::ResourceManager::LoadShader("TileWorldBounds", { "GL_tile_world_bounds.comp" });
         OpenGL::ResourceManager::LoadShader("VAT", { "GL_vat.vert", "GL_vat.frag" });
 
-        OpenGL::ResourceManager::LoadShader("DecalTest", { "GL_decal_test.vert", "GL_decal_test.frag" });
         OpenGL::ResourceManager::LoadShader("BloodDecalsNew", { "GL_blood_decals_new.vert", "GL_blood_decals_new.frag" });
 
         OpenGL::ResourceManager::LoadShader("DownSample2xBox", { "GL_down_sample_2x_box.comp" });
@@ -62,7 +61,6 @@ namespace OpenGL::Renderer {
         OpenGL::ResourceManager::LoadShader("CSMDepth", { "GL_csm_depth.vert", "GL_csm_depth.frag", "GL_csm_depth.geom" });
         OpenGL::ResourceManager::LoadShader("ZeroOut", { "GL_zero_out.comp" });
 
-        OpenGL::ResourceManager::LoadShader("MetaBalls", { "GL_meta_balls.vert", "GL_meta_balls.frag" });
         OpenGL::ResourceManager::LoadShader("ViewspaceDepth", { "GL_viewspace_depth.comp" });
         OpenGL::ResourceManager::LoadShader("DepthPeeledTransparencyColor", { "GL_depth_peeled_transparency_color.vert", "GL_depth_peeled_transparency_color.frag" });
         OpenGL::ResourceManager::LoadShader("DepthPeeledTransparencyDepth", { "GL_depth_peeled_transparency_depth.vert", "GL_depth_peeled_transparency_depth.frag" });
@@ -70,16 +68,11 @@ namespace OpenGL::Renderer {
         OpenGL::ResourceManager::LoadShader("RaytraceScene", { "GL_raytrace_scene.comp" });
         OpenGL::ResourceManager::LoadShader("Plastic", { "GL_plastic.vert", "GL_plastic.frag" });
 
-        OpenGL::ResourceManager::LoadShader("LightAABBPosition", { "GL_light_aabb_position.vert", "GL_light_aabb_position.frag" });
-        OpenGL::ResourceManager::LoadShader("LightAABBMinMax", { "GL_light_aabb_min_max.comp" });
 
         // Blood
         OpenGL::ResourceManager::LoadShader("Blood", "BloodDecalsCulling", { "GL_blood_decals_culling.comp" });
         OpenGL::ResourceManager::LoadShader("Blood", "BloodDecalsDraw", { "GL_blood_decals_draw.vert", "GL_blood_decals_draw.frag" });
         OpenGL::ResourceManager::LoadShader("Blood", "BloodDecalsComposite", { "GL_blood_decals_composite.comp" });
-        OpenGL::ResourceManager::LoadShader("Blood", "BloodFluidDepth", { "GL_blood_fluid.vert", "GL_blood_fluid_depth.frag" });
-        OpenGL::ResourceManager::LoadShader("Blood", "BloodFluidThickness", { "GL_blood_fluid.vert", "GL_blood_fluid_thickness.frag" });
-        OpenGL::ResourceManager::LoadShader("Blood", "BloodFluidBlur", { "GL_blood_fluid_blur.comp" });
         OpenGL::ResourceManager::LoadShader("Blood", "GenericBloodDecal", { "GL_generic_blood_decal.vert", "GL_generic_blood_decal.frag" });
         OpenGL::ResourceManager::LoadShader("Blood", "VatBlood", { "GL_vat_blood.vert", "GL_vat_blood.frag" });
 
@@ -88,7 +81,6 @@ namespace OpenGL::Renderer {
 
         // Debug
         OpenGL::ResourceManager::LoadShader("Debug", "DebugHackAABB", { "GL_debug_hack_aabb.vert", "GL_debug_hack_aabb.frag" });
-        OpenGL::ResourceManager::LoadShader("Debug", "DebugLightAABB", { "GL_debug_light_aabb.vert", "GL_debug_light_aabb.frag" });
         OpenGL::ResourceManager::LoadShader("Debug", "DebugPointCloud", { "GL_debug_point_cloud.vert", "GL_debug_point_cloud.frag" });
         OpenGL::ResourceManager::LoadShader("Debug", "DebugProbes", { "GL_debug_probes.vert", "GL_debug_probes.frag" });
         OpenGL::ResourceManager::LoadShader("Debug", "DebugSolidColor", { "GL_debug_solid_color.vert", "GL_debug_solid_color.frag" });

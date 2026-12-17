@@ -1,13 +1,8 @@
-#include "Hell/Audio.h"
-#include "Hell/Debug/DebugDraw.h"
-#include "Hell/Input.h"
 #include "Hell/Logging.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 
-#include "Unloved/EditorSession/EditorSession.h"
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
-#include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Blood/BloodSystem.h"
 #include "Unloved/Viewport/ViewportManager.h"
 
@@ -16,7 +11,6 @@ namespace OpenGL::Renderer {
     void BloodDecalTileCulling();
     void BloodDecalDraw();
     void BloodDecalComposite();
-    void DecalTestPass();
     void NewBloodsDecalsPass();
     void BloodPoolDecalDraw();
 
@@ -104,104 +98,6 @@ namespace OpenGL::Renderer {
         glBindImageTexture(2, gBuffer->GetColorAttachmentHandleByName("VelocityXYOcclusionSubSurface"), 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
         glBindTextureUnit(3, miscFullSizeFBO->GetColorAttachmentHandleByName("BloodScreenSpaceDecalMask"));
         OpenGL::DispatchCompute((gBuffer->GetWidth() + 7) / 8, (gBuffer->GetHeight() + 7) / 8, 1);
-    }
-
-
-    void DecalTestPass() {
-        ProfilerOpenGLZoneFunction();
-
-        struct TestDecal {
-            glm::vec3 position = glm::vec3(0.0f);
-            glm::vec3 normal = glm::vec3(0.0f, 0.0f, 1.0f);
-            float scale = 0.5f;
-        };
-
-        static std::vector<TestDecal> decals;
-
-        Unloved::Player* player = Unloved::Session::GetLocalPlayerByViewportIndex(0);
-        if (!player) return;
-
-        glm::vec3 pos = player->GetInteractHitPosition();
-        glm::vec3 normal = player->GetInteractHitNormal();
-
-        if (Hell::Input::KeyPressed(HELL_KEY_T) && Unloved::EditorSession::IsInactive()) {
-            Hell::Audio::PlayAudio("Spray.wav", 1.0f);
-            TestDecal& decal = decals.emplace_back();
-            decal.position = pos;
-            decal.normal = normal;
-        }
-
-        OpenGLFrameBuffer* gBuffer = OpenGL::ResourceManager::GetFrameBufferPtr("GBuffer");
-        if (!gBuffer) return;
-
-        gBuffer->Bind();
-        gBuffer->DrawBuffers({ "BaseColorMetallic", "NormalXYRoughnessMisc", "VelocityXYOcclusionSubSurface" });
-
-        Hell::MeshBuffer& meshBuffer = Hell::ResourceManager::GetMeshBuffer("AssetGeometry");
-
-        Model* model = Hell::ResourceManager::GetModelByName("Cube");
-        if (!model) return;
-        if (model->GetMeshIndices().empty()) return;
-
-        Mesh* mesh = meshBuffer.GetMeshById(model->GetMeshIndices()[0]);
-        if (!mesh) return;
-
-        BindShader("DecalTest");
-
-        glBindTextureUnit(1, gBuffer->GetDepthAttachmentHandle());
-        OpenGL::BindSSBO(SSBO_IDX_VIEWPORT_DATA, "ViewportData");
-
-        OpenGLRasterizerState state;
-        state.depthTestEnabled = true;
-        state.blendEnable = false;
-        state.cullfaceEnable = false;
-        state.depthMask = false;
-        state.depthFunc = GL_GREATER;
-
-        OpenGL::RasterizerStateManager::SetRasterizerState(state);
-
-        // Replace the decal material channels directly in the G-buffer.
-        glColorMaski(0, GL_TRUE,  GL_TRUE,  GL_TRUE,  GL_TRUE);
-        glColorMaski(1, GL_TRUE,  GL_TRUE,  GL_TRUE,  GL_TRUE);
-        glColorMaski(2, GL_FALSE, GL_FALSE, GL_TRUE,  GL_FALSE);
-
-        glBindVertexArray(OpenGL::ResourceManager::GetMeshBuffer("AssetGeometry").GetVAO());
-
-        Texture* texture = Hell::ResourceManager::GetTextureByName("HalfLife");
-        if (!texture) return;
-
-        glBindTextureUnit(0, texture->GetGLTexture().GetHandle());
-
-        for (int i = 0; i < 4; i++) {
-            Unloved::Viewport* viewport = Unloved::ViewportManager::GetViewportByIndex(i);
-            if (!viewport->IsVisible()) continue;
-
-            OpenGL::Renderer::SetViewport(gBuffer, viewport);
-            OpenGL::SetUniformInt("u_viewportIndex", i);
-
-            for (TestDecal& decal : decals) {
-
-                Hell::LocalFrame localFrame = Hell::LocalFrame(decal.normal);
-                Hell::QuatTransform transform = Hell::QuatTransform(decal.position, localFrame, glm::vec3(decal.scale));
-
-                const glm::mat4 modelMatrix = transform.ToMat4();
-                const glm::mat4 inverseModelMatrix = glm::inverse(modelMatrix);
-
-                SetUniformMat4("u_modelMatrix", modelMatrix);
-                SetUniformMat4("u_inverseModelMatrix", inverseModelMatrix);
-
-                glDrawElementsBaseVertex(GL_TRIANGLES, mesh->indexCount, GL_UNSIGNED_INT, (void*)(sizeof(unsigned int)* mesh->baseIndex), mesh->baseVertex);
-            }
-        }
-
-        glColorMaski(0, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-        glColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-        glColorMaski(2, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-
-        //for (TestDecal& decal : decals) {
-        //    Hell::DebugDraw::DrawPoint(decal.position, RED);
-        //    Hell::DebugDraw::DrawLine(decal.position, decal.position + (decal.normal * 0.1f), RED);
-        //}
     }
 
 

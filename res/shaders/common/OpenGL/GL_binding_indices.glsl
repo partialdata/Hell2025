@@ -164,19 +164,9 @@
 
 #define SSBO_IDX_OLD_DEFERRED_PROBE_STATES              11
 
-// META BALLS
-
-#define SSBO_IDX_META_BALLS                              6
-
 // ZERO OUT
 
 #define SSBO_IDX_ZERO_OUT_COUNTER                        6
-
-// LIGHT AABB
-
-#define SSBO_IDX_LIGHT_AABB_OUTPUT                       6
-#define SSBO_IDX_LIGHT_AABB_DEBUG_LIGHTS                 4
-#define SSBO_IDX_LIGHT_AABB_DEBUG_BOUNDS                 5
 
 // HEIGHTMAP VERTEX GENERATION
 

@@ -110,9 +110,18 @@ namespace Unloved::World {
         for (const HouseLocationCreateInfo& createInfo : mapData.GetAdditionalMapData().houseLocations) AddHouseLocation(createInfo, spawnOffset);
     }
 
-    void LoadSingleHouse(const std::string& houseName) {
+    bool LoadSingleHouse(const std::string& houseName) {
+        HouseManager::LoadHouseData(houseName);
+        const HouseData* houseData = HouseManager::GetHouseDataByName(houseName);
+        if (!houseData) return false;
+
+        LoadSingleHouse(*houseData);
+        return true;
+    }
+
+    void LoadSingleHouse(const HouseData& houseData) {
         ResetWorld();
-        LoadHouse(houseName, SpawnOffset());
+        LoadHouse(houseData, SpawnOffset());
     }
 
     void LoadHouse(const std::string& houseName, SpawnOffset spawnOffset) {

@@ -91,9 +91,12 @@ namespace Unloved::World {
     void LoadMap(const std::string& mapName);
     void LoadMaps(const std::vector<MapCreateInfo>& mapCreateInfoSet);
     bool LoadMapTerrain(const std::vector<MapCreateInfo>& mapCreateInfoSet);
+    void RebuildMapTerrain();
     void LoadMap(const MapData& mapData, SpawnOffset spawnOffset);
     void LoadMapObjects(const MapData& mapData, SpawnOffset spawnOffset);
-    void LoadSingleHouse(const std::string& houseName);
+    bool LoadMapForEditing(const std::string& mapName);
+    bool LoadSingleHouse(const std::string& houseName);
+    void LoadSingleHouse(const HouseData& houseData);
     void LoadHouse(const std::string& houseName, SpawnOffset spawnOffset);
     void LoadHouse(const HouseData& houseData, SpawnOffset spawnOffset);
 

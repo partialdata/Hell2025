@@ -43,7 +43,7 @@ namespace Unloved::EditorSession::RagdollTest {
     void Start(const RagdollAsset& asset) {
         Stop();
         EditorSession::Close();
-        World::LoadSingleHouse(RAGDOLL_TEST_HOUSE_NAME);
+        if (!World::LoadSingleHouse(RAGDOLL_TEST_HOUSE_NAME)) return;
         Session::RespawnPlayers();
 
         const uint64_t ownerObjectId = GetNextObjectId(ObjectType::RAGDOLL_STANDALONE);

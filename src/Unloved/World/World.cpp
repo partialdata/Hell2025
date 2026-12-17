@@ -22,6 +22,14 @@
 namespace {
     uint64_t g_generation = 0;
     std::vector<Unloved::Map> g_maps;
+
+    void SetMapTerrain(std::vector<Unloved::Map> maps) {
+        g_maps.clear();
+        Unloved::World::RefreshOceanPhysics();
+        g_maps = std::move(maps);
+        Unloved::World::RefreshOceanPhysics();
+        Unloved::World::RebuildMapTerrain();
+    }
 }
 
 namespace Unloved::World {
@@ -70,12 +78,24 @@ namespace Unloved::World {
             });
         }
 
-        g_maps.clear();
-        RefreshOceanPhysics();
-        g_maps = std::move(maps);
-        RefreshOceanPhysics();
-        HeightMap::Rebuild(g_maps);
+        SetMapTerrain(std::move(maps));
         return true;
+    }
+
+    bool LoadMapForEditing(const std::string& mapName) {
+        const int32_t index = MapManager::GetMapDataIndexByName(mapName);
+        if (index < 0) return false;
+        const MapData& mapData = *MapManager::GetMapDataByIndex(index);
+
+        ResetWorld();
+        SetMapTerrain({ Map{ .m_mapIndex = static_cast<uint32_t>(index) } });
+        // Show placement markers without instantiating the houses they reference.
+        LoadMapObjects(mapData, SpawnOffset());
+        return true;
+    }
+
+    void RebuildMapTerrain() {
+        HeightMap::Rebuild(g_maps);
     }
 
     const std::vector<Map>& GetMaps() {

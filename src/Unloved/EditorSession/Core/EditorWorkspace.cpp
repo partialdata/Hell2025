@@ -11,7 +11,6 @@
 
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Debug/Debug.h"
-#include "Unloved/Maps/Map.h"
 #include "Unloved/Player/Player.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/House/HouseManager.h"
@@ -54,7 +53,7 @@ namespace Unloved::EditorSession::Workspace {
             if (!houseData) return false;
 
             Viewports::PrepareInitialView(houseData->GetCreateInfoCollection());
-            World::LoadSingleHouse(houseName);
+            World::LoadSingleHouse(*houseData);
 
             // Reset player 0 if they are too high
             if (Player* player = Session::GetLocalPlayerByViewportIndex(0)) {
@@ -71,14 +70,8 @@ namespace Unloved::EditorSession::Workspace {
             MapData* mapData = MapManager::GetMapDataByName(mapName);
             if (!mapData) return false;
 
+            if (!World::LoadMapForEditing(mapName)) return false;
             Viewports::PrepareInitialMapView(mapData->GetChunkCountX(), mapData->GetChunkCountZ(), MapData::DEFAULT_HEIGHT);
-            MapCreateInfo mapCreateInfo;
-            mapCreateInfo.mapName = mapName;
-
-            World::ResetWorld();
-            if (!World::LoadMapTerrain({ mapCreateInfo })) return false;
-            World::LoadMapObjects(*mapData, SpawnOffset());
-
             return true;
         }
 
@@ -337,7 +330,7 @@ namespace Unloved::EditorSession::Workspace {
         if (!IsWorldCurrent() || g_mode != EditorSessionMode::HOUSE) return false;
         if (!HouseManager::ReloadHouseData(g_houseName)) return false;
 
-        World::LoadSingleHouse(g_houseName);
+        if (!World::LoadSingleHouse(g_houseName)) return false;
         g_worldGeneration = World::GetGeneration();
         Debug::BlitQuickDebugMessage("House reverted");
 
@@ -349,14 +342,7 @@ namespace Unloved::EditorSession::Workspace {
         if (!IsWorldCurrent() || g_mode != EditorSessionMode::MAP) return false;
         if (!MapManager::ReloadMapData(g_mapName)) return false;
 
-        MapData* mapData = MapManager::GetMapDataByName(g_mapName);
-        if (!mapData) return false;
-
-        MapCreateInfo mapCreateInfo;
-        mapCreateInfo.mapName = g_mapName;
-        World::ResetWorld();
-        if (!World::LoadMapTerrain({ mapCreateInfo })) return false;
-        World::LoadMapObjects(*mapData, SpawnOffset());
+        if (!World::LoadMapForEditing(g_mapName)) return false;
         g_worldGeneration = World::GetGeneration();
 
         Debug::BlitQuickDebugMessage("Map reverted");
@@ -372,10 +358,7 @@ namespace Unloved::EditorSession::Workspace {
         if (!mapData) return false;
 
         mapData->ClearToHeight(MapData::DEFAULT_HEIGHT);
-        MapCreateInfo mapCreateInfo;
-        mapCreateInfo.mapName = g_mapName;
-
-        if (!World::LoadMapTerrain({ mapCreateInfo })) return false;
+        World::RebuildMapTerrain();
 
         Debug::BlitQuickDebugMessage("Height map reset");
         Hell::Audio::PlayAudio(AUDIO_SELECT, 1.0f);
@@ -473,9 +456,7 @@ namespace Unloved::EditorSession::Workspace {
 
         if (!mapData->Resize(chunkWidth, chunkDepth)) return false;
 
-        MapCreateInfo mapCreateInfo;
-        mapCreateInfo.mapName = g_mapName;
-        if (!World::LoadMapTerrain({ mapCreateInfo })) return false;
+        World::RebuildMapTerrain();
         return true;
     }
 }

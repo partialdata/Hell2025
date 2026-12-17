@@ -1,4 +1,5 @@
 #include "GLFW.h"
+#include "Hell/Backend/BackEnd.h"
 #include "Hell/Logging.h"
 #include <glad/gl.h>
 #define NOMINMAX
@@ -34,7 +35,8 @@ namespace Hell::BackEnd::GLFW {
     void framebuffer_size_callback(GLFWwindow* window, int width, int height);
     //void window_focus_callback(GLFWwindow* window, int focused);
 
-    bool Init(API api, WindowedMode windowedMode) {
+    bool Init(const StartupSettings& settings) {
+        const API api = settings.api;
         glfwSetErrorCallback([](int error, const char* description) {
             Logging::Error() << "GLFW error (" << error << "): " << description << "\n";
         });
@@ -69,20 +71,20 @@ namespace Hell::BackEnd::GLFW {
         glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
         g_fullscreenWidth = g_mode->width;
         g_fullscreenHeight = g_mode->height;
-        g_windowedWidth = g_fullscreenWidth * 0.75f;
-        g_windowedHeight = g_fullscreenHeight * 0.75f;
+        g_windowedWidth = settings.windowedWidth > 0 ? settings.windowedWidth : static_cast<int>(g_fullscreenWidth * 0.75f);
+        g_windowedHeight = settings.windowedHeight > 0 ? settings.windowedHeight : static_cast<int>(g_fullscreenHeight * 0.75f);
 
         // Create window
-        g_windowedMode = windowedMode;
+        g_windowedMode = settings.windowMode;
         if (g_windowedMode == WindowedMode::WINDOWED) {
             g_currentWindowWidth = g_windowedWidth;
             g_currentWindowHeight = g_windowedHeight;
-            g_window = glfwCreateWindow(g_windowedWidth, g_windowedHeight, "Unloved", NULL, NULL);
+            g_window = glfwCreateWindow(g_windowedWidth, g_windowedHeight, settings.title.c_str(), nullptr, nullptr);
         }
-        else if (windowedMode == WindowedMode::FULLSCREEN) {
+        else if (g_windowedMode == WindowedMode::FULLSCREEN) {
             g_currentWindowWidth = g_fullscreenWidth;
             g_currentWindowHeight = g_fullscreenHeight;
-            g_window = glfwCreateWindow(g_fullscreenWidth, g_fullscreenHeight, "Unloved", g_monitor, NULL);
+            g_window = glfwCreateWindow(g_fullscreenWidth, g_fullscreenHeight, settings.title.c_str(), g_monitor, nullptr);
         }
         if (g_window == NULL) {
             if (api == API::OPENGL) {

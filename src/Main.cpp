@@ -41,12 +41,13 @@ int main(int argc, char** argv) {
     std::cout << "We are all alone on life's journey, held captive by the limitations of human consciousness.\n";
 
     // Engine Init
-    if (!Hell::BackEnd::Init(API::OPENGL, WindowedMode::WINDOWED, "Unloved", 2048)) {
+    if (!Hell::BackEnd::Init(Unloved::GetEngineStartupSettings())) {
         return -1;
     }
 
     // Game Init
     if (!Unloved::Init()) {
+        Hell::BackEnd::CleanUp();
         return -1;
     }
 

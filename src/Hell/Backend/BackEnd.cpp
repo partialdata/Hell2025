@@ -1,18 +1,11 @@
 #include "BackEnd.h"
 
-#include "Hell/Logging.h"
-
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
-#include <iostream>
-#include <string>
 #include "Hell/Render/API/OpenGL/GL_back_end.h"
 #include "Hell/Render/API/OpenGL/GL_resource_manager.h"
 #include "Hell/Render/API/Vulkan/VK_back_end.h"
-#include "Unloved/Config/Config.h"
-
 #include "Integration/GLFW.h"
-#include "Integration/SDL.h"
 
 #include "Hell/Audio.h"
 #include "Hell/Audio/Synth.h"
@@ -41,11 +34,10 @@ extern "C" {
 
 namespace Hell::BackEnd {
     API g_api = API::UNDEFINED;
-    std::string g_title;
     int g_presentTargetWidth = 0;
     int g_presentTargetHeight = 0;
 
-    bool Init(API api, WindowedMode windowMode, const std::string& title, uint32_t maxCompressedTextureResolution) {
+    bool Init(const StartupSettings& settings) {
         Logging::EnableLevel(Logging::Level::INIT);
         Logging::EnableLevel(Logging::Level::DEBUG);
         Logging::EnableLevel(Logging::Level::ERROR);
@@ -56,11 +48,18 @@ namespace Hell::BackEnd {
         Logging::EnableLevel(Logging::Level::SUPPORT);
         Logging::EnableLevel(Logging::Level::EDITOR);
 
-        g_api = api;
-        g_title = title;
+        if (settings.api != API::OPENGL && settings.api != API::VULKAN) {
+            Logging::Error() << "A supported graphics API is required to start the backend.\n";
+            return false;
+        }
+        const bool useMonitorSize = settings.windowedWidth == 0 && settings.windowedHeight == 0;
+        if (!useMonitorSize && (settings.windowedWidth <= 0 || settings.windowedHeight <= 0)) {
+            Logging::Error() << "Provide both windowed dimensions or leave both at zero.\n";
+            return false;
+        }
 
-        Config::Init();
-        if (!GLFW::Init(api, windowMode)) {
+        g_api = settings.api;
+        if (!GLFW::Init(settings)) {
             return false;
         }
 
@@ -85,7 +84,7 @@ namespace Hell::BackEnd {
         Gamepad::Init();
 
         AssetCompiler::CompileOutOfDateAssets();
-        AssetLoader::Init(maxCompressedTextureResolution);
+        AssetLoader::Init(settings.maxCompressedTextureResolution);
 
         glfwShowWindow(static_cast<GLFWwindow*>(GetWindowPointer()));
         return true;

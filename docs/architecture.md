@@ -2,7 +2,7 @@
 
 ## Startup and frame order
 
-The entry point is [Main.cpp](../src/Main.cpp). The backend starts the window, rendering backend, input, audio and asset loading. The game initializes its renderer, UI, definitions, editor, physics and systems. The loading screen advances the asset loader until the main renderer, house and map tools, and first game session can start.
+The entry point is [Main.cpp](../src/Main.cpp). Unloved supplies the graphics API, window settings, and texture size limit to [Hell's backend](../src/Hell/Backend/BackEnd.h). The backend starts graphics, input, audio, and asset loading. [Unloved](../src/Unloved/Unloved.cpp) loads its own configuration and initializes its renderer, UI, definitions, editor, physics, and systems. Its loading screen advances the asset loader before starting the main renderer, house and map tools, and first campaign session.
 
 The following order describes the current game path in [Unloved.cpp](../src/Unloved/Unloved.cpp) and [Systems.cpp](../src/Unloved/Systems/Systems.cpp).
 
@@ -59,7 +59,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
    - [x] Resolve terrain control-map brush updates in HeightMap. Keep the assembled CPU data in sync and pass only the changed texture region to the renderer.
    - [x] Submit gizmo meshes, transforms, and colors per editor view. The editor uses the same mesh data for hit testing that OpenGL uses for drawing.
    - [x] Retire the unused light-bounds, test decal, and metaball experiments. OpenGL has no direct reads from World, Session, or the editor.
-2. **Separate engine and game startup.** Pass window and graphics settings into Hell. Keep campaign and session startup in Unloved.
+2. **Separate engine and game startup.** Hell accepts window and graphics settings from its caller. Unloved owns loading its configuration and starting the campaign and session.
 3. **Pass game-specific policy into engine services.** Start by passing physics settings into Hell from Unloved.
 4. **Load a small standalone scene.** Use a room, a light, a camera, and collision to identify campaign assumptions in scene loading.
 5. **Run a second project on the engine.** Use a small OpenGL sandbox to verify scene loading, camera movement, and clean shutdown. Decide where a separate engine build target belongs once the sandbox runs.

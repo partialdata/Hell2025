@@ -4,8 +4,18 @@
 #include <string>
 
 namespace Hell::BackEnd {
+    struct StartupSettings {
+        API api = API::OPENGL;
+        WindowedMode windowMode = WindowedMode::WINDOWED;
+        std::string title = "Hell";
+        // Leave both dimensions at zero to size the window from the primary monitor.
+        int windowedWidth = 0;
+        int windowedHeight = 0;
+        uint32_t maxCompressedTextureResolution = 2048;
+    };
+
     // Core
-    bool Init(API api, WindowedMode windowMode, const std::string& title, uint32_t maxCompressedTextureResolution);
+    bool Init(const StartupSettings& settings);
     void BeginFrame();
     void EndFrame();
 

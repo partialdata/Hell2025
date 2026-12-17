@@ -1,4 +1,5 @@
 #include "SDL.h"
+#include "Hell/Backend/BackEnd.h"
 #include "Hell/Logging.h"
 
 #include <SDL3/SDL.h>
@@ -36,7 +37,8 @@ namespace Hell::BackEnd::SDL {
     SDL_DisplayID g_displayID = 0;
     const SDL_DisplayMode* g_displayMode = nullptr;
 
-    bool Init(API api, WindowedMode windowedMode) {
+    bool Init(const StartupSettings& settings) {
+        const API api = settings.api;
         // Hints required for detecting ids on multiple keyboards
         SDL_SetHint(SDL_HINT_WINDOWS_RAW_KEYBOARD, "1");
         //SDL_SetHint(SDL_HINT_WINDOWS_GAMEINPUT, "1");
@@ -60,8 +62,8 @@ namespace Hell::BackEnd::SDL {
 
         g_fullscreenWidth = g_displayMode->w;
         g_fullscreenHeight = g_displayMode->h;
-        g_windowedWidth = static_cast<int>(g_fullscreenWidth * 0.75f);
-        g_windowedHeight = static_cast<int>(g_fullscreenHeight * 0.75f);
+        g_windowedWidth = settings.windowedWidth > 0 ? settings.windowedWidth : static_cast<int>(g_fullscreenWidth * 0.75f);
+        g_windowedHeight = settings.windowedHeight > 0 ? settings.windowedHeight : static_cast<int>(g_fullscreenHeight * 0.75f);
 
         Uint32 flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE;
         if (api == API::OPENGL) {
@@ -71,7 +73,7 @@ namespace Hell::BackEnd::SDL {
             flags |= SDL_WINDOW_VULKAN;
         }
 
-        g_windowedMode = windowedMode;
+        g_windowedMode = settings.windowMode;
 
         int createWidth = 0;
         int createHeight = 0;
@@ -84,7 +86,7 @@ namespace Hell::BackEnd::SDL {
             createHeight = g_fullscreenHeight;
         }
 
-        g_window = SDL_CreateWindow("Unloved", createWidth, createHeight, flags); 
+        g_window = SDL_CreateWindow(settings.title.c_str(), createWidth, createHeight, flags);
         SDL_RaiseWindow(g_window);
 
         if (!g_window) {

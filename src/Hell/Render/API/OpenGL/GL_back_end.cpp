@@ -1,5 +1,4 @@
 #pragma once
-#include "Unloved/Common/Types.h"
 #include "GL_back_end.h"
 #include "GL_resource_manager.h"
 #include "GL_support.h"
@@ -12,9 +11,6 @@
 #include <utility>
 #include <vector>
 #include "GL_util.h"
-
-// remove me
-#include "Unloved/Render/Renderer.h"
 
 namespace OpenGL::BackEnd {
     float g_depthClearValue = 1.0f;

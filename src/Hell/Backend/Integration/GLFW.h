@@ -2,8 +2,10 @@
 #include "Hell/Common.h"
 #include <vector>
 
+namespace Hell::BackEnd { struct StartupSettings; }
+
 namespace Hell::BackEnd::GLFW {
-    bool Init(API api, WindowedMode windowedMode);
+    bool Init(const StartupSettings& settings);
     void Destroy();
     void BeginFrame(API api);
     void EndFrame(API api);

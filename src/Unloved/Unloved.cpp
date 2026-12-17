@@ -5,6 +5,7 @@
 #include "Unloved/Render/RenderDataManager.h"
 
 #include "Hell/AssetLoader/AssetLoader.h"
+#include "Hell/Backend/BackEnd.h"
 #include "Hell/Physics/Physics.h"
 #include "Hell/Profiling/CPUProfiler.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
@@ -44,7 +45,17 @@ namespace Unloved {
     void RenderLoadingScreen();
     void RenderGame();
 
+    Hell::BackEnd::StartupSettings GetEngineStartupSettings() {
+        return {
+            .api = API::OPENGL,
+            .windowMode = WindowedMode::WINDOWED,
+            .title = "Unloved",
+            .maxCompressedTextureResolution = 2048,
+        };
+    }
+
     bool Init() {
+        Config::Init();
         const Resolutions& resolutions = Config::GetResolutions();
 
         Renderer::Init();

@@ -129,6 +129,7 @@ namespace Hell::BackEnd {
     void CleanUp() {
         Gamepad::CleanUp();
         Synth::CleanUp();
+        Audio::CleanUp();
         TextureUploader::CleanUp();
         ResourceManager::CleanUp();
 

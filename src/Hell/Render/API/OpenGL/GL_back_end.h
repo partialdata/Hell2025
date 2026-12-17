@@ -3,7 +3,6 @@
 #include "Hell/Common.h"
 #include "Hell/Render/VertexAttributes.h"
 
-#include "Unloved/Common/Types.h"
 #include "Types/GL_texture.h"
 #include "Hell/ResourceManagement/Types/Texture.h"
 #include <glad/gl.h>

@@ -3,6 +3,7 @@
 #include "Hell/Logging.h"
 #include <algorithm>
 #include <iostream>
+#include <utility>
 
 PxFilterFlags contactReportFilterShader(PxFilterObjectAttributes /*attributes0*/, PxFilterData filterData0, PxFilterObjectAttributes /*attributes1*/, PxFilterData filterData1, PxPairFlags& pairFlags, const void* /*constantBlock*/, PxU32 /*constantBlockSize*/) {
     // generate contacts for all that were not filtered above
@@ -130,6 +131,36 @@ namespace Hell::Physics {
             pxScene->setVisualizationParameter(PxVisualizationParameter::eJOINT_LOCAL_FRAMES, 1.0f);
             pxScene->setVisualizationParameter(PxVisualizationParameter::eJOINT_LIMITS, 1.0f);
         }
+    }
+
+    void CleanUp() {
+        if (!g_scene) return;
+
+        MarkAllHeightFieldsForRemoval();
+        for (auto& [id, joint] : GetD6Joints()) joint.MarkForRemoval();
+        for (auto& [id, ragdoll] : GetRagdolls()) ragdoll.MarkForRemoval();
+        for (auto& [id, body] : GetRigidDynamics()) body.MarkForRemoval();
+        for (auto& [id, body] : GetRigidStatics()) body.MarkForRemoval();
+        for (auto& [id, controller] : GetCharacterControllers()) controller.MarkForRemoval();
+        FlushPendingRemovals();
+        GetActiveRididDynamicAABBs().clear();
+        ClearCollisionReports();
+        ClearCharacterControllerCollsionReports();
+
+        delete static_cast<PhysicsUserData*>(g_groundPlane->userData);
+        std::exchange(g_groundPlane, nullptr)->release();
+        std::exchange(g_characterControllerManager, nullptr)->release();
+        std::exchange(g_scene, nullptr)->release();
+        std::exchange(g_dispatcher, nullptr)->release();
+        std::exchange(g_defaultMaterial, nullptr)->release();
+        std::exchange(g_grassMaterial, nullptr)->release();
+        std::exchange(g_physics, nullptr)->release();
+        if (g_pvd) {
+            PxPvdTransport* transport = g_pvd->getTransport();
+            std::exchange(g_pvd, nullptr)->release();
+            if (transport) transport->release();
+        }
+        std::exchange(g_foundation, nullptr)->release();
     }
 
     void AddCollisionReport(CollisionReport& collisionReport) {

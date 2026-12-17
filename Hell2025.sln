@@ -7,6 +7,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Hell2025", "Hell2025.vcxpro
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Hell2025.Tests", "tests\Hell2025.Tests.vcxproj", "{FBBC5A54-0C2B-4BDC-9B67-A9BB637E9915}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Hell.Sandbox", "sandbox\Hell.Sandbox.vcxproj", "{80ECBC2E-C737-496C-B855-CE7245688A30}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -23,6 +25,9 @@ Global
 		{FBBC5A54-0C2B-4BDC-9B67-A9BB637E9915}.Debug|x64.ActiveCfg = Debug|x64
 		{FBBC5A54-0C2B-4BDC-9B67-A9BB637E9915}.EditAndContinue|x64.ActiveCfg = Debug|x64
 		{FBBC5A54-0C2B-4BDC-9B67-A9BB637E9915}.Release|x64.ActiveCfg = Release|x64
+		{80ECBC2E-C737-496C-B855-CE7245688A30}.Debug|x64.ActiveCfg = Release|x64
+		{80ECBC2E-C737-496C-B855-CE7245688A30}.EditAndContinue|x64.ActiveCfg = Release|x64
+		{80ECBC2E-C737-496C-B855-CE7245688A30}.Release|x64.ActiveCfg = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

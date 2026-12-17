@@ -1,8 +1,6 @@
 #include "PhysicsDebug.h"
 #include "Physics.h"
 
-#include "Hell/Debug/DebugDraw.h"
-
 #include <iostream>
 
 namespace {
@@ -45,17 +43,6 @@ namespace Hell::Physics {
 
         PrintSceneRigidInfo();
         PrintSceneRagdollInfo();
-    }
-
-    void DebugDrawRigidDynamicStateAABBs() {
-        for (auto& [id, rigidDynamic] : GetRigidDynamics()) {
-            switch (rigidDynamic.GetMotionState()) {
-                case RigidDynamicMotionState::KINEMATIC: DebugDraw::DrawAABB(rigidDynamic.GetAABB(), glm::vec4(0, 0, 1, 1)); break;
-                case RigidDynamicMotionState::AWAKE:     DebugDraw::DrawAABB(rigidDynamic.GetAABB(), glm::vec4(0, 1, 0, 1)); break;
-                case RigidDynamicMotionState::SETTLING:  DebugDraw::DrawAABB(rigidDynamic.GetAABB(), glm::vec4(1, 1, 0, 1)); break;
-                case RigidDynamicMotionState::ASLEEP:    DebugDraw::DrawAABB(rigidDynamic.GetAABB(), glm::vec4(1, 0, 0, 1)); break;
-            }
-        }
     }
 
     std::vector<PhysicsDebugLine> GetPhysicsDebugLines(DebugMode debugMode) {

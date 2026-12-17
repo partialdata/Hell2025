@@ -31,7 +31,12 @@ int main(int argc, char** argv) {
 
     const std::string_view mode = argc > 1 ? argv[1] : "";
     if (argc == 2 && mode == "--standalone-scene") {
-        return RunStandaloneScene();
+        return RunStandaloneScene("res/scenes/standalone-room.json", {
+            .title = "Hell | Standalone Room",
+            .windowedWidth = 960,
+            .windowedHeight = 540,
+            .loadAssets = false,
+        });
     }
     const bool benchmarkMode = mode == "--benchmark-cache-on" || mode == "--benchmark-cache-off";
     const bool benchmarkFlashlight = argc == 3 && std::string_view(argv[2]) == "--benchmark-flashlight";

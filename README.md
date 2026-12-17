@@ -95,6 +95,14 @@ powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Run-Hell2025.p
 
 The room uses one point light and solid walls and props. Use **WASD** to move, the **arrow keys** to look, and **Esc** to exit. The geometry, starting position, and light are defined in [standalone-room.json](res/scenes/standalone-room.json).
 
+To run the room as a separate project, build and launch **Hell Sandbox**.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Run-HellSandbox.ps1
+```
+
+The sandbox builds into `Build/Sandbox` and reads [its own room file](sandbox/res/sandbox-room.json). It uses the same controls as the standalone room.
+
 ### Unit tests
 
 In VS Code, open **Tasks: Run Task** and select **Test Hell2025**. You can run the same tests from PowerShell in the workspace root.

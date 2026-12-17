@@ -23,7 +23,6 @@
 #include <vector>
 
 namespace {
-    constexpr char SCENE_PATH[] = "res/scenes/standalone-room.json";
     constexpr char GEOMETRY_NAME[] = "StandaloneRoomGeometry";
     constexpr char SHADER_NAME[] = "StandaloneRoom";
 
@@ -53,10 +52,10 @@ namespace {
         return {values[0], values[1], values[2]};
     }
 
-    bool LoadRoom(Room& room) {
+    bool LoadRoom(const char* scenePath, Room& room) {
         nlohmann::json scene;
-        if (!Hell::Json::LoadFromFile(scene, SCENE_PATH)) {
-            std::cerr << "Could not load " << SCENE_PATH << '\n';
+        if (!Hell::Json::LoadFromFile(scene, scenePath)) {
+            std::cerr << "Could not load " << scenePath << '\n';
             return false;
         }
 
@@ -86,7 +85,7 @@ namespace {
             return true;
         }
         catch (const std::exception& error) {
-            std::cerr << "Could not read " << SCENE_PATH << " (" << error.what() << ")\n";
+            std::cerr << "Could not read " << scenePath << " (" << error.what() << ")\n";
             return false;
         }
     }
@@ -125,15 +124,16 @@ namespace {
 
         Hell::Physics::Init();
         const PhysicsFilterData roomFilter{RAYCAST_ENABLED, ENVIROMENT_OBSTACLE, CHARACTER_CONTROLLER};
-        std::vector<uint64_t> roomActors;
         for (const Box& box : room.boxes) {
             Hell::Transform transform;
             transform.position = box.position;
-            roomActors.push_back(Hell::Physics::CreateRigidStaticBoxFromExtents(transform, box.size, roomFilter));
+            Hell::Physics::CreateRigidStaticBoxFromExtents(transform, box.size, roomFilter);
         }
         const PhysicsFilterData cameraFilter{RAYCAST_DISABLED, CHARACTER_CONTROLLER, ENVIROMENT_OBSTACLE};
         const uint64_t controllerId = Hell::Physics::CreateCharacterController(0, room.cameraFootPosition, 1.1f, 0.25f, cameraFilter);
-        auto& camera = *Hell::Physics::GetCharacterControllerById(controllerId);
+        auto* controller = Hell::Physics::GetCharacterControllerById(controllerId);
+        if (!controller) return 1;
+        auto& camera = *controller;
         camera.SetPosition(room.cameraFootPosition);
 
         OpenGL::BindShader(SHADER_NAME);
@@ -168,26 +168,17 @@ namespace {
             Hell::BackEnd::EndFrame();
         }
 
-        Hell::Physics::MarkCharacterControllerForRemoval(controllerId);
-        for (const uint64_t id : roomActors) Hell::Physics::RemoveRigidStatic(id);
-        Hell::Physics::FlushPendingRemovals();
         return 0;
     }
 }
 
-int RunStandaloneScene() {
+int RunStandaloneScene(const char* scenePath, const Hell::BackEnd::StartupSettings& settings) {
     Room room{};
-    if (!LoadRoom(room)) return 1;
-
-    const Hell::BackEnd::StartupSettings settings{
-        .title = "Hell | Standalone Room",
-        .windowedWidth = 960,
-        .windowedHeight = 540,
-        .loadAssets = false,
-    };
+    if (!LoadRoom(scenePath, room)) return 1;
     if (!Hell::BackEnd::Init(settings)) return 1;
 
     const int result = RunRoom(room);
+    Hell::Physics::CleanUp();
     Hell::BackEnd::CleanUp();
     return result;
 }

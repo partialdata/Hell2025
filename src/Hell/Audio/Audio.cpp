@@ -65,6 +65,22 @@ namespace Hell::Audio {
         }
     }
 
+    void CleanUp() {
+        if (!g_system) return;
+
+        for (auto& [id, handle] : g_playingAudio) {
+            if (handle.channel) handle.channel->stop();
+        }
+        g_playingAudio.clear();
+        g_audioPlayedThisFrame.clear();
+        for (auto& [filename, sound] : g_loadedAudio) {
+            if (sound) sound->release();
+        }
+        g_loadedAudio.clear();
+        g_system->release();
+        g_system = nullptr;
+    }
+
     void LoadAudio(const std::string& filename) {
         FMOD_MODE eMode = FMOD_DEFAULT;
         FMOD::Sound* sound = nullptr;

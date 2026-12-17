@@ -69,7 +69,7 @@ namespace OpenGL::ResourceManager {
     OpenGLShader* GetShaderPtr(const std::string& name);
     OpenGLShader& GetShaderById(uint64_t id);
     OpenGLShader* GetShaderPtrById(uint64_t id);
-    void HotloadShaders();
+    bool HotloadShaders(std::string& failedShaders);
     void RemoveShader(uint64_t id);
 
     OpenGLShadowCubeMapArray& CreateShadowCubeMapArray(const std::string& name);

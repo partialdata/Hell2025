@@ -34,6 +34,7 @@ using namespace physx;
 
 namespace Hell::Physics {
     void Init(const Settings& settings = {});
+    void CleanUp();
     const Settings& GetSettings();
     Settings SetSettings(Settings settings);
     void BeginFrame();

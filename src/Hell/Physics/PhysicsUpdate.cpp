@@ -152,7 +152,6 @@ namespace Hell::Physics {
             //}
         }
 
-        // DebugDrawRigidDynamicStateAABBs();
     }
 }
 }

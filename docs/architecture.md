@@ -62,7 +62,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
 2. **Separate engine and game startup.** Hell accepts window and graphics settings from its caller. Unloved owns loading its configuration and starting the campaign and session.
 3. **Pass game-specific policy into engine services.** Unloved loads and saves its physics configuration and retains gameplay impulse values. Hell consumes simulation and material settings at startup and receives live changes from the physics debug menu. Solver iteration changes apply when ragdolls spawn.
 4. **Load a small standalone scene.** The `--standalone-scene` launch mode reads a small [room definition](../res/scenes/standalone-room.json), draws it with a point light, and uses Hell's PhysX controller for camera collision. This path boots the backend without game asset discovery or campaign, map, and session initialization. It uses a small OpenGL draw pass while the main game renderer still lives in Unloved.
-5. **Run a second project on the engine.** Use a small OpenGL sandbox to verify scene loading, camera movement, and clean shutdown. Decide where a separate engine build target belongs once the sandbox runs.
+5. **Run a second project on the engine.** [Hell Sandbox](../sandbox/Hell.Sandbox.vcxproj) builds an independent executable from Hell sources and a shared room runner. It supplies its own startup settings and scene, stages only the room assets, and releases its PhysX scene before shutting down the backend. Both applications compile Hell from source today. A future common engine library would belong under `src/Hell`, with the game and sandbox as clients.
 
 ## Animated render submission
 

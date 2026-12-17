@@ -41,6 +41,7 @@ namespace Hell::BackEnd::GLFW {
             Logging::Error() << "GLFW error (" << error << "): " << description << "\n";
         });
         if (glfwInit() != GLFW_TRUE) return false;
+        g_forceCloseWindow = false;
 
         if (api == API::OPENGL) {
             glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);

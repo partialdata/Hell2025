@@ -101,7 +101,14 @@ namespace Unloved::Renderer {
 
         if (Hell::BackEnd::GetAPI() == API::OPENGL) {
             OpenGL::UnbindShader();
-            OpenGL::ResourceManager::HotloadShaders();
+            std::string failedShaders;
+            if (OpenGL::ResourceManager::HotloadShaders(failedShaders)) {
+                std::cout << "Hotloaded shaders\n";
+                Debug::BlitQuickDebugMessage("HOTLOADED SHADERS");
+            }
+            else {
+                Debug::BlitQuickDebugMessage(failedShaders);
+            }
         }
         else if (Hell::BackEnd::GetAPI() == API::VULKAN) {
             VulkanRenderer::HotloadShaders();

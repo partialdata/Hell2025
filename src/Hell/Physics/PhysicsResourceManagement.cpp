@@ -42,6 +42,9 @@ namespace Hell::Physics {
             CharacterController& characterController = it->second;
             if (characterController.IsMarkedForRemoval()) {
                 PxController* pxController = characterController.GetPxController();
+                PxRigidDynamic* actor = pxController->getActor();
+                delete static_cast<PhysicsUserData*>(actor->userData);
+                actor->userData = nullptr;
                 pxController->release();
                 pxController = nullptr;
 
@@ -322,35 +325,9 @@ namespace Hell::Physics {
     }
 
     void RemoveAnyRigidStaticMarkedForRemoval() {
-        PxScene* pxScene = Hell::Physics::GetPxScene();
-
         for (auto it = GetRigidStatics().begin(); it != GetRigidStatics().end(); ) {
-            RigidStatic& rigidStatic = it->second;
-            if (rigidStatic.IsMarkedForRemoval()) {
-                PxRigidStatic* pxRigidStatic = rigidStatic.GetPxRigidStatic();
-
-                if (pxRigidStatic) {
-                    if (pxRigidStatic->getScene() != nullptr) {
-                        pxScene->removeActor(*pxRigidStatic);
-                    }
-                }
-
-                std::vector<PxShape*>& pxShapes = rigidStatic.GetPxShapes();
-                for (PxShape* pxShape : pxShapes) {
-                    if (pxShape) {
-                        pxShape->release();
-                    }
-                }
-
-                if (pxRigidStatic) {
-                    pxRigidStatic->release();
-                }
-
-                it = GetRigidStatics().erase(it);
-            }
-            else {
-                ++it;
-            }
+            const auto current = it++;
+            if (current->second.IsMarkedForRemoval()) RemoveRigidStatic(current->first);
         }
     }
 
@@ -477,19 +454,19 @@ namespace Hell::Physics {
         PxPhysics* pxPhysics = Hell::Physics::GetPxPhysics();
 
         PxMaterial* material = Hell::Physics::GetDefaultMaterial();
-        PxCapsuleControllerDesc* desc = new PxCapsuleControllerDesc;
-        desc->setToDefault();
-        desc->height = height;
-        desc->radius = radius;
-        desc->position = PxExtendedVec3(position.x, position.y + (height / 2) + (radius * 2), position.z);
-        desc->material = material;
-        desc->stepOffset = 0.25f;
-        desc->contactOffset = 0.001;
-        desc->scaleCoeff = .99f;
-        desc->reportCallback = &Hell::Physics::GetCharacterControllerHitCallback();
-        desc->slopeLimit = cosf(glm::radians(80.0f));
+        PxCapsuleControllerDesc desc;
+        desc.height = height;
+        desc.radius = radius;
+        desc.position = PxExtendedVec3(position.x, position.y + (height / 2) + (radius * 2), position.z);
+        desc.material = material;
+        desc.stepOffset = 0.25f;
+        desc.contactOffset = 0.001f;
+        desc.scaleCoeff = .99f;
+        desc.reportCallback = &Hell::Physics::GetCharacterControllerHitCallback();
+        desc.slopeLimit = cosf(glm::radians(80.0f));
 
-        PxController* pxController = Hell::Physics::GetCharacterControllerManager()->createController(*desc);
+        PxController* pxController = Hell::Physics::GetCharacterControllerManager()->createController(desc);
+        if (!pxController) return 0;
 
         PxShape* shape;
         pxController->getActor()->getShapes(&shape, 1);

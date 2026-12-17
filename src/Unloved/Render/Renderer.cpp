@@ -119,6 +119,13 @@ namespace Unloved::Renderer {
         return false;
     }
 
+    void UploadTerrainControlRegion(int32_t x, int32_t z, int32_t width, int32_t height,
+        int32_t rowLength, std::span<const uint32_t> data) {
+        if (Hell::BackEnd::GetAPI() == API::OPENGL) {
+            OpenGL::Renderer::UploadTerrainControlRegion(x, z, width, height, rowLength, data);
+        }
+    }
+
     int32_t GetNextFreeWoundMaskIndexAndMarkItTaken() {
         for (int i = 0; i < g_freeWoundMaskIndices.size(); i++) {
             if (g_freeWoundMaskIndices[i] == true) {

@@ -6,6 +6,8 @@
 #include "Unloved/Render/Renderer_settings.h"
 #include "Unloved/Common/Types.h"
 
+#include <span>
+
 namespace Unloved::Renderer {
     void Init();
     void InitMain();
@@ -46,6 +48,8 @@ namespace Unloved::Renderer {
     void MarkWoundMaskIndexAsAvailable(int32_t index);
 
     bool RefreshHeightMapGeometry(bool uploadWorldHeightData);
+    void UploadTerrainControlRegion(int32_t x, int32_t z, int32_t width, int32_t height,
+        int32_t rowLength, std::span<const uint32_t> data);
 
 	uint32_t GetTileCount();
 	uint32_t GetTileCountX();

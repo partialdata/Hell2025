@@ -24,9 +24,9 @@
 
 #include "Unloved/Systems/DDGI/DDGIVolume.h"
 
-#include "Unloved/Maps/MapData.h"
 #include "Unloved/Viewport/Viewport.h"
 
+#include <span>
 #include <string>
 
 
@@ -159,7 +159,8 @@ namespace OpenGL::Renderer {
 
     // Utility passes
     void UploadWorldHeightData();
-    void UploadTerrainControlData(const Unloved::MapData* mapData, int32_t minimumX, int32_t minimumZ, int32_t maximumX, int32_t maximumZ);
+    void UploadTerrainControlRegion(int32_t x, int32_t z, int32_t width, int32_t height,
+        int32_t rowLength, std::span<const uint32_t> data);
     void RefreshHeightMapGeometry(bool uploadWorldHeightData);
     void ClearAllWoundMasks();
 

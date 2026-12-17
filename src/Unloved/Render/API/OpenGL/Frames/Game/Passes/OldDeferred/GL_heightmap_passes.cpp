@@ -1,16 +1,11 @@
 #include "Hell/Render/API/OpenGL/GL_resource_manager.h"
 #include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
-#include "Unloved/Maps/Map.h"
-#include "Unloved/Maps/MapData.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
-#include "Unloved/Systems/Map/MapManager.h"
 #include "Unloved/Viewport/ViewportManager.h"
-#include "Unloved/World/World.h"
 
 #include "Hell/ResourceManagement/ResourceManager.h"
 
-#include <algorithm>
 #include <array>
 #include <limits>
 
@@ -90,22 +85,14 @@ namespace OpenGL::Renderer {
         g_terrainDisplacementDirty = true;
     }
 
-    void UploadTerrainControlData(const MapData* mapData, int32_t minimumX, int32_t minimumZ, int32_t maximumX, int32_t maximumZ) {
-        if (!mapData) return;
+    void UploadTerrainControlRegion(int32_t x, int32_t z, int32_t width, int32_t height,
+        int32_t rowLength, std::span<const uint32_t> data) {
+        if (x < 0 || z < 0 || width <= 0 || height <= 0 || rowLength < width) return;
+        if (data.size() < static_cast<size_t>(height - 1) * rowLength + width) return;
         OpenGLFrameBuffer* worldFramebuffer = OpenGL::ResourceManager::GetFrameBufferPtr("World");
         if (!worldFramebuffer) return;
-
-        const int32_t sourceWidth = mapData->GetTextureWidth();
-        const int32_t sourceHeight = mapData->GetTextureHeight();
-        if (sourceWidth <= 0 || sourceHeight <= 0) return;
-        minimumX = std::clamp(minimumX, 0, sourceWidth - 1);
-        minimumZ = std::clamp(minimumZ, 0, sourceHeight - 1);
-        maximumX = std::clamp(maximumX, 0, sourceWidth - 1);
-        maximumZ = std::clamp(maximumZ, 0, sourceHeight - 1);
-        if (minimumX > maximumX || minimumZ > maximumZ) return;
-
-        const std::vector<uint32_t>& sourceData = mapData->GetTerrainControlData();
-        if (sourceData.size() != static_cast<size_t>(sourceWidth) * sourceHeight) return;
+        if (static_cast<uint64_t>(x) + width > worldFramebuffer->GetWidth() ||
+            static_cast<uint64_t>(z) + height > worldFramebuffer->GetHeight()) return;
 
         const GLuint textureHandle = worldFramebuffer->GetColorAttachmentHandleByName("TerrainControl");
         if (!textureHandle) return;
@@ -114,34 +101,9 @@ namespace OpenGL::Renderer {
         GLint previousAlignment = 0;
         glGetIntegerv(GL_UNPACK_ROW_LENGTH, &previousRowLength);
         glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousAlignment);
-        glPixelStorei(GL_UNPACK_ROW_LENGTH, sourceWidth);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, rowLength);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-        const int32_t uploadWidth = maximumX - minimumX + 1;
-        const int32_t uploadHeight = maximumZ - minimumZ + 1;
-        const uint32_t* uploadData = sourceData.data() + static_cast<size_t>(minimumZ) * sourceWidth + minimumX;
-        for (const Map& map : World::GetMaps()) {
-            if (MapManager::GetMapDataByIndex(map.m_mapIndex) != mapData) continue;
-            const int32_t destinationX = map.spawnOffsetChunkX * HEIGHT_MAP_CHUNK_PIXEL_SIZE + minimumX;
-            const int32_t destinationZ = map.spawnOffsetChunkZ * HEIGHT_MAP_CHUNK_PIXEL_SIZE + minimumZ;
-            if (destinationX < 0 || destinationZ < 0 || destinationX + uploadWidth > worldFramebuffer->GetWidth() || destinationZ + uploadHeight > worldFramebuffer->GetHeight()) continue;
-            glTextureSubImage2D(textureHandle, 0, destinationX, destinationZ, uploadWidth, uploadHeight, GL_RED_INTEGER, GL_UNSIGNED_INT, uploadData);
-
-            const int32_t mapEndX = map.spawnOffsetChunkX * HEIGHT_MAP_CHUNK_PIXEL_SIZE + sourceWidth;
-            const int32_t mapEndZ = map.spawnOffsetChunkZ * HEIGHT_MAP_CHUNK_PIXEL_SIZE + sourceHeight;
-            if (maximumX == sourceWidth - 1 && mapEndX == worldFramebuffer->GetWidth() - 1) {
-                const uint32_t* edgeData = sourceData.data() + static_cast<size_t>(minimumZ) * sourceWidth + maximumX;
-                glTextureSubImage2D(textureHandle, 0, mapEndX, destinationZ, 1, uploadHeight, GL_RED_INTEGER, GL_UNSIGNED_INT, edgeData);
-            }
-            if (maximumZ == sourceHeight - 1 && mapEndZ == worldFramebuffer->GetHeight() - 1) {
-                const uint32_t* edgeData = sourceData.data() + static_cast<size_t>(maximumZ) * sourceWidth + minimumX;
-                glTextureSubImage2D(textureHandle, 0, destinationX, mapEndZ, uploadWidth, 1, GL_RED_INTEGER, GL_UNSIGNED_INT, edgeData);
-            }
-            if (maximumX == sourceWidth - 1 && maximumZ == sourceHeight - 1 && mapEndX == worldFramebuffer->GetWidth() - 1 && mapEndZ == worldFramebuffer->GetHeight() - 1) {
-                const uint32_t* cornerData = sourceData.data() + static_cast<size_t>(maximumZ) * sourceWidth + maximumX;
-                glTextureSubImage2D(textureHandle, 0, mapEndX, mapEndZ, 1, 1, GL_RED_INTEGER, GL_UNSIGNED_INT, cornerData);
-            }
-        }
+        glTextureSubImage2D(textureHandle, 0, x, z, width, height, GL_RED_INTEGER, GL_UNSIGNED_INT, data.data());
 
         glPixelStorei(GL_UNPACK_ROW_LENGTH, previousRowLength);
         glPixelStorei(GL_UNPACK_ALIGNMENT, previousAlignment);

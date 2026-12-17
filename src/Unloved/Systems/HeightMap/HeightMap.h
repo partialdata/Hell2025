@@ -10,6 +10,7 @@
 
 namespace Unloved {
     struct Map;
+    struct MapData;
 
     struct HeightMapChunk {
         Hell::ivecXZ coord;
@@ -21,6 +22,8 @@ namespace Unloved {
     namespace HeightMap {
         void Rebuild(const std::vector<Map>& maps);
         void UpdateWorldHeightData(const std::vector<Map>& maps);
+        void UpdateTerrainControlData(const std::vector<Map>& maps, const MapData& mapData,
+            Hell::ivecXZ minimum, Hell::ivecXZ maximum);
         void RefreshRuntimeData(bool uploadWorldHeightData, bool updatePhysics);
         void Clear();
 

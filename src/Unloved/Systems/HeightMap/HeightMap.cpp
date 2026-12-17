@@ -212,6 +212,55 @@ namespace Unloved::HeightMap {
         }
     }
 
+    void UpdateTerrainControlData(const std::vector<Map>& maps, const MapData& mapData,
+        Hell::ivecXZ minimum, Hell::ivecXZ maximum) {
+        const int32_t sourceWidth = mapData.GetTextureWidth();
+        const int32_t sourceHeight = mapData.GetTextureHeight();
+        const auto& sourceData = mapData.GetTerrainControlData();
+        if (sourceWidth <= 0 || sourceHeight <= 0 || g_worldTerrainControlData.empty()) return;
+        if (sourceData.size() != static_cast<size_t>(sourceWidth) * sourceHeight) return;
+
+        minimum.x = std::clamp(minimum.x, 0, sourceWidth - 1);
+        minimum.z = std::clamp(minimum.z, 0, sourceHeight - 1);
+        maximum.x = std::clamp(maximum.x, 0, sourceWidth - 1);
+        maximum.z = std::clamp(maximum.z, 0, sourceHeight - 1);
+        if (minimum.x > maximum.x || minimum.z > maximum.z) return;
+
+        const int32_t width = maximum.x - minimum.x + 1;
+        const int32_t height = maximum.z - minimum.z + 1;
+        const int32_t worldWidth = static_cast<int32_t>(g_worldTextureWidth);
+        const int32_t worldHeight = static_cast<int32_t>(g_worldTextureHeight);
+        for (const Map& map : maps) {
+            if (MapManager::GetMapDataByIndex(map.m_mapIndex) != &mapData) continue;
+
+            const int32_t destinationX = map.spawnOffsetChunkX * HEIGHT_MAP_CHUNK_PIXEL_SIZE + minimum.x;
+            const int32_t destinationZ = map.spawnOffsetChunkZ * HEIGHT_MAP_CHUNK_PIXEL_SIZE + minimum.z;
+            if (destinationX < 0 || destinationZ < 0 ||
+                destinationX + width > worldWidth || destinationZ + height > worldHeight) continue;
+
+            // Terrain meshes use one extra sample along the outer edges of the assembled world.
+            const bool copyRightEdge = maximum.x == sourceWidth - 1 && destinationX + width == worldWidth - 1;
+            const bool copyBottomEdge = maximum.z == sourceHeight - 1 && destinationZ + height == worldHeight - 1;
+            const int32_t uploadWidth = width + copyRightEdge;
+            const int32_t uploadHeight = height + copyBottomEdge;
+            const size_t destinationOffset = static_cast<size_t>(destinationZ) * g_worldTextureWidth + destinationX;
+
+            for (int32_t row = 0; row < height; ++row) {
+                const size_t sourceOffset = static_cast<size_t>(minimum.z + row) * sourceWidth + minimum.x;
+                uint32_t* destination = g_worldTerrainControlData.data() + destinationOffset + static_cast<size_t>(row) * g_worldTextureWidth;
+                std::copy_n(sourceData.data() + sourceOffset, width, destination);
+                if (copyRightEdge) destination[width] = destination[width - 1];
+            }
+            if (copyBottomEdge) {
+                uint32_t* lastRow = g_worldTerrainControlData.data() + destinationOffset + static_cast<size_t>(height - 1) * g_worldTextureWidth;
+                std::copy_n(lastRow, uploadWidth, lastRow + g_worldTextureWidth);
+            }
+
+            Renderer::UploadTerrainControlRegion(destinationX, destinationZ, uploadWidth, uploadHeight, worldWidth,
+                std::span<const uint32_t>(g_worldTerrainControlData).subspan(destinationOffset));
+        }
+    }
+
     void RefreshRuntimeData(bool uploadWorldHeightData, bool updatePhysics) {
         const bool terrainUpdated = Renderer::RefreshHeightMapGeometry(uploadWorldHeightData);
         if (terrainUpdated && updatePhysics && RebuildCollision()) {

@@ -8,7 +8,6 @@
 
 #include "Unloved/Common/Constants.h"
 #include "Unloved/Maps/MapData.h"
-#include "Unloved/Render/API/OpenGL/GL_renderer.h"
 #include "Unloved/Render/RenderDataManager.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
 #include "Unloved/Systems/Map/MapManager.h"
@@ -689,7 +688,9 @@ namespace Unloved::EditorSession::HeightMapEditor {
             RefreshHeightMap();
         }
         if (terrainControlPaintBounds.Changed()) {
-            OpenGL::Renderer::UploadTerrainControlData(mapData, terrainControlPaintBounds.minimumX, terrainControlPaintBounds.minimumZ, terrainControlPaintBounds.maximumX, terrainControlPaintBounds.maximumZ);
+            HeightMap::UpdateTerrainControlData(World::GetMaps(), *mapData,
+                {terrainControlPaintBounds.minimumX, terrainControlPaintBounds.minimumZ},
+                {terrainControlPaintBounds.maximumX, terrainControlPaintBounds.maximumZ});
         }
         if (heightPainted) {
             hit = Raycast(*mapData, rayOrigin, rayDirection);

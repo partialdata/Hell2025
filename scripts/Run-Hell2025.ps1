@@ -1,9 +1,12 @@
-param([switch]$Benchmark, [switch]$BenchmarkFlashlight)
+param([switch]$Benchmark, [switch]$BenchmarkFlashlight, [switch]$StandaloneScene)
 
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $runBenchmark = $Benchmark -or $BenchmarkFlashlight
+if ($StandaloneScene -and $runBenchmark) {
+    throw 'Choose the standalone scene or a benchmark mode.'
+}
 $runDirectory = Join-Path $root $(if ($runBenchmark) { 'Build/Benchmark' } else { 'Build/Run' })
 $intermediateDirectory = Join-Path $root $(if ($runBenchmark) { 'Build/Intermediate/Benchmark' } else { 'Build/Intermediate/VSCode' })
 $executable = Join-Path $runDirectory 'Hell2025.exe'
@@ -55,6 +58,10 @@ try {
                 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
             $gameExitCode = 0
+        }
+        elseif ($StandaloneScene) {
+            & $executable --standalone-scene
+            $gameExitCode = $LASTEXITCODE
         }
         else {
             & $executable

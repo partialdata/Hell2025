@@ -61,7 +61,7 @@ Use composition for stateful pieces, plain structs for data exchanged across bou
    - [x] Retire the unused light-bounds, test decal, and metaball experiments. OpenGL has no direct reads from World, Session, or the editor.
 2. **Separate engine and game startup.** Hell accepts window and graphics settings from its caller. Unloved owns loading its configuration and starting the campaign and session.
 3. **Pass game-specific policy into engine services.** Unloved loads and saves its physics configuration and retains gameplay impulse values. Hell consumes simulation and material settings at startup and receives live changes from the physics debug menu. Solver iteration changes apply when ragdolls spawn.
-4. **Load a small standalone scene.** Use a room, a light, a camera, and collision to identify campaign assumptions in scene loading.
+4. **Load a small standalone scene.** The `--standalone-scene` launch mode reads a small [room definition](../res/scenes/standalone-room.json), draws it with a point light, and uses Hell's PhysX controller for camera collision. This path boots the backend without game asset discovery or campaign, map, and session initialization. It uses a small OpenGL draw pass while the main game renderer still lives in Unloved.
 5. **Run a second project on the engine.** Use a small OpenGL sandbox to verify scene loading, camera movement, and clean shutdown. Decide where a separate engine build target belongs once the sandbox runs.
 
 ## Animated render submission
@@ -91,6 +91,9 @@ Use these regression checks when moving work between systems:
 
 - Add dedicated third-person action animations for weapons that use the shared wrist attachment. Verify that aim, firing, and reload poses match the equipped weapon's world mesh and shadow.
 - Revisit editor tool boundaries after the current renderer work. Keep the shared editor shell, gizmo, and viewport controls. Review the House and Map workspaces for direct backend dependencies before splitting more code.
+- **Import glTF 2.0 models and materials.** Add `.glb` import alongside the existing FBX, OBJ, and texture paths. Re-export [the Blender chair](../res/blender/models/Chair.blend) and use it in the standalone scene to verify material assignments, base color, normals, and occlusion, roughness, and metallic values. Translate the source material data into Hell's runtime format during import. Try a rigged character with animation after the chair works, then assess whether batch migration of existing assets is worthwhile.
+  - **Current workflow.** Export the mesh as FBX or OBJ. Put loose texture images in `res/textures/uncompressed` or source images for compression in `res/textures/compress_me`. A shared prefix groups `_ALB`, `_NRM`, and `_RMA` into one material that the game assigns to the mesh. Hell's `_RMA` packs roughness in red, metallic in green, and ambient occlusion in blue.
+  - **Planned workflow for new assets.** Paint on the Blender mesh's UV layout in Substance Painter, then assign the exported maps in Blender. Use sRGB for base color and Non-Color for normal and packed data maps. Export as glTF Binary (`.glb`) with the material assignments and images. When glTF shares a single packed image, ambient occlusion uses red, roughness uses green, and metallic uses blue. Hell reads the material bindings and handles the conversion at import. [Blender glTF export guide](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html) · [glTF material specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials)
 
 ## OpenGL render benchmark
 

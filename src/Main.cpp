@@ -17,6 +17,7 @@
 
 #include "Unloved/Unloved.h"
 #include "Unloved/Render/RenderBenchmark.h"
+#include "StandaloneScene.h"
 
 #include <chrono>
 #include <iostream>
@@ -29,11 +30,15 @@ int main(int argc, char** argv) {
     using Clock = std::chrono::steady_clock;
 
     const std::string_view mode = argc > 1 ? argv[1] : "";
+    if (argc == 2 && mode == "--standalone-scene") {
+        return RunStandaloneScene();
+    }
     const bool benchmarkMode = mode == "--benchmark-cache-on" || mode == "--benchmark-cache-off";
     const bool benchmarkFlashlight = argc == 3 && std::string_view(argv[2]) == "--benchmark-flashlight";
     const bool benchmarkRequested = benchmarkMode && (argc == 2 || benchmarkFlashlight);
     if (argc > 1 && !benchmarkRequested) {
-        std::cerr << "Usage: Hell2025.exe [--benchmark-cache-on | --benchmark-cache-off] [--benchmark-flashlight]\n";
+        std::cerr << "Usage: Hell2025.exe [--standalone-scene | --benchmark-cache-on | --benchmark-cache-off]\n"
+                  << "Add --benchmark-flashlight to a benchmark mode to hold the flashlight on.\n";
         return 1;
     }
 

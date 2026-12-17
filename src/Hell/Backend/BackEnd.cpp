@@ -83,8 +83,10 @@ namespace Hell::BackEnd {
         InputMulti::Init();
         Gamepad::Init();
 
-        AssetCompiler::CompileOutOfDateAssets();
-        AssetLoader::Init(settings.maxCompressedTextureResolution);
+        if (settings.loadAssets) {
+            AssetCompiler::CompileOutOfDateAssets();
+            AssetLoader::Init(settings.maxCompressedTextureResolution);
+        }
 
         glfwShowWindow(static_cast<GLFWwindow*>(GetWindowPointer()));
         return true;

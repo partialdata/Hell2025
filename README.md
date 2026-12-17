@@ -85,6 +85,16 @@ The task refreshes changed source assets and keeps local saves and generated fil
 
 Run in Release. PhysX runs like shit in Debug.
 
+### Standalone room
+
+Run this from PowerShell in the workspace root.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Run-Hell2025.ps1 -StandaloneScene
+```
+
+The room uses one point light and solid walls and props. Use **WASD** to move, the **arrow keys** to look, and **Esc** to exit. The geometry, starting position, and light are defined in [standalone-room.json](res/scenes/standalone-room.json).
+
 ### Unit tests
 
 In VS Code, open **Tasks: Run Task** and select **Test Hell2025**. You can run the same tests from PowerShell in the workspace root.

@@ -12,6 +12,7 @@ namespace Hell::BackEnd {
         int windowedWidth = 0;
         int windowedHeight = 0;
         uint32_t maxCompressedTextureResolution = 2048;
+        bool loadAssets = true;
     };
 
     // Core

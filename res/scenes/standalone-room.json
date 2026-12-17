@@ -1,5 +1,9 @@
 {
     "cameraFootPosition": [0, 0.3, 2.8],
+    "model": {
+        "path": "res/scenes/models/Chair.glb",
+        "position": [-0.85, 0.30, 0.65]
+    },
     "light": {
         "position": [-1.4, 3.1, 1.1],
         "color": [1.0, 0.86, 0.68],

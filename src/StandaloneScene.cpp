@@ -1,5 +1,6 @@
 #include "StandaloneScene.h"
 
+#include "Hell/AssetCompiler/AssimpImporter.h"
 #include "Hell/Backend/BackEnd.h"
 #include "Hell/Geometry/PrimitiveMesh.h"
 #include "Hell/Input.h"
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -23,6 +25,9 @@
 #include <vector>
 
 namespace {
+    using Hell::AssetCompiler::GlbMaterial;
+    using Hell::AssetCompiler::GlbModel;
+    using Hell::AssetCompiler::GlbTexture;
     constexpr char GEOMETRY_NAME[] = "StandaloneRoomGeometry";
     constexpr char SHADER_NAME[] = "StandaloneRoom";
 
@@ -38,6 +43,17 @@ namespace {
         glm::vec3 lightColor;
         float lightIntensity;
         std::vector<Box> boxes;
+        std::string modelPath;
+        glm::vec3 modelPosition{0.0f};
+    };
+
+    struct RoomModel {
+        std::vector<GLuint> textures;
+        std::vector<uint32_t> meshIds;
+
+        ~RoomModel() {
+            if (!textures.empty()) glDeleteTextures(static_cast<GLsizei>(textures.size()), textures.data());
+        }
     };
 
     glm::vec3 ReadVector(const nlohmann::json& object, const char* name) {
@@ -82,6 +98,12 @@ namespace {
                 }
                 room.boxes.push_back(box);
             }
+            if (scene.contains("model")) {
+                const auto& model = scene.at("model");
+                room.modelPath = model.at("path").get<std::string>();
+                if (room.modelPath.empty()) throw std::runtime_error("Model path must not be empty");
+                room.modelPosition = ReadVector(model, "position");
+            }
             return true;
         }
         catch (const std::exception& error) {
@@ -90,7 +112,65 @@ namespace {
         }
     }
 
-    void DrawRoom(const Room& room, const Mesh& cube, const glm::vec3& cameraPosition, const glm::vec3& direction) {
+    GLint GetTextureWrap(TextureWrapMode wrap) {
+        switch (wrap) {
+            case TextureWrapMode::CLAMP_TO_EDGE: return GL_CLAMP_TO_EDGE;
+            case TextureWrapMode::MIRRORED_REPEAT: return GL_MIRRORED_REPEAT;
+            default: return GL_REPEAT;
+        }
+    }
+
+    bool UploadRoomModel(const GlbModel& asset, Hell::MeshBuffer& geometry, RoomModel& model) {
+        GLint maxSize = 0;
+        glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxSize);
+        for (const GlbTexture& source : asset.textures) {
+            const TextureMip& pixels = source.pixels;
+            if (pixels.width > static_cast<uint32_t>(maxSize) || pixels.height > static_cast<uint32_t>(maxSize)) {
+                std::cerr << "A GLB texture exceeds the OpenGL size limit\n";
+                return false;
+            }
+            const auto levels = static_cast<GLsizei>(std::bit_width(std::max(pixels.width, pixels.height)));
+            GLuint texture = 0;
+            glCreateTextures(GL_TEXTURE_2D, 1, &texture);
+            model.textures.push_back(texture);
+            glTextureStorage2D(texture, levels, source.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, pixels.width, pixels.height);
+            glTextureSubImage2D(texture, 0, 0, 0, pixels.width, pixels.height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data.data());
+            glTextureParameteri(texture, GL_TEXTURE_WRAP_S, GetTextureWrap(source.wrapS));
+            glTextureParameteri(texture, GL_TEXTURE_WRAP_T, GetTextureWrap(source.wrapT));
+            glTextureParameteri(texture, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTextureParameteri(texture, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            glGenerateTextureMipmap(texture);
+        }
+        for (const MeshData& mesh : asset.model.meshes) {
+            const uint32_t meshId = geometry.AddMesh(mesh.vertices, mesh.indices, mesh.name);
+            if (!geometry.GetMeshById(meshId)) return false;
+            model.meshIds.push_back(meshId);
+        }
+        return true;
+    }
+
+    void DrawMesh(const Mesh& mesh) {
+        const auto* indexOffset = reinterpret_cast<const void*>(sizeof(uint32_t) * mesh.baseIndex);
+        glDrawElementsBaseVertex(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, indexOffset, mesh.baseVertex);
+    }
+
+    void BindGlbMaterial(const GlbMaterial& material, const RoomModel& model) {
+        OpenGL::SetUniformVec3("u_baseColor", glm::vec3(material.baseColor));
+        OpenGL::SetUniformVec4("u_materialFactors", material.roughness, material.metallic,
+                              material.normalScale, material.occlusionStrength);
+        const std::array indices{material.baseColorTexture, material.normalTexture,
+                                 material.metallicRoughnessTexture, material.occlusionTexture};
+        int textureMask = 0;
+        for (uint32_t slot = 0; slot < indices.size(); ++slot) {
+            const int index = indices[slot];
+            glBindTextureUnit(slot, index >= 0 ? model.textures[index] : 0);
+            if (index >= 0) textureMask |= 1 << slot;
+        }
+        OpenGL::SetUniformInt("u_materialTextures", textureMask);
+    }
+
+    void DrawRoom(const Room& room, Hell::MeshBuffer& geometry, const Mesh& cube, const GlbModel& asset,
+                  const RoomModel& model, const glm::vec3& cameraPosition, const glm::vec3& direction) {
         const int width = Hell::BackEnd::GetDrawableWidth();
         const int height = Hell::BackEnd::GetDrawableHeight();
         if (width <= 0 || height <= 0) return;
@@ -104,12 +184,22 @@ namespace {
         projection[1][1] = -projection[1][1];
         const glm::mat4 view = glm::lookAtRH(cameraPosition, cameraPosition + direction, {0.0f, 1.0f, 0.0f});
         OpenGL::SetUniformMat4("u_projectionView", projection * view);
+        OpenGL::SetUniformBool("u_drawGlb", false);
         for (const Box& box : room.boxes) {
-            const glm::mat4 model = glm::scale(glm::translate(glm::mat4(1.0f), box.position), box.size);
-            OpenGL::SetUniformMat4("u_model", model);
+            const glm::mat4 transform = glm::scale(glm::translate(glm::mat4(1.0f), box.position), box.size);
+            OpenGL::SetUniformMat4("u_model", transform);
             OpenGL::SetUniformVec3("u_baseColor", box.color);
-            const auto* indexOffset = reinterpret_cast<const void*>(sizeof(uint32_t) * cube.baseIndex);
-            glDrawElementsBaseVertex(GL_TRIANGLES, cube.indexCount, GL_UNSIGNED_INT, indexOffset, cube.baseVertex);
+            DrawMesh(cube);
+        }
+
+        if (!model.meshIds.empty()) {
+            OpenGL::SetUniformBool("u_drawGlb", true);
+            OpenGL::SetUniformMat4("u_model", glm::translate(glm::mat4(1.0f), room.modelPosition));
+            OpenGL::SetUniformVec3("u_cameraPosition", cameraPosition);
+            for (size_t i = 0; i < model.meshIds.size(); ++i) {
+                BindGlbMaterial(asset.materials[asset.meshMaterials[i]], model);
+                DrawMesh(*geometry.GetMeshById(model.meshIds[i]));
+            }
         }
     }
 
@@ -119,6 +209,15 @@ namespace {
 
         auto& geometry = Hell::ResourceManager::CreateMeshBuffer(GEOMETRY_NAME);
         const uint32_t cubeId = geometry.AddMesh(Hell::PrimitiveMesh::GenerateCubeVertices(), Hell::PrimitiveMesh::GenerateCubeIndices(), "Cube");
+        GlbModel asset;
+        RoomModel model;
+        if (!room.modelPath.empty()) {
+            if (!Hell::AssetCompiler::ImportGlb(room.modelPath, asset) || !UploadRoomModel(asset, geometry, model)) return 1;
+            std::cout << "Loaded GLB '" << room.modelPath << "' with " << model.meshIds.size()
+                      << " meshes and " << model.textures.size() << " textures\n";
+            asset.model = {};
+            asset.textures.clear();
+        }
         const Mesh* cube = geometry.GetMeshById(cubeId);
         if (!cube) return 1;
 
@@ -164,7 +263,7 @@ namespace {
             }
             const glm::vec3 position = camera.GetFootPosition() + glm::vec3(0.0f, 1.45f, 0.0f);
             const glm::vec3 direction(std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch));
-            DrawRoom(room, *cube, position, direction);
+            DrawRoom(room, geometry, *cube, asset, model, position, direction);
             Hell::BackEnd::EndFrame();
         }
 

@@ -93,7 +93,9 @@ Run this from PowerShell in the workspace root.
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Run-Hell2025.ps1 -StandaloneScene
 ```
 
-The room uses one point light and solid walls and props. Use **WASD** to move, the **arrow keys** to look, and **Esc** to exit. The geometry, starting position, and light are defined in [standalone-room.json](res/scenes/standalone-room.json).
+The room uses one point light and solid boxes. Use **WASD** to move, the **arrow keys** to look, and **Esc** to exit. The room, camera, and light are defined in [standalone-room.json](res/scenes/standalone-room.json).
+
+The room previews a Blender chair imported from a `.glb` file. The `model` entry accepts a path relative to the run directory and a position in meters. The preview supports static, opaque triangle meshes with base color, normal, metallic-roughness, and occlusion textures embedded in the GLB and mapped to UV0. The chair is render-only. The room boxes provide collision.
 
 To run the room as a separate project, build and launch **Hell Sandbox**.
 

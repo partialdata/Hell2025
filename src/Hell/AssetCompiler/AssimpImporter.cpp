@@ -5,18 +5,24 @@
 #include "Hell/Math/Math.h"
 
 #include <assimp/matrix4x4.h>
+#include <assimp/GltfMaterial.h>
 #include <assimp/Importer.hpp>
 #include <assimp/Scene.h>
 #include <assimp/PostProcess.h>
 #include <glm/geometric.hpp>
+#include <stb_image.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstring>
 #include <map>
+#include <memory>
 #include <unordered_map>
 #include <unordered_set>
 #include <string>
+#include <string_view>
+#include <tuple>
 #include <utility>
 
 #include <iostream> // TODO: cleanup logging
@@ -225,16 +231,8 @@ namespace Hell::AssetCompiler {
         }
     }
 
-    static ModelData ImportStaticModel(const std::string& filepath, unsigned int flags, bool generateTangents = true) {
+    static ModelData ReadStaticMeshes(const aiScene* scene, const std::string& filepath, bool generateTangents) {
         ModelData modelData;
-        Assimp::Importer importer;
-        importer.SetPropertyBool(AI_CONFIG_PP_FD_REMOVE, true);
-        const aiScene* scene = importer.ReadFile(filepath, flags);
-        if (!scene) {
-            std::cout << "LoadAndExportCustomFormat() failed to loaded model " << filepath << "\n";
-            std::cerr << "Assimp Error: " << importer.GetErrorString() << "\n";
-            return modelData;
-        }
         modelData.name = File::GetName(filepath);
         modelData.meshCount = scene->mNumMeshes;
         modelData.meshes.resize(modelData.meshCount);
@@ -322,8 +320,144 @@ namespace Hell::AssetCompiler {
             modelData.aabbMin = glm::min(modelData.aabbMin, meshData.aabbMin);
             modelData.aabbMax = glm::max(modelData.aabbMax, meshData.aabbMax);
         }
-        importer.FreeScene();
         return modelData;
+    }
+
+    static ModelData ImportStaticModel(const std::string& filepath, unsigned int flags, bool generateTangents = true) {
+        Assimp::Importer importer;
+        importer.SetPropertyBool(AI_CONFIG_PP_FD_REMOVE, true);
+        const aiScene* scene = importer.ReadFile(filepath, flags);
+        if (!scene) {
+            std::cerr << "Could not import '" << filepath << "': " << importer.GetErrorString() << '\n';
+            return {};
+        }
+        return ReadStaticMeshes(scene, filepath, generateTangents);
+    }
+
+    static TextureWrapMode GetGlbWrapMode(aiTextureMapMode wrap) {
+        switch (wrap) {
+            case aiTextureMapMode_Clamp: return TextureWrapMode::CLAMP_TO_EDGE;
+            case aiTextureMapMode_Mirror: return TextureWrapMode::MIRRORED_REPEAT;
+            default: return TextureWrapMode::REPEAT;
+        }
+    }
+
+    bool ImportGlb(const std::string& path, GlbModel& result) {
+        if (File::GetExtension(path) != "glb") return false;
+
+        Assimp::Importer importer;
+        // Assimp flips glTF V on import. Restore glTF UVs for top-row-first image data.
+        const aiScene* scene = importer.ReadFile(path, aiProcess_Triangulate | aiProcess_ValidateDataStructure |
+            aiProcess_GenSmoothNormals | aiProcess_FlipUVs);
+        if (!scene || !scene->HasMeshes()) {
+            std::cerr << "Could not import GLB '" << path << "': " << importer.GetErrorString() << '\n';
+            return false;
+        }
+        if (scene->HasAnimations() || std::any_of(scene->mMeshes, scene->mMeshes + scene->mNumMeshes,
+            [](const aiMesh* mesh) { return mesh->HasBones() || mesh->mNumAnimMeshes > 0; })) {
+            std::cerr << "GLB preview currently supports static meshes: " << path << '\n';
+            return false;
+        }
+        scene = importer.ApplyPostProcessing(aiProcess_PreTransformVertices);
+        if (!scene) {
+            std::cerr << "Could not apply GLB node transforms in '" << path << "': " << importer.GetErrorString() << '\n';
+            return false;
+        }
+
+        GlbModel model;
+        std::map<std::tuple<std::string, bool, aiTextureMapMode, aiTextureMapMode>, int> textureIndices;
+        const auto readTexture = [&](const aiMaterial& material, aiTextureType type, bool srgb, int& output) {
+            aiString reference;
+            unsigned int uvIndex = 0;
+            aiTextureMapMode wrap[3] = {aiTextureMapMode_Wrap, aiTextureMapMode_Wrap, aiTextureMapMode_Wrap};
+            if (material.GetTexture(type, 0, &reference, nullptr, &uvIndex, nullptr, nullptr, wrap) != AI_SUCCESS) return true;
+
+            const aiTexture* embedded = scene->GetEmbeddedTexture(reference.C_Str());
+            if (uvIndex != 0 || !embedded || embedded->mHeight != 0 ||
+                !embedded->pcData || embedded->mWidth > static_cast<unsigned int>(std::numeric_limits<int>::max())) {
+                std::cerr << "Unsupported GLB texture '" << reference.C_Str() << "' in '" << path << "'\n";
+                return false;
+            }
+
+            const auto key = std::make_tuple(std::string(reference.C_Str()), srgb, wrap[0], wrap[1]);
+            const auto existing = textureIndices.find(key);
+            if (existing != textureIndices.end()) {
+                output = existing->second;
+                return true;
+            }
+
+            int width = 0, height = 0, channels = 0;
+            const auto* bytes = reinterpret_cast<const stbi_uc*>(embedded->pcData);
+            std::unique_ptr<stbi_uc, decltype(&stbi_image_free)> pixels(
+                stbi_load_from_memory(bytes, static_cast<int>(embedded->mWidth), &width, &height, &channels, STBI_rgb_alpha),
+                stbi_image_free);
+            if (!pixels || width <= 0 || height <= 0) {
+                std::cerr << "Could not decode embedded GLB texture '" << reference.C_Str() << "' in '" << path << "'\n";
+                return false;
+            }
+
+            GlbTexture texture;
+            texture.srgb = srgb;
+            texture.wrapS = GetGlbWrapMode(wrap[0]);
+            texture.wrapT = GetGlbWrapMode(wrap[1]);
+            texture.pixels.width = static_cast<uint32_t>(width);
+            texture.pixels.height = static_cast<uint32_t>(height);
+            texture.pixels.data.resize(static_cast<size_t>(width) * height * 4);
+            std::memcpy(texture.pixels.data.data(), pixels.get(), texture.pixels.data.size());
+            output = static_cast<int>(model.textures.size());
+            textureIndices.emplace(key, output);
+            model.textures.push_back(std::move(texture));
+            return true;
+        };
+
+        model.materials.resize(scene->mNumMaterials);
+        std::vector<bool> materialRead(scene->mNumMaterials);
+        for (uint32_t i = 0; i < scene->mNumMeshes; ++i) {
+            const aiMesh& mesh = *scene->mMeshes[i];
+            if (mesh.mPrimitiveTypes != aiPrimitiveType_TRIANGLE || !mesh.HasNormals() ||
+                mesh.mMaterialIndex >= model.materials.size()) {
+                std::cerr << "GLB preview needs triangle meshes with normals and valid material indices: " << path << '\n';
+                return false;
+            }
+
+            model.meshMaterials.push_back(mesh.mMaterialIndex);
+            GlbMaterial& output = model.materials[mesh.mMaterialIndex];
+            if (!materialRead[mesh.mMaterialIndex]) {
+                const aiMaterial& material = *scene->mMaterials[mesh.mMaterialIndex];
+                aiString alphaMode;
+                if (material.Get(AI_MATKEY_GLTF_ALPHAMODE, alphaMode) == AI_SUCCESS &&
+                    std::string_view(alphaMode.C_Str()) != "OPAQUE") {
+                    std::cerr << "GLB preview currently supports opaque materials: " << path << '\n';
+                    return false;
+                }
+
+                aiColor4D color(1.0f, 1.0f, 1.0f, 1.0f);
+                material.Get(AI_MATKEY_BASE_COLOR, color);
+                output.baseColor = {color.r, color.g, color.b, color.a};
+                material.Get(AI_MATKEY_ROUGHNESS_FACTOR, output.roughness);
+                material.Get(AI_MATKEY_METALLIC_FACTOR, output.metallic);
+                material.Get(AI_MATKEY_GLTF_TEXTURE_SCALE(aiTextureType_NORMALS, 0), output.normalScale);
+                if (material.Get(AI_MATKEY_GLTF_TEXTURE_STRENGTH(aiTextureType_LIGHTMAP, 0), output.occlusionStrength) != AI_SUCCESS) {
+                    // Older Assimp versions publish this property under the texture-file key.
+                    material.Get(_AI_MATKEY_TEXTURE_BASE ".strength", aiTextureType_LIGHTMAP, 0, output.occlusionStrength);
+                }
+                if (!readTexture(material, aiTextureType_BASE_COLOR, true, output.baseColorTexture) ||
+                    !readTexture(material, aiTextureType_NORMALS, false, output.normalTexture) ||
+                    !readTexture(material, aiTextureType_UNKNOWN, false, output.metallicRoughnessTexture) ||
+                    !readTexture(material, aiTextureType_LIGHTMAP, false, output.occlusionTexture)) return false;
+                materialRead[mesh.mMaterialIndex] = true;
+            }
+
+            if (!mesh.HasTextureCoords(0) && (output.baseColorTexture >= 0 || output.normalTexture >= 0 ||
+                output.metallicRoughnessTexture >= 0 || output.occlusionTexture >= 0)) {
+                std::cerr << "Textured GLB mesh has no TEXCOORD_0: " << path << '\n';
+                return false;
+            }
+        }
+
+        model.model = ReadStaticMeshes(scene, path, false);
+        result = std::move(model);
+        return true;
     }
 
     ModelData ImportModel(const std::string& filepath) {

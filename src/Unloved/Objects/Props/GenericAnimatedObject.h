@@ -16,6 +16,7 @@ struct GenericAnimatedObject {
 
     void DebugDraw();
     void CleanUp();
+    void UpdatePatrol(float deltaTime);
 
     void SetPosition(const glm::vec3& position);
     void SetRotation(const glm::vec3& rotation);
@@ -41,11 +42,17 @@ struct GenericAnimatedObject {
     const GenericAnimatedObjectCreateInfo& GetCreateInfo() const { return m_createInfo; }
 
 private:
-    void CreateAnimatedHumanoid();
+    void CreateAnimation();
+    void CreateSpiderAnimation();
+    void UpdateSpiderTransform();
 
     GenericAnimatedObjectCreateInfo m_createInfo;
     uint64_t m_objectId = 0;
     AnimatedHumanoid m_animatedHumanoid;
+    uint64_t m_spiderObjectId = 0;
+    uint64_t m_spiderAnimatorId = 0;
+    size_t m_patrolIndex = 0;
+    float m_patrolYaw = 0.0f;
 };
 
 }

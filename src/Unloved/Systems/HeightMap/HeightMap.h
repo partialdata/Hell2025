@@ -5,6 +5,7 @@
 #include <glm/vec3.hpp>
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -33,6 +34,7 @@ namespace Unloved {
         uint32_t GetChunkCountZ();
         float GetWorldSpaceWidth();
         float GetWorldSpaceDepth();
+        std::optional<float> SampleSurfaceHeight(float worldX, float worldZ);
 
         const std::vector<float>& GetWorldHeightData();
         const std::vector<uint32_t>& GetWorldTerrainControlData();

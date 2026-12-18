@@ -305,6 +305,32 @@ namespace Unloved::HeightMap {
         return static_cast<float>(g_chunkCountZ) * HEIGHT_MAP_CHUNK_WORLD_SPACE_SIZE;
     }
 
+    std::optional<float> SampleSurfaceHeight(float worldX, float worldZ) {
+        if (g_worldTextureWidth < 2 || g_worldTextureHeight < 2 || g_worldHeightData.empty()) {
+            return std::nullopt;
+        }
+
+        const float x = worldX / HEIGHTMAP_SCALE_XZ;
+        const float z = worldZ / HEIGHTMAP_SCALE_XZ;
+        if (!(x >= 0.0f && x <= g_worldTextureWidth - 1 && z >= 0.0f && z <= g_worldTextureHeight - 1)) {
+            return std::nullopt;
+        }
+
+        const uint32_t column = std::min(static_cast<uint32_t>(x), g_worldTextureWidth - 2);
+        const uint32_t row = std::min(static_cast<uint32_t>(z), g_worldTextureHeight - 2);
+        const size_t index = static_cast<size_t>(row) * g_worldTextureWidth + column;
+        const float tx = x - column;
+        const float tz = z - row;
+        const float h00 = g_worldHeightData[index];
+        const float h10 = g_worldHeightData[index + 1];
+        const float h01 = g_worldHeightData[index + g_worldTextureWidth];
+        const float h11 = g_worldHeightData[index + g_worldTextureWidth + 1];
+
+        // Match the terrain mesh's diagonal between the v10 and v01 corners.
+        if (tx + tz <= 1.0f) return h00 + tx * (h10 - h00) + tz * (h01 - h00);
+        return h11 + (1.0f - tx) * (h01 - h11) + (1.0f - tz) * (h10 - h11);
+    }
+
     const std::vector<float>& GetWorldHeightData() {
         return g_worldHeightData;
     }

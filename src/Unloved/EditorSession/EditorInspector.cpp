@@ -916,7 +916,8 @@ namespace Unloved::EditorSession::Inspector {
             }
 
             static const std::vector<std::string> genericAnimatedObjectTypes = {
-                Hell::Enum::ToString(GenericAnimatedObjectType::RAT_KING)
+                Hell::Enum::ToString(GenericAnimatedObjectType::RAT_KING),
+                Hell::Enum::ToString(GenericAnimatedObjectType::CAVE_SPIDER)
             };
 
             std::string editorName = World::GetEditorNameById(objectId);

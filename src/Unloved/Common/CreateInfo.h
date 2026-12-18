@@ -194,6 +194,7 @@ struct GenericAnimatedObjectCreateInfo {
     GenericAnimatedObjectType type = GenericAnimatedObjectType::UNDEFINED;
     std::string editorName = UNDEFINED_STRING;
     std::string defaultEditorName = "Generic Animated Object";
+    std::vector<glm::vec2> patrolOffsets;
 };
 
 struct JettyCreateInfo {

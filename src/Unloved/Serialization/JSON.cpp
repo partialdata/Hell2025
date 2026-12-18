@@ -104,6 +104,7 @@ namespace nlohmann {
             {"Type", Hell::Enum::ToString(createInfo.type)},
             {"EditorName", createInfo.editorName}
         };
+        if (!createInfo.patrolOffsets.empty()) j["PatrolOffsets"] = createInfo.patrolOffsets;
     }
 
     void to_json(nlohmann::json& j, const GenericObjectCreateInfo& createInfo) {
@@ -443,6 +444,7 @@ namespace nlohmann {
         info.scale = j.value("Scale", 1.0f);
         info.type = Hell::Enum::FromString(j.value("Type", UNDEFINED_STRING), GenericAnimatedObjectType::UNDEFINED);
         info.editorName = j.value("EditorName", UNDEFINED_STRING);
+        info.patrolOffsets = j.value("PatrolOffsets", std::vector<glm::vec2>{});
     }
 
     void from_json(const nlohmann::json& j, GenericObjectCreateInfo& info) {

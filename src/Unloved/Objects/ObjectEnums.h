@@ -121,6 +121,7 @@ enum struct GenericObjectType {
 
 enum struct GenericAnimatedObjectType {
     RAT_KING,
+    CAVE_SPIDER,
     UNDEFINED
 };
 

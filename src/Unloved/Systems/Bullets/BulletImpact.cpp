@@ -112,7 +112,8 @@ namespace Unloved::BulletImpact {
                     if (impact == SpiderHitResult::LegSevered) burst = SpiderBlood::Burst::Sever;
                     if (impact == SpiderHitResult::Killed) burst = SpiderBlood::Burst::Death;
                     SpiderBlood::SpawnHit(hit.position, hit.normal, burst);
-                    GameAudio::TryPlayFleshImpactAudio();
+                    if (impact == SpiderHitResult::LegSevered) GameAudio::PlaySpiderLegSnap(hit.position);
+                    else GameAudio::TryPlayFleshImpactAudio();
                 }
                 return;
             }

@@ -34,6 +34,7 @@ private:
     enum class State { Patrol, Chase, Lunge, Dead };
 
     void UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, SkinnedGameObject& object, AnimatorInstance& animator, float deltaTime);
+    void PlayDeathLanding(SkinnedGameObject& object);
     void SyncBodyCollider(SkinnedGameObject& object, float scale);
     void RemoveBodyCollider();
     glm::mat4 GetBodyPose(SkinnedGameObject& object) const;
@@ -65,6 +66,7 @@ private:
         {3, SpiderLeg::Side::Right}, {4, SpiderLeg::Side::Right},
     }};
     size_t m_legsLost = 0;
+    std::array<SpiderDebris, 2> m_abdomenDebris;
     float m_pathRefresh = 0.0f;
     float m_yaw = 0.0f;
     float m_walkRate = -1.0f;
@@ -82,6 +84,7 @@ private:
     float m_recovery = 0.0f;
     bool m_strikeResolved = false;
     bool m_deathSplashPlayed = false;
+    bool m_ruptureOnLanding = false;
     bool m_hasLunge = false;
 };
 

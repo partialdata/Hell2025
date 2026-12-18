@@ -10,6 +10,7 @@
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Animator/Animator.h"
 #include "Unloved/Systems/Blood/SpiderBlood.h"
+#include "Unloved/Systems/GameAudio/GameAudio.h"
 #include "Unloved/Systems/CoarseWorldBVH/CoarseWorldBVH.h"
 #include "Unloved/Systems/Combat/CombatRewards.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
@@ -60,6 +61,7 @@ namespace {
     constexpr float STRIKE = 17.0f / 33.0f;
     constexpr float LAND = 22.0f / 33.0f;
     constexpr float DEATH_LAND = 22.0f / 54.0f;
+    constexpr char ABDOMEN_CORE[] = "SpiderAbdomenCore";
 
     glm::vec2 XZ(glm::vec3 p) { return { p.x, p.z }; }
 
@@ -214,6 +216,8 @@ void Spider::Init(uint64_t ownerId, const GenericAnimatedObjectCreateInfo& info)
     object->SetAnimatorInstanceId(m_animatorId);
     object->SetOwnerObjectId(ownerId);
     object->SetAnimationModeToAnimated();
+    object->SetMeshMaterialByMeshName(ABDOMEN_CORE, "SpiderBlood");
+    object->SetBlendingModeByMeshName(ABDOMEN_CORE, BlendingMode::DO_NOT_RENDER);
     ResetTransform(info);
     object->EnableRendering();
     Logging::Debug() << "Placed giant cave spider at " << info.position << "\n";
@@ -221,6 +225,7 @@ void Spider::Init(uint64_t ownerId, const GenericAnimatedObjectCreateInfo& info)
 
 void Spider::CleanUp() {
     for (auto& leg : m_legs) leg.CleanUp();
+    for (auto& shell : m_abdomenDebris) shell.CleanUp();
     RemoveBodyCollider();
     if (m_objectId) World::RemoveObjectById(m_objectId);
     if (m_animatorId) Animator::RemoveAnimatorInstance(m_animatorId);
@@ -260,6 +265,7 @@ void Spider::ResetTransform(const GenericAnimatedObjectCreateInfo& info) {
 void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime) {
     if (!m_objectId || deltaTime <= 0.0f || info.scale <= 0.0f) return;
     for (auto& leg : m_legs) leg.UpdateDebris(deltaTime);
+    for (auto& shell : m_abdomenDebris) shell.Update(deltaTime);
     auto* object = World::GetSkinnedGameObjectByObjectId(m_objectId);
     auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId);
     if (!object || !animator) return;
@@ -272,7 +278,7 @@ void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime
         }
         if (!m_deathSplashPlayed && m_deathLayer != UINT32_MAX && animator->GetAnimationPhase(m_deathLayer) >= DEATH_LAND) {
             m_deathSplashPlayed = true;
-            SpiderBlood::SpawnHit(object->GetNodeWorldPosition("Body"), {0, 1, 0}, SpiderBlood::Burst::Landing);
+            PlayDeathLanding(*object);
         }
         return;
     }
@@ -311,6 +317,7 @@ SpiderHitResult Spider::TakeHit(uint32_t damage, uint64_t attackerId, uint64_t p
     if (m_health != 0) return SpiderHitResult::Hit;
 
     m_state = State::Dead;
+    m_ruptureOnLanding = m_legsLost >= LUNGE_DISABLED_THRESHOLD || damage >= 50;
     RemoveBodyCollider();
     for (auto& attached : m_legs) attached.DisableHitbox();
     if (auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId)) {
@@ -324,6 +331,35 @@ SpiderHitResult Spider::TakeHit(uint32_t damage, uint64_t attackerId, uint64_t p
     }
     CombatRewards::AwardDefeat(attackerId, m_ownerId, CombatRewards::DefeatType::Enemy);
     return SpiderHitResult::Killed;
+}
+
+void Spider::PlayDeathLanding(SkinnedGameObject& object) {
+    const glm::vec3 center = object.GetNodeWorldPosition(m_ruptureOnLanding ? "Abdomen" : "Body");
+    GameAudio::PlaySpiderLanding(center);
+    bool split = false;
+    if (m_ruptureOnLanding) {
+        const float scale = object.GetScale().x;
+        const glm::vec3 right = glm::normalize(glm::vec3(object.GetNodeWorldMatrix("Abdomen")[0]));
+        const glm::vec3 rear = -glm::normalize(glm::vec3(object.GetModelMatrix()[2]));
+        constexpr const char* meshes[] = { "SpiderAbdomenL", "SpiderAbdomenR" };
+        for (size_t i = 0; i < m_abdomenDebris.size(); ++i) {
+            auto* current = World::GetSkinnedGameObjectByObjectId(m_objectId);
+            if (!current) break;
+            const float side = i == 0 ? -1.0f : 1.0f;
+            const glm::vec3 lateral = right * side;
+            Hell::Transform pose;
+            pose.position = center + (lateral * 0.14f + rear * 0.23f) * scale;
+            pose.rotation.y = m_yaw;
+            split |= m_abdomenDebris[i].Detach(*current, meshes[i], pose, glm::vec3(0.22f, 0.22f, 0.40f) * scale,
+                0.28f, lateral * 0.78f + glm::vec3(0, 0.34f, 0) + rear * 0.35f, {2.0f, side * 4.5f, side * 6.0f});
+        }
+        if (split) {
+            if (auto* current = World::GetSkinnedGameObjectByObjectId(m_objectId)) {
+                current->SetBlendingModeByMeshName(ABDOMEN_CORE, BlendingMode::DEFAULT);
+            }
+        }
+    }
+    SpiderBlood::SpawnHit(center, {0, 1, 0}, split ? SpiderBlood::Burst::Rupture : SpiderBlood::Burst::Landing);
 }
 
 void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, SkinnedGameObject& object,

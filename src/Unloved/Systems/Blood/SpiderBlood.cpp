@@ -141,6 +141,12 @@ namespace Unloved::SpiderBlood {
             size = 1.17f;
             upwardSpeed = 0.9f;
             outwardSpeed = 0.25f;
+        } else if (burst == Burst::Rupture) {
+            count = 96;
+            spreadSpeed = 4.3f;
+            size = 1.35f;
+            upwardSpeed = 1.25f;
+            outwardSpeed = 0.4f;
         }
         if (g_droplets.size() + count > MAX_DROPLETS) {
             const size_t remove = g_droplets.size() + count - MAX_DROPLETS;
@@ -155,7 +161,14 @@ namespace Unloved::SpiderBlood {
         }
         if (burst != Burst::Hit) {
             const auto ground = FindSurface(position, -UP * 2.0f, 2.0f);
-            if (ground.hitFound) AddSplat(ground, { position, {}, 0.075f * size, 1.0f });
+            if (ground.hitFound) AddSplat(ground, { position, {},
+                (burst == Burst::Rupture ? 0.17f : 0.075f) * size, 1.0f });
+        }
+        if (burst == Burst::Rupture) {
+            for (const glm::vec3 offset : {glm::vec3(-0.32f, 0, 0.18f), glm::vec3(0.24f, 0, -0.24f), glm::vec3(0.36f, 0, 0.14f)}) {
+                const auto ground = FindSurface(position + offset, -UP * 2.0f, 2.0f);
+                if (ground.hitFound) AddSplat(ground, { position + offset, {}, 0.095f, 1.0f });
+            }
         }
     }
 

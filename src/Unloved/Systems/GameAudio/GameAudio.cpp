@@ -14,6 +14,25 @@
 #include <vector>
 
 namespace Unloved::GameAudio {
+    static void PlaySpiderImpact(const std::string& file, const glm::vec3& position, float gain) {
+        float distance = 20.0f;
+        for (uint64_t id : Session::GetLocalPlayerIds()) {
+            if (auto* player = Session::GetPlayerById(id)) {
+                distance = std::min(distance, glm::distance(position, player->GetFootPosition()));
+            }
+        }
+        if (distance < 20.0f) {
+            Hell::Audio::PlayAudio(file, gain * (1.0f - distance / 20.0f));
+        }
+    }
+
+    void PlaySpiderLegSnap(const glm::vec3& position) {
+        PlaySpiderImpact("SpiderLegSnap.wav", position, 0.76f);
+    }
+
+    void PlaySpiderLanding(const glm::vec3& position) {
+        PlaySpiderImpact("SpiderBodyLanding.wav", position, 0.86f);
+    }
     bool g_glassHitAudioPlayedThisFrame = false;
     float g_fleshImpactAudioTimer = 0.0f;
     constexpr float g_fleshImpactAudioDelay = 0.2f;

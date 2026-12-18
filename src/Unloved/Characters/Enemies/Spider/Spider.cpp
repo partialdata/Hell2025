@@ -23,6 +23,7 @@ namespace Unloved {
 namespace {
     constexpr const char* MODEL = "GiantCaveSpider";
     constexpr const char* WALK = "GiantCaveSpider/walk";
+    constexpr const char* LIMP = "GiantCaveSpider/limp";
     constexpr const char* LUNGE = "GiantCaveSpider/lunge";
     constexpr const char* DEATH = "GiantCaveSpider/death";
     constexpr float PATROL_RATE = 1.6f;
@@ -45,7 +46,9 @@ namespace {
     constexpr float RECOVERY_SECONDS = 0.75f;
     constexpr float DEATH_BLEND_SECONDS = 0.10f;
     constexpr float LEG_LOSS_STAGGER = 0.32f;
-    constexpr float INJURED_WALK_RATE = 0.78f;
+    constexpr size_t LIMP_THRESHOLD = 2;
+    constexpr size_t LUNGE_DISABLED_THRESHOLD = 3;
+    constexpr std::array<float, 9> SPEED_BY_LEGS_LOST{1.0f, 0.78f, 0.66f, 0.54f, 0.43f, 0.33f, 0.24f, 0.14f, 0.0f};
     constexpr float BLOCKED_SECONDS = 0.65f;
     constexpr float RETREAT_DISTANCE = 0.70f;
     constexpr float TARGET_MOVE_TO_RETRY = 0.85f;
@@ -217,7 +220,7 @@ void Spider::Init(uint64_t ownerId, const GenericAnimatedObjectCreateInfo& info)
 }
 
 void Spider::CleanUp() {
-    m_frontLeg.CleanUp();
+    for (auto& leg : m_legs) leg.CleanUp();
     RemoveBodyCollider();
     if (m_objectId) World::RemoveObjectById(m_objectId);
     if (m_animatorId) Animator::RemoveAnimatorInstance(m_animatorId);
@@ -251,12 +254,12 @@ void Spider::ResetTransform(const GenericAnimatedObjectCreateInfo& info) {
         animator->Update(0.0f);
     }
     SyncBodyCollider(*object, info.scale);
-    m_frontLeg.SyncHitbox(*object, m_ownerId, info.scale);
+    for (auto& leg : m_legs) leg.SyncHitbox(*object, m_ownerId, info.scale);
 }
 
 void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime) {
     if (!m_objectId || deltaTime <= 0.0f || info.scale <= 0.0f) return;
-    m_frontLeg.UpdateDebris(deltaTime);
+    for (auto& leg : m_legs) leg.UpdateDebris(deltaTime);
     auto* object = World::GetSkinnedGameObjectByObjectId(m_objectId);
     auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId);
     if (!object || !animator) return;
@@ -280,20 +283,25 @@ void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime
         UpdateBehavior(info, *object, *animator, deltaTime);
     }
     SyncBodyCollider(*object, info.scale);
-    m_frontLeg.SyncHitbox(*object, m_ownerId, info.scale);
+    for (auto& leg : m_legs) leg.SyncHitbox(*object, m_ownerId, info.scale);
 }
 
 SpiderHitResult Spider::TakeHit(uint32_t damage, uint64_t attackerId, uint64_t physicsId, const glm::vec3& direction) {
     if (!m_objectId || m_state == State::Dead || damage == 0) return SpiderHitResult::Ignored;
 
-    if (m_frontLeg.IsHit(physicsId)) {
+    const auto leg = std::ranges::find_if(m_legs, [physicsId](const SpiderLeg& candidate) {
+        return candidate.IsHit(physicsId);
+    });
+    if (leg != m_legs.end()) {
         auto* object = World::GetSkinnedGameObjectByObjectId(m_objectId);
-        if (!object || !m_frontLeg.TakeDamage(damage, *object, direction)) return SpiderHitResult::Hit;
+        if (!object || !leg->TakeDamage(damage, *object, direction)) return SpiderHitResult::Hit;
+        ++m_legsLost;
         m_state = State::Chase;
         m_staggerRemaining = LEG_LOSS_STAGGER;
         m_retreatRemaining = 0.0f;
         m_blockedSeconds = 0.0f;
         if (auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId)) {
+            if (m_legsLost == LIMP_THRESHOLD) m_walkRate = -1.0f;
             SetWalkRate(*animator, 0.0f);
         }
         return SpiderHitResult::LegSevered;
@@ -304,7 +312,7 @@ SpiderHitResult Spider::TakeHit(uint32_t damage, uint64_t attackerId, uint64_t p
 
     m_state = State::Dead;
     RemoveBodyCollider();
-    m_frontLeg.DisableHitbox();
+    for (auto& attached : m_legs) attached.DisableHitbox();
     if (auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId)) {
         if (Hell::ResourceManager::GetAnimationPtr(DEATH)) {
             m_deathLayer = animator->CreateAnimationLayer();
@@ -325,11 +333,18 @@ void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, Skinned
         return;
     }
 
+    const float injurySpeed = SPEED_BY_LEGS_LOST[m_legsLost];
+    if (injurySpeed == 0.0f) {
+        SetWalkRate(animator, 0.0f);
+        return;
+    }
+
     if (m_retreatRemaining > 0.0f) {
-        const float step = std::min(m_retreatRemaining, WALK_SPEED * PATROL_RATE * info.scale * deltaTime);
+        const float rate = PATROL_RATE * injurySpeed;
+        const float step = std::min(m_retreatRemaining, WALK_SPEED * rate * info.scale * deltaTime);
         const bool moved = Move(object, m_retreatDirection * step, info.scale);
         m_retreatRemaining = moved ? m_retreatRemaining - step : 0.0f;
-        SetWalkRate(animator, moved ? -PATROL_RATE : 0.0f);
+        SetWalkRate(animator, moved ? -rate : 0.0f);
         return;
     }
 
@@ -356,7 +371,8 @@ void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, Skinned
         const glm::vec3 feet = target->GetFootPosition();
         const glm::vec2 toTarget = XZ(feet - position);
         const float distance = glm::length(toTarget);
-        if (distance <= ATTACK_RADIUS && std::abs(feet.y - position.y) <= MAX_LEVEL_DIFFERENCE && HasClearStrike(position, feet)) {
+        if (m_legsLost < LUNGE_DISABLED_THRESHOLD && distance <= ATTACK_RADIUS &&
+            std::abs(feet.y - position.y) <= MAX_LEVEL_DIFFERENCE && HasClearStrike(position, feet)) {
             const glm::vec2 direction = distance > 0.001f ? toTarget / distance : glm::vec2(std::sin(m_yaw), std::cos(m_yaw));
             const bool turned = Face(direction, object, deltaTime);
             if (glm::dot(direction, glm::vec2(std::sin(m_yaw), std::cos(m_yaw))) < 0.95f) {
@@ -406,8 +422,7 @@ void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, Skinned
     }
 
     const glm::vec2 direction = displacement / distance;
-    const float rate = (m_state == State::Chase ? CHASE_RATE : PATROL_RATE) *
-        (m_frontLeg.IsSevered() ? INJURED_WALK_RATE : 1.0f);
+    const float rate = (m_state == State::Chase ? CHASE_RATE : PATROL_RATE) * injurySpeed;
     Face(direction, object, deltaTime);
     const float step = std::min(distance, WALK_SPEED * rate * info.scale * deltaTime);
     if (!Move(object, direction * step, info.scale)) {
@@ -558,7 +573,8 @@ bool Spider::Face(glm::vec2 direction, SkinnedGameObject& object, float deltaTim
 
 void Spider::SetWalkRate(AnimatorInstance& animator, float rate) {
     if (rate == m_walkRate) return;
-    animator.PlayAndLoopAnimation(m_layer, WALK, rate);
+    const char* animation = m_legsLost >= LIMP_THRESHOLD && Hell::ResourceManager::GetAnimationPtr(LIMP) ? LIMP : WALK;
+    animator.PlayAndLoopAnimation(m_layer, animation, rate);
     m_walkRate = rate;
 }
 

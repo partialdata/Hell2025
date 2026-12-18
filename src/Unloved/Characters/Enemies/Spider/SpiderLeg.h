@@ -3,12 +3,16 @@
 #include <cstdint>
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
+#include <string>
 
 namespace Unloved {
 struct SkinnedGameObject;
 
-class SpiderFrontLeg {
+class SpiderLeg {
 public:
+    enum class Side { Left, Right };
+    SpiderLeg(int number, Side side);
+
     void SyncHitbox(SkinnedGameObject& spider, uint64_t ownerId, float scale);
     void DisableHitbox();
     bool IsHit(uint64_t physicsId) const { return m_hitboxId && m_hitboxId == physicsId; }
@@ -19,6 +23,9 @@ public:
 
 private:
     void RemoveDebris();
+    std::string m_meshName;
+    std::string m_kneeName;
+    std::string m_ankleName;
 
     uint64_t m_hitboxId = 0;
     uint64_t m_debrisPhysicsId = 0;

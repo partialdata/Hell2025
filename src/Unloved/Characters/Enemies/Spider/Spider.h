@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SpiderFrontLeg.h"
+#include "SpiderLeg.h"
 
 #include <glm/mat4x4.hpp>
 #include <glm/vec2.hpp>
@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <array>
 #include <optional>
 #include <vector>
 
@@ -57,7 +58,13 @@ private:
     size_t m_patrolIndex = 0;
     size_t m_pathIndex = 0;
     std::vector<glm::vec3> m_path;
-    SpiderFrontLeg m_frontLeg;
+    std::array<SpiderLeg, 8> m_legs{{
+        {1, SpiderLeg::Side::Left}, {2, SpiderLeg::Side::Left},
+        {3, SpiderLeg::Side::Left}, {4, SpiderLeg::Side::Left},
+        {1, SpiderLeg::Side::Right}, {2, SpiderLeg::Side::Right},
+        {3, SpiderLeg::Side::Right}, {4, SpiderLeg::Side::Right},
+    }};
+    size_t m_legsLost = 0;
     float m_pathRefresh = 0.0f;
     float m_yaw = 0.0f;
     float m_walkRate = -1.0f;

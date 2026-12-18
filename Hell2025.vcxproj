@@ -560,7 +560,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClCompile Include="src\Unloved\Objects\Props\GenericStatic.cpp" />
     <ClCompile Include="src\Unloved\Objects\Props\GenericObject.cpp" />
     <ClCompile Include="src\Unloved\Characters\Enemies\Spider\Spider.cpp" />
-    <ClCompile Include="src\Unloved\Characters\Enemies\Spider\SpiderFrontLeg.cpp" />
+    <ClCompile Include="src\Unloved\Characters\Enemies\Spider\SpiderLeg.cpp" />
     <ClCompile Include="src\Unloved\Objects\Props\GenericAnimatedObject.cpp" />
     <ClCompile Include="src\Unloved\Objects\Interior\Piano.cpp">
       <ObjectFileName>$(IntDir)Legacy_Piano.obj</ObjectFileName>
@@ -1060,7 +1060,7 @@ xcopy /Y /I "$(ProjectDir)vendor\DLLs\*.dll" "$(TargetDir)"
     <ClInclude Include="src\Unloved\Objects\Props\GenericStatic.h" />
     <ClInclude Include="src\Unloved\Objects\Props\GenericObject.h" />
     <ClInclude Include="src\Unloved\Characters\Enemies\Spider\Spider.h" />
-    <ClInclude Include="src\Unloved\Characters\Enemies\Spider\SpiderFrontLeg.h" />
+    <ClInclude Include="src\Unloved\Characters\Enemies\Spider\SpiderLeg.h" />
     <ClInclude Include="src\Unloved\Objects\Props\GenericAnimatedObject.h" />
     <ClInclude Include="src\Unloved\Maps\Map.h" />
     <ClInclude Include="src\Unloved\Maps\MapData.h" />

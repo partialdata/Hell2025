@@ -14,6 +14,7 @@ struct GenericAnimatedObjectCreateInfo;
 namespace Unloved {
 
 struct AnimatorInstance;
+struct Player;
 struct SkinnedGameObject;
 
 class Spider {
@@ -32,8 +33,9 @@ private:
     void RemoveBodyCollider();
     glm::mat4 GetBodyPose(SkinnedGameObject& object) const;
     void UpdateLunge(SkinnedGameObject& object, AnimatorInstance& animator, float scale, float deltaTime);
-    void StartLunge(AnimatorInstance& animator, glm::vec2 direction, float distance);
-    void Face(glm::vec2 direction, SkinnedGameObject& object, float deltaTime);
+    void StartLunge(AnimatorInstance& animator, glm::vec2 direction, float travel);
+    bool Face(glm::vec2 direction, SkinnedGameObject& object, float deltaTime);
+    void WaitAfterBlockedMove(Player* target, SkinnedGameObject& object, AnimatorInstance& animator, float deltaTime);
     void SetWalkRate(AnimatorInstance& animator, float rate);
     bool Move(SkinnedGameObject& object, glm::vec2 displacement, float scale);
     std::optional<glm::vec3> FindStep(glm::vec3 position, glm::vec3 destination, float scale, float deltaTime);
@@ -43,6 +45,7 @@ private:
     uint64_t m_animatorId = 0;
     uint64_t m_bodyColliderId = 0;
     uint64_t m_targetId = 0;
+    uint64_t m_blockedTargetId = 0;
     uint32_t m_layer = 0;
     uint32_t m_deathLayer = UINT32_MAX;
     uint32_t m_health = 75;
@@ -54,6 +57,11 @@ private:
     float m_yaw = 0.0f;
     float m_walkRate = -1.0f;
     float m_colliderScale = 0.0f;
+    float m_blockedSeconds = 0.0f;
+    float m_retreatRemaining = 0.0f;
+    glm::vec2 m_lastMoveDirection{0.0f, 1.0f};
+    glm::vec2 m_retreatDirection{0.0f, -1.0f};
+    glm::vec3 m_blockedTargetPosition{0.0f};
     float m_deathBlend = 0.0f;
     glm::vec2 m_lungeDirection{0.0f, 1.0f};
     float m_lungeTravel = 0.0f;

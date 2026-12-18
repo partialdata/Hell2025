@@ -30,6 +30,12 @@ namespace {
     constexpr float CLEARANCE = 0.025f;
     constexpr float BODY_RADIUS = 0.28f;
     constexpr glm::vec3 BODY_COLLIDER_HALF_EXTENTS(0.27f, 0.23f, 0.48f);
+    // World clearance includes the legs and airborne pose. The smaller body box
+    // remains the target for bullets and player movement.
+    constexpr glm::vec3 WALK_CLEARANCE_SIZE(1.62f, 0.72f, 1.74f);
+    constexpr glm::vec3 LUNGE_CLEARANCE_SIZE(1.62f, 1.06f, 2.12f);
+    // Square containing the walking box at any yaw.
+    constexpr glm::vec3 TURN_CLEARANCE_SIZE(2.40f, 0.72f, 2.40f);
     constexpr float TURN_RATE = 5.0f;
     constexpr float DETECT_RADIUS = 6.0f;
     constexpr float LOSE_RADIUS = 9.0f;
@@ -37,6 +43,9 @@ namespace {
     constexpr float MAX_LEVEL_DIFFERENCE = 1.1f;
     constexpr float RECOVERY_SECONDS = 0.75f;
     constexpr float DEATH_BLEND_SECONDS = 0.10f;
+    constexpr float BLOCKED_SECONDS = 0.65f;
+    constexpr float RETREAT_DISTANCE = 0.70f;
+    constexpr float TARGET_MOVE_TO_RETRY = 0.85f;
     constexpr int LUNGE_DAMAGE = 25;
 
     // Baked markers are takeoff, strike and landing at frames 10, 18 and 23.
@@ -47,6 +56,49 @@ namespace {
 
     glm::vec2 XZ(glm::vec3 p) { return { p.x, p.z }; }
 
+    class SceneryFilter final : public PxQueryFilterCallback {
+    public:
+        PxQueryHitType::Enum preFilter(const PxFilterData&, const PxShape* shape,
+                                      const PxRigidActor*, PxHitFlags&) override {
+            const bool obstacle = (shape->getQueryFilterData().word1 &
+                (ENVIROMENT_OBSTACLE | ENVIROMENT_OBSTACLE_NO_DOG)) != 0;
+            // The terrain height map supports the spider's feet, independently
+            // of which heightfield tiles are active in PhysX.
+            return obstacle && shape->getGeometry().getType() != PxGeometryType::eHEIGHTFIELD
+                ? PxQueryHitType::eBLOCK : PxQueryHitType::eNONE;
+        }
+
+        PxQueryHitType::Enum postFilter(const PxFilterData&, const PxQueryHit&, const PxShape*,
+                                       const PxRigidActor*) override {
+            return PxQueryHitType::eBLOCK;
+        }
+    };
+
+    const PxQueryFilterData SCENERY_QUERY(PxQueryFlag::eSTATIC | PxQueryFlag::ePREFILTER);
+
+    bool HasSceneryClearance(glm::vec3 from, glm::vec3 to, float yaw, float scale, glm::vec3 size) {
+        const glm::vec3 halfExtents = size * (0.5f * scale);
+        const PxBoxGeometry box(Hell::Physics::GlmVec3toPxVec3(halfExtents));
+        const glm::vec3 centerOffset(0.0f, halfExtents.y + 0.015f, 0.0f);
+        const PxQuat rotation(yaw, PxVec3(0, 1, 0));
+        const PxTransform start(Hell::Physics::GlmVec3toPxVec3(from + centerOffset), rotation);
+        const PxTransform end(Hell::Physics::GlmVec3toPxVec3(to + centerOffset), rotation);
+        SceneryFilter filter;
+        auto* scene = Hell::Physics::GetPxScene();
+        PxQueryFilterData overlapQuery = SCENERY_QUERY;
+        overlapQuery.flags |= PxQueryFlag::eANY_HIT | PxQueryFlag::eNO_BLOCK;
+        PxOverlapBuffer overlap;
+        // Overlap detects a deck even when we approach the back of its triangles.
+        if (scene->overlap(box, end, overlap, overlapQuery, &filter)) return false;
+
+        const glm::vec3 displacement = to - from;
+        const float distance = glm::length(displacement);
+        if (distance <= 0.001f) return true;
+        PxSweepBuffer hit;
+        return !scene->sweep(box, start, Hell::Physics::GlmVec3toPxVec3(displacement / distance), distance,
+            hit, PxHitFlag::eDEFAULT, SCENERY_QUERY, &filter);
+    }
+
     glm::vec3 GroundPosition(glm::vec2 p, float fallbackHeight) {
         return { p.x, HeightMap::SampleSurfaceHeight(p.x, p.y).value_or(fallbackHeight - CLEARANCE) + CLEARANCE, p.y };
     }
@@ -54,6 +106,22 @@ namespace {
     bool CanSee(glm::vec3 from, glm::vec3 feet) {
         return !CoarseWorldBVH::AnyHitWithDoors(from + glm::vec3(0.0f, 0.5f, 0.0f),
             feet + glm::vec3(0.0f, 0.8f, 0.0f));
+    }
+
+    bool HasClearStrike(glm::vec3 from, glm::vec3 feet) {
+        if (!CanSee(from, feet)) return false;
+
+        // The higher sight ray can see over a porch edge even when the deck
+        // separates the spider's ground level from the player.
+        const glm::vec3 floorOffset(0.0f, 0.10f, 0.0f);
+        const glm::vec3 displacement = feet - from;
+        const float distance = glm::length(displacement);
+        if (distance <= 0.001f) return true;
+        PxRaycastBuffer hit;
+        SceneryFilter filter;
+        return !Hell::Physics::GetPxScene()->raycast(Hell::Physics::GlmVec3toPxVec3(from + floorOffset),
+            Hell::Physics::GlmVec3toPxVec3(displacement / distance), distance, hit,
+            PxHitFlag::eMESH_BOTH_SIDES, SCENERY_QUERY, &filter);
     }
 
     bool CanCross(glm::vec3 from, glm::vec3 to, float scale) {
@@ -69,9 +137,9 @@ namespace {
                !CoarseWorldBVH::AnyHitWithDoors(from + lift - side, to + lift - side);
     }
 
-    Player* FindTarget(glm::vec3 position, uint64_t currentId) {
+    Player* FindTarget(glm::vec3 position, uint64_t currentId, uint64_t blockedId) {
         if (Session::GetGameMode() != GameMode::CAMPAIGN) return nullptr;
-        if (auto* target = Session::GetPlayerById(currentId);
+        if (auto* target = currentId != blockedId ? Session::GetPlayerById(currentId) : nullptr;
             target && target->IsAlive() && glm::distance(position, target->GetFootPosition()) <= LOSE_RADIUS) {
             return target;
         }
@@ -79,6 +147,7 @@ namespace {
         Player* nearest = nullptr;
         float nearestDistance = DETECT_RADIUS;
         for (uint64_t id : Session::GetLocalPlayerIds()) {
+            if (id == blockedId) continue;
             auto* player = Session::GetPlayerById(id);
             if (!player || !player->IsAlive()) continue;
             const glm::vec3 feet = player->GetFootPosition();
@@ -165,6 +234,10 @@ void Spider::ResetTransform(const GenericAnimatedObjectCreateInfo& info) {
 
     m_state = State::Patrol;
     m_targetId = 0;
+    m_blockedTargetId = 0;
+    m_blockedSeconds = 0.0f;
+    m_retreatRemaining = 0.0f;
+    m_lastMoveDirection = { std::sin(m_yaw), std::cos(m_yaw) };
     m_patrolIndex = 0;
     m_path.clear();
     m_pathRefresh = 0.0f;
@@ -222,11 +295,27 @@ void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, Skinned
         return;
     }
 
+    if (m_retreatRemaining > 0.0f) {
+        const float step = std::min(m_retreatRemaining, WALK_SPEED * PATROL_RATE * info.scale * deltaTime);
+        const bool moved = Move(object, m_retreatDirection * step, info.scale);
+        m_retreatRemaining = moved ? m_retreatRemaining - step : 0.0f;
+        SetWalkRate(animator, moved ? -PATROL_RATE : 0.0f);
+        return;
+    }
+
+    if (m_blockedTargetId) {
+        const auto* blocked = Session::GetPlayerById(m_blockedTargetId);
+        if (!blocked || glm::distance(blocked->GetFootPosition(), m_blockedTargetPosition) >= TARGET_MOVE_TO_RETRY) {
+            m_blockedTargetId = 0;
+        }
+    }
+
     const glm::vec3 position = object.GetPosition();
-    Player* target = m_hasLunge ? FindTarget(position, m_targetId) : nullptr;
+    Player* target = m_hasLunge ? FindTarget(position, m_targetId, m_blockedTargetId) : nullptr;
     const uint64_t targetId = target ? target->GetPlayerId() : 0;
     if (targetId != m_targetId) {
         m_targetId = targetId;
+        m_blockedSeconds = 0.0f;
         m_path.clear();
         m_pathRefresh = 0.0f;
     }
@@ -237,15 +326,27 @@ void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, Skinned
         const glm::vec3 feet = target->GetFootPosition();
         const glm::vec2 toTarget = XZ(feet - position);
         const float distance = glm::length(toTarget);
-        if (distance <= ATTACK_RADIUS && std::abs(feet.y - position.y) <= MAX_LEVEL_DIFFERENCE && CanSee(position, feet)) {
+        if (distance <= ATTACK_RADIUS && std::abs(feet.y - position.y) <= MAX_LEVEL_DIFFERENCE && HasClearStrike(position, feet)) {
             const glm::vec2 direction = distance > 0.001f ? toTarget / distance : glm::vec2(std::sin(m_yaw), std::cos(m_yaw));
-            Face(direction, object, deltaTime);
-            if (glm::dot(direction, glm::vec2(std::sin(m_yaw), std::cos(m_yaw))) >= 0.95f) {
-                StartLunge(animator, direction, distance);
-            } else {
-                SetWalkRate(animator, 0.0f);
+            const bool turned = Face(direction, object, deltaTime);
+            if (glm::dot(direction, glm::vec2(std::sin(m_yaw), std::cos(m_yaw))) < 0.95f) {
+                if (turned) {
+                    m_blockedSeconds = 0.0f;
+                    SetWalkRate(animator, 0.0f);
+                } else {
+                    WaitAfterBlockedMove(target, object, animator, deltaTime);
+                }
+                return;
             }
-            return;
+            const float travel = std::clamp(distance - 0.55f, 0.0f, 1.75f);
+            const auto landing = GroundPosition(XZ(position) + direction * travel, position.y);
+            if (CanCross(position, landing, info.scale) &&
+                HasSceneryClearance(position, position, m_yaw, info.scale, LUNGE_CLEARANCE_SIZE) &&
+                HasSceneryClearance(position, landing, m_yaw, info.scale, LUNGE_CLEARANCE_SIZE)) {
+                m_blockedSeconds = 0.0f;
+                StartLunge(animator, direction, travel);
+                return;
+            }
         }
         destination = GroundPosition(XZ(feet), position.y);
     } else {
@@ -264,13 +365,13 @@ void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, Skinned
 
     const auto waypoint = FindStep(position, destination, info.scale, deltaTime);
     if (!waypoint) {
-        SetWalkRate(animator, 0.0f);
+        WaitAfterBlockedMove(target, object, animator, deltaTime);
         return;
     }
     const glm::vec2 displacement = XZ(*waypoint - position);
     const float distance = glm::length(displacement);
     if (distance <= 0.001f) {
-        SetWalkRate(animator, 0.0f);
+        WaitAfterBlockedMove(target, object, animator, deltaTime);
         return;
     }
 
@@ -278,7 +379,50 @@ void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, Skinned
     const float rate = m_state == State::Chase ? CHASE_RATE : PATROL_RATE;
     Face(direction, object, deltaTime);
     const float step = std::min(distance, WALK_SPEED * rate * info.scale * deltaTime);
-    SetWalkRate(animator, Move(object, direction * step, info.scale) ? rate : 0.0f);
+    if (!Move(object, direction * step, info.scale)) {
+        WaitAfterBlockedMove(target, object, animator, deltaTime);
+        return;
+    }
+    m_lastMoveDirection = direction;
+    m_blockedSeconds = 0.0f;
+    SetWalkRate(animator, rate);
+}
+
+void Spider::WaitAfterBlockedMove(Player* target, SkinnedGameObject& object, AnimatorInstance& animator, float deltaTime) {
+    SetWalkRate(animator, 0.0f);
+    m_blockedSeconds += deltaTime;
+    if (m_blockedSeconds < BLOCKED_SECONDS) return;
+
+    if (target) {
+        // A player standing on the same blocked spot would otherwise restart
+        // the chase as soon as the spider stepped back.
+        m_blockedTargetId = target->GetPlayerId();
+        m_blockedTargetPosition = target->GetFootPosition();
+        m_targetId = 0;
+    }
+    m_state = State::Patrol;
+    m_path.clear();
+    m_pathRefresh = 0.0f;
+    m_blockedSeconds = 0.0f;
+
+    const glm::vec3 position = object.GetPosition();
+    const float scale = object.GetScale().x;
+    const glm::vec2 side(-m_lastMoveDirection.y, m_lastMoveDirection.x);
+    const glm::vec2 candidates[] = { -m_lastMoveDirection, side, -side };
+    for (const glm::vec2 direction : candidates) {
+        const auto end = GroundPosition(XZ(position) + direction * RETREAT_DISTANCE, position.y);
+        if (!CanCross(position, end, scale) ||
+            !HasSceneryClearance(position, end, m_yaw, scale, WALK_CLEARANCE_SIZE) ||
+            WouldHitPlayer(GetBodyPose(object), end - position, scale)) continue;
+
+        // Prefer space to turn over backing down a wall where the same turn still catches.
+        const bool roomToTurn = HasSceneryClearance(end, end, 0.0f, scale, TURN_CLEARANCE_SIZE);
+        if (m_retreatRemaining == 0.0f || roomToTurn) {
+            m_retreatDirection = direction;
+            m_retreatRemaining = RETREAT_DISTANCE;
+        }
+        if (roomToTurn) break;
+    }
 }
 
 glm::mat4 Spider::GetBodyPose(SkinnedGameObject& object) const {
@@ -323,11 +467,11 @@ void Spider::RemoveBodyCollider() {
     m_bodyColliderId = 0;
 }
 
-void Spider::StartLunge(AnimatorInstance& animator, glm::vec2 direction, float distance) {
+void Spider::StartLunge(AnimatorInstance& animator, glm::vec2 direction, float travel) {
     m_state = State::Lunge;
     m_walkRate = -1.0f;
     m_lungeDirection = direction;
-    m_lungeTravel = std::clamp(distance - 0.55f, 0.0f, 1.75f);
+    m_lungeTravel = travel;
     m_lungeProgress = 0.0f;
     m_recovery = RECOVERY_SECONDS;
     m_strikeResolved = false;
@@ -356,7 +500,7 @@ void Spider::UpdateLunge(SkinnedGameObject& object, AnimatorInstance& animator, 
             const glm::vec3 feet = player->GetFootPosition();
             const glm::vec2 reach = XZ(position) + m_lungeDirection * (0.55f * scale);
             if (glm::distance(reach, XZ(feet)) <= 0.78f * scale &&
-                std::abs(feet.y - position.y) <= MAX_LEVEL_DIFFERENCE && CanSee(position, feet)) {
+                std::abs(feet.y - position.y) <= MAX_LEVEL_DIFFERENCE && HasClearStrike(position, feet)) {
                 player->GiveDamage(LUNGE_DAMAGE, m_ownerId);
             }
         }
@@ -369,11 +513,16 @@ void Spider::UpdateLunge(SkinnedGameObject& object, AnimatorInstance& animator, 
     }
 }
 
-void Spider::Face(glm::vec2 direction, SkinnedGameObject& object, float deltaTime) {
+bool Spider::Face(glm::vec2 direction, SkinnedGameObject& object, float deltaTime) {
     const float delta = Hell::Math::WrapRadians(std::atan2(direction.x, direction.y) - m_yaw);
     const float limit = TURN_RATE * deltaTime;
-    m_yaw = Hell::Math::WrapRadians(m_yaw + std::clamp(delta, -limit, limit));
+    const float yaw = Hell::Math::WrapRadians(m_yaw + std::clamp(delta, -limit, limit));
+    const glm::vec3 position = object.GetPosition();
+    if (yaw == m_yaw) return true;
+    if (!HasSceneryClearance(position, position, yaw, object.GetScale().x, WALK_CLEARANCE_SIZE)) return false;
+    m_yaw = yaw;
     object.SetRotationY(m_yaw);
+    return true;
 }
 
 void Spider::SetWalkRate(AnimatorInstance& animator, float rate) {
@@ -389,6 +538,8 @@ bool Spider::Move(SkinnedGameObject& object, glm::vec2 displacement, float scale
     if (!ground) return false;
     const glm::vec3 target(next.x, *ground + CLEARANCE, next.y);
     if (!CanCross(position, target, scale)) return false;
+    const glm::vec3 clearanceSize = m_state == State::Lunge ? LUNGE_CLEARANCE_SIZE : WALK_CLEARANCE_SIZE;
+    if (!HasSceneryClearance(position, target, m_yaw, scale, clearanceSize)) return false;
     if (m_bodyColliderId && WouldHitPlayer(GetBodyPose(object), target - position, scale)) return false;
     object.SetPosition(target);
     return true;

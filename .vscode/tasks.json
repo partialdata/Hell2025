@@ -20,7 +20,19 @@
                 "kind": "build",
                 "isDefault": true
             },
-            "problemMatcher": "$msCompile",
+            "problemMatcher": {
+                "base": "$msCompile",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^\\s*(.+?)\\((\\d+)(?:,(\\d+))?\\)\\s*:\\s*(?:fatal\\s+)?(error|warning)\\s+([A-Z]+\\d+):[ \\t](\\S.*?)(?:\\s+\\[[^\\]]+\\.(?:vcxproj|sln)\\])?\\s*$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "severity": 4,
+                    "code": 5,
+                    "message": 6
+                }
+            },
             "detail": "Build Release x64 and launch with a local asset copy under Build/Run."
         },
         {
@@ -39,7 +51,19 @@
                 "cwd": "${workspaceFolder}"
             },
             "group": "test",
-            "problemMatcher": "$msCompile",
+            "problemMatcher": {
+                "base": "$msCompile",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^\\s*(.+?)\\((\\d+)(?:,(\\d+))?\\)\\s*:\\s*(?:fatal\\s+)?(error|warning)\\s+([A-Z]+\\d+):[ \\t](\\S.*?)(?:\\s+\\[[^\\]]+\\.(?:vcxproj|sln)\\])?\\s*$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "severity": 4,
+                    "code": 5,
+                    "message": 6
+                }
+            },
             "detail": "Build and run the Catch2 tests."
         }
     ]

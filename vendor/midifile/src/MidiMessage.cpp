@@ -1790,11 +1790,9 @@ void MidiMessage::makePitchBend(int channel, int lsb, int msb) {
 
 void MidiMessage::makePitchBend(int channel, int value) {
 	resize(0);
-	int lsb = value & 0x7f;
-	int msb = (value >> 7) & 0x7f;
 	push_back(0xe0 | (0x7f & channel));
-	push_back(lsb);
-	push_back(msb);
+	push_back(static_cast<uchar>(value & 0x7f));
+	push_back(static_cast<uchar>((value >> 7) & 0x7f));
 }
 
 //
@@ -2226,10 +2224,10 @@ void MidiMessage::makeMts9_TemperamentByCentsDeviationFromET (std::vector<double
 		}
 
 		int intval = (int)(((1 << 13)-0.5)  * (value + 1.0) + 0.5);
-		uchar LSB = intval & 0x7f;
-		uchar MSB = (intval >>  7) & 0x7f;
-		data.push_back(MSB);
-		data.push_back(LSB);
+		uchar dataLsb = intval & 0x7f;
+		uchar dataMsb = (intval >> 7) & 0x7f;
+		data.push_back(dataMsb);
+		data.push_back(dataLsb);
 	}
 	this->makeSysExMessage(data);
 }

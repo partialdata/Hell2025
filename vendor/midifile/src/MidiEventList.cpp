@@ -711,7 +711,6 @@ int MidiEventList::eventCompareNoteOnsBeforeOffs(const void* a, const void* b) {
 		} else {
 			return 0;
 		}
-		return 0;
 	} else if (aevent.isNoteOff() && bevent.isNoteOff()) {
 		// sorted further by key number
 		if (aevent.getP1() < bevent.getP1()) {
@@ -721,8 +720,6 @@ int MidiEventList::eventCompareNoteOnsBeforeOffs(const void* a, const void* b) {
 		} else {
 			return 0;
 		}
-		// could be sorted further by key number.
-		return 0;
 	} else if (((aevent.getP0() & 0xf0) == 0xb0) && ((bevent.getP0() & 0xf0) == 0xb0)) {
 		// both events are continuous controllers.  Sort them by controller number and value if equal
 		if (aevent.getP1() > bevent.getP1()) {
@@ -803,7 +800,6 @@ int MidiEventList::eventCompareNoteOffsBeforeOns(const void* a, const void* b) {
 		} else {
 			return 0;
 		}
-		return 0;
 	} else if (aevent.isNoteOff() && bevent.isNoteOff()) {
 		// sorted further by key number
 		if (aevent.getP1() < bevent.getP1()) {
@@ -813,8 +809,6 @@ int MidiEventList::eventCompareNoteOffsBeforeOns(const void* a, const void* b) {
 		} else {
 			return 0;
 		}
-		// could be sorted further by key number.
-		return 0;
 	} else if (((aevent.getP0() & 0xf0) == 0xb0) && ((bevent.getP0() & 0xf0) == 0xb0)) {
 		// both events are continuous controllers.  Sort them by controller number and value if equal
 		if (aevent.getP1() > bevent.getP1()) {

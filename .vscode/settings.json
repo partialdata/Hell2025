@@ -28,6 +28,8 @@
         "${workspaceFolder}/vendor/assimp/include",
         "${workspaceFolder}/vendor",
         "${workspaceFolder}/vendor/fmod/include",
+        "${workspaceFolder}/vendor/physx/include",
+        "${workspaceFolder}/vendor/physx/include/physx",
         "${workspaceFolder}/vendor/tinyexr",
         "${workspaceFolder}/vendor/Vulkan/include",
         "${workspaceFolder}/vendor/VulkanMemoryAllocator/include",

@@ -137,7 +137,7 @@ Export with embedded images and UV0. The campaign packs roughness, metallic, and
 
 Put a rigged `.glb` in `res/skinned_models/glb`. The campaign registers the model by filename and the embedded clip as `ModelName/ClipName`. The example [snake](res/skinned_models/glb/SnakeGltf.glb) registers as `SnakeGltf` with the clip `SnakeGltf/slither`.
 
-Export one skin and one animation with baked linear translation, rotation, and scale keys. Use opaque, weighted triangle meshes and UV0 for any embedded maps. This import supports skeletal motion. Shape keys and physics ragdolls have their own paths.
+Export one skin and one or more uniquely named animations with baked linear translation, rotation, and scale keys. Each clip loads as `ModelName/ClipName`. Use opaque, weighted triangle meshes and UV0 for any embedded maps. This import supports skeletal motion. Shape keys and physics ragdolls have their own paths.
 
 ### Unit tests
 

@@ -57,8 +57,7 @@ namespace Hell::AssetLoader {
         struct LoadedSkinnedModelData {
             SkinnedModelData modelData;
             LoadedGlbMaterials glbMaterials;
-            Animation animation;
-            std::string animationName;
+            std::vector<AssetCompiler::GlbAnimationClip> clips;
         };
 
         struct ModelDataLoadJob {
@@ -206,8 +205,7 @@ namespace Hell::AssetLoader {
                 }
                 loadedData.modelData = std::move(asset.model);
                 loadedData.glbMaterials.meshMaterials = std::move(asset.materialData.meshMaterials);
-                loadedData.animation = std::move(asset.animation);
-                loadedData.animationName = fileInfo.name + "/" + asset.clipName;
+                loadedData.clips = std::move(asset.clips);
                 return loadedData;
             }
             AssetFormats::LoadSkinnedModel(fileInfo.path, loadedData.modelData);
@@ -378,8 +376,11 @@ namespace Hell::AssetLoader {
                             skinnedModel = &ResourceManager::CreateSkinnedModel(job.fileInfo.name);
                             skinnedModel->SetFileInfo(job.fileInfo);
                             skinnedModel->SetMeshMaterials(std::move(meshMaterials));
-                            ResourceManager::CreateAnimation(loadedData.animationName) = std::move(loadedData.animation);
-                            AddLoadLogItem("Loaded animation " + loadedData.animationName);
+                            for (auto& clip : loadedData.clips) {
+                                const std::string animationName = job.fileInfo.name + "/" + clip.name;
+                                ResourceManager::CreateAnimation(animationName) = std::move(clip.animation);
+                                AddLoadLogItem("Loaded animation " + animationName);
+                            }
                         }
                     }
                     else {

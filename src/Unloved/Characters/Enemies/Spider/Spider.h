@@ -1,0 +1,55 @@
+#pragma once
+
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+struct GenericAnimatedObjectCreateInfo;
+
+namespace Unloved {
+
+struct AnimatorInstance;
+struct SkinnedGameObject;
+
+class Spider {
+public:
+    void Init(uint64_t ownerId, const GenericAnimatedObjectCreateInfo& info);
+    void CleanUp();
+    void ResetTransform(const GenericAnimatedObjectCreateInfo& info);
+    void Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime);
+
+private:
+    enum class State { Patrol, Chase, Lunge };
+
+    void UpdateLunge(SkinnedGameObject& object, AnimatorInstance& animator, float scale, float deltaTime);
+    void StartLunge(AnimatorInstance& animator, glm::vec2 direction, float distance);
+    void Face(glm::vec2 direction, SkinnedGameObject& object, float deltaTime);
+    void SetWalkRate(AnimatorInstance& animator, float rate);
+    bool Move(SkinnedGameObject& object, glm::vec2 displacement, float scale);
+    std::optional<glm::vec3> FindStep(glm::vec3 position, glm::vec3 destination, float scale, float deltaTime);
+
+    uint64_t m_ownerId = 0;
+    uint64_t m_objectId = 0;
+    uint64_t m_animatorId = 0;
+    uint64_t m_targetId = 0;
+    uint32_t m_layer = 0;
+    State m_state = State::Patrol;
+    size_t m_patrolIndex = 0;
+    size_t m_pathIndex = 0;
+    std::vector<glm::vec3> m_path;
+    float m_pathRefresh = 0.0f;
+    float m_yaw = 0.0f;
+    float m_walkRate = -1.0f;
+    glm::vec2 m_lungeDirection{0.0f, 1.0f};
+    float m_lungeTravel = 0.0f;
+    float m_lungeProgress = 0.0f;
+    float m_recovery = 0.0f;
+    bool m_strikeResolved = false;
+    bool m_hasLunge = false;
+};
+
+}

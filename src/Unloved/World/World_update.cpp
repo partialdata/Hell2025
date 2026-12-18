@@ -96,7 +96,7 @@ namespace Unloved::World {
         const float deltaTime = Hell::Time::DeltaTime();
 
         if (EditorSession::IsInactive()) {
-            for (GenericAnimatedObject& object : GetGenericAnimatedObjects()) object.UpdatePatrol(deltaTime);
+            for (GenericAnimatedObject& object : GetGenericAnimatedObjects()) object.Update(deltaTime);
         }
         UpdateSkinnedGameObjects();
         for (BulletCasing& object : GetBulletCasings())           object.Update(deltaTime);

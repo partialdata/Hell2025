@@ -808,7 +808,7 @@ namespace Hell::AssetCompiler {
         return ReadSkinnedMeshes(scene, filepath, requestedMorphTargets, true);
     }
 
-    static bool CheckGlbSkinProfile(const std::string& path, std::string& clipName) {
+    static bool CheckGlbSkinProfile(const std::string& path, std::vector<std::string>& clipNames) {
         // Assimp's animation keys do not retain the glTF sampler interpolation mode.
         // Read the JSON chunk before passing the supported linear tracks to the animator.
         std::ifstream file(path, std::ios::binary | std::ios::ate);
@@ -834,20 +834,27 @@ namespace Hell::AssetCompiler {
             const auto document = nlohmann::json::parse(jsonChunk);
             const auto& skins = document.at("skins");
             const auto& animations = document.at("animations");
-            if (!skins.is_array() || skins.size() != 1 || !animations.is_array() || animations.size() != 1) return false;
-            const auto& clip = animations[0];
-            const auto& samplers = clip.at("samplers");
-            const auto& channels = clip.at("channels");
-            if (!samplers.is_array() || samplers.empty() || !channels.is_array() || channels.empty()) return false;
-            for (const auto& sampler : samplers) {
-                if (sampler.value("interpolation", "LINEAR") != "LINEAR") return false;
+            if (!skins.is_array() || skins.size() != 1 || !animations.is_array() || animations.empty()) return false;
+            std::unordered_set<std::string> names;
+            clipNames.reserve(animations.size());
+            for (const auto& clip : animations) {
+                const auto& samplers = clip.at("samplers");
+                const auto& channels = clip.at("channels");
+                if (!samplers.is_array() || samplers.empty() || !channels.is_array() || channels.empty()) return false;
+                for (const auto& sampler : samplers) {
+                    if (sampler.value("interpolation", "LINEAR") != "LINEAR") return false;
+                }
+                for (const auto& channel : channels) {
+                    const auto target = channel.at("target").at("path").get<std::string>();
+                    if (target != "translation" && target != "rotation" && target != "scale") return false;
+                }
+                auto name = clip.value("name", "");
+                if (name.empty()) {
+                    name = animations.size() == 1 ? "clip" : "clip_" + std::to_string(clipNames.size() + 1);
+                }
+                if (!names.insert(name).second) return false;
+                clipNames.push_back(std::move(name));
             }
-            for (const auto& channel : channels) {
-                const auto target = channel.at("target").at("path").get<std::string>();
-                if (target != "translation" && target != "rotation" && target != "scale") return false;
-            }
-            clipName = clip.value("name", "clip");
-            if (clipName.empty()) clipName = "clip";
             return true;
         }
         catch (const nlohmann::json::exception&) {
@@ -857,14 +864,15 @@ namespace Hell::AssetCompiler {
 
     bool ImportSkinnedGlb(const std::string& path, GlbSkin& result) {
         GlbSkin asset;
-        if (File::GetExtension(path) != "glb" || !CheckGlbSkinProfile(path, asset.clipName)) {
-            std::cerr << "Skinned GLB import needs one skin and one linear TRS animation: " << path << '\n';
+        std::vector<std::string> clipNames;
+        if (File::GetExtension(path) != "glb" || !CheckGlbSkinProfile(path, clipNames)) {
+            std::cerr << "Skinned GLB import needs one skin and uniquely named linear TRS clips: " << path << '\n';
             return false;
         }
 
         Assimp::Importer importer;
         const aiScene* scene = importer.ReadFile(path, GLB_IMPORT_FLAGS | aiProcess_CalcTangentSpace);
-        if (!scene || !scene->HasMeshes() || scene->mNumAnimations != 1 || !scene->mAnimations[0]) {
+        if (!scene || !scene->HasMeshes() || scene->mNumAnimations != clipNames.size()) {
             std::cerr << "Could not import skinned GLB '" << path << "': " << importer.GetErrorString() << '\n';
             return false;
         }
@@ -887,13 +895,18 @@ namespace Hell::AssetCompiler {
             }
         }
 
-        asset.animation = ReadAssimpAnimation(*scene->mAnimations[0]);
-        std::erase_if(asset.animation.m_channels, [&](const AnimationChannel& channel) {
-            return !nodeNames.contains(channel.nodeName);
-        });
-        if (asset.animation.m_channels.empty() || !std::isfinite(asset.animation.m_duration) || asset.animation.m_duration <= 0.0f) {
-            std::cerr << "Skinned GLB has no playable skeleton animation: " << path << '\n';
-            return false;
+        asset.clips.reserve(clipNames.size());
+        for (size_t index = 0; index < clipNames.size(); ++index) {
+            if (!scene->mAnimations[index]) return false;
+            Animation animation = ReadAssimpAnimation(*scene->mAnimations[index]);
+            std::erase_if(animation.m_channels, [&](const AnimationChannel& channel) {
+                return !nodeNames.contains(channel.nodeName);
+            });
+            if (animation.m_channels.empty() || !std::isfinite(animation.m_duration) || animation.m_duration <= 0.0f) {
+                std::cerr << "Skinned GLB clip '" << clipNames[index] << "' has no playable skeleton animation: " << path << '\n';
+                return false;
+            }
+            asset.clips.push_back({ std::move(clipNames[index]), std::move(animation) });
         }
 
         result = std::move(asset);

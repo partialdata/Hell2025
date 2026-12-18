@@ -41,11 +41,15 @@ namespace Hell::AssetCompiler {
         GlbMaterialData materialData;
     };
 
+    struct GlbAnimationClip {
+        std::string name;
+        Animation animation;
+    };
+
     struct GlbSkin {
         SkinnedModelData model;
         GlbMaterialData materialData;
-        Animation animation;
-        std::string clipName;
+        std::vector<GlbAnimationClip> clips;
     };
 
     ModelData ImportModel(const std::string& path);

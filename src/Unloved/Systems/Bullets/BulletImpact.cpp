@@ -105,8 +105,13 @@ namespace Unloved::BulletImpact {
         if (type == ObjectType::GENERIC_ANIMATED_OBJECT) {
             auto* target = World::GetGenericAnimatedObjectById(hit.objectId);
             if (target && target->GetType() == GenericAnimatedObjectType::CAVE_SPIDER) {
-                if (target->TakeDamage(bullet.GetDamage(), bullet.GetOwnerObjectId())) {
-                    SpiderBlood::SpawnHit(hit.position, hit.normal);
+                const auto impact = target->TakeSpiderHit(bullet.GetDamage(), bullet.GetOwnerObjectId(),
+                    hit.physicsId, bullet.GetDirection());
+                if (impact != SpiderHitResult::Ignored) {
+                    auto burst = SpiderBlood::Burst::Hit;
+                    if (impact == SpiderHitResult::LegSevered) burst = SpiderBlood::Burst::Sever;
+                    if (impact == SpiderHitResult::Killed) burst = SpiderBlood::Burst::Death;
+                    SpiderBlood::SpawnHit(hit.position, hit.normal, burst);
                     GameAudio::TryPlayFleshImpactAudio();
                 }
                 return;

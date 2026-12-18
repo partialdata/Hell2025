@@ -18,7 +18,9 @@ struct GenericAnimatedObject {
     void DebugDraw();
     void CleanUp();
     void Update(float deltaTime);
-    bool TakeDamage(uint32_t damage, uint64_t attackerId) { return m_spider.TakeDamage(damage, attackerId); }
+    SpiderHitResult TakeSpiderHit(uint32_t damage, uint64_t attackerId, uint64_t physicsId, const glm::vec3& direction) {
+        return m_spider.TakeHit(damage, attackerId, physicsId, direction);
+    }
 
     void SetPosition(const glm::vec3& position);
     void SetRotation(const glm::vec3& rotation);

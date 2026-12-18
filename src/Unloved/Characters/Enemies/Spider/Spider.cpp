@@ -9,6 +9,7 @@
 #include "Unloved/Objects/Renderables/SkinnedGameObject.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Animator/Animator.h"
+#include "Unloved/Systems/Blood/SpiderBlood.h"
 #include "Unloved/Systems/CoarseWorldBVH/CoarseWorldBVH.h"
 #include "Unloved/Systems/Combat/CombatRewards.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
@@ -43,6 +44,8 @@ namespace {
     constexpr float MAX_LEVEL_DIFFERENCE = 1.1f;
     constexpr float RECOVERY_SECONDS = 0.75f;
     constexpr float DEATH_BLEND_SECONDS = 0.10f;
+    constexpr float LEG_LOSS_STAGGER = 0.32f;
+    constexpr float INJURED_WALK_RATE = 0.78f;
     constexpr float BLOCKED_SECONDS = 0.65f;
     constexpr float RETREAT_DISTANCE = 0.70f;
     constexpr float TARGET_MOVE_TO_RETRY = 0.85f;
@@ -53,6 +56,7 @@ namespace {
     constexpr float TAKEOFF = 9.0f / 33.0f;
     constexpr float STRIKE = 17.0f / 33.0f;
     constexpr float LAND = 22.0f / 33.0f;
+    constexpr float DEATH_LAND = 22.0f / 54.0f;
 
     glm::vec2 XZ(glm::vec3 p) { return { p.x, p.z }; }
 
@@ -213,6 +217,7 @@ void Spider::Init(uint64_t ownerId, const GenericAnimatedObjectCreateInfo& info)
 }
 
 void Spider::CleanUp() {
+    m_frontLeg.CleanUp();
     RemoveBodyCollider();
     if (m_objectId) World::RemoveObjectById(m_objectId);
     if (m_animatorId) Animator::RemoveAnimatorInstance(m_animatorId);
@@ -246,10 +251,12 @@ void Spider::ResetTransform(const GenericAnimatedObjectCreateInfo& info) {
         animator->Update(0.0f);
     }
     SyncBodyCollider(*object, info.scale);
+    m_frontLeg.SyncHitbox(*object, m_ownerId, info.scale);
 }
 
 void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime) {
     if (!m_objectId || deltaTime <= 0.0f || info.scale <= 0.0f) return;
+    m_frontLeg.UpdateDebris(deltaTime);
     auto* object = World::GetSkinnedGameObjectByObjectId(m_objectId);
     auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId);
     if (!object || !animator) return;
@@ -260,21 +267,44 @@ void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime
             animator->SetAnimationLayerWeight(m_deathLayer, m_deathBlend);
             if (m_deathBlend == 1.0f) animator->SetAnimationLayerWeight(m_layer, 0.0f);
         }
+        if (!m_deathSplashPlayed && m_deathLayer != UINT32_MAX && animator->GetAnimationPhase(m_deathLayer) >= DEATH_LAND) {
+            m_deathSplashPlayed = true;
+            SpiderBlood::SpawnHit(object->GetNodeWorldPosition("Body"), {0, 1, 0}, SpiderBlood::Burst::Landing);
+        }
         return;
     }
 
-    UpdateBehavior(info, *object, *animator, deltaTime);
+    if (m_staggerRemaining > 0.0f) {
+        m_staggerRemaining -= deltaTime;
+    } else {
+        UpdateBehavior(info, *object, *animator, deltaTime);
+    }
     SyncBodyCollider(*object, info.scale);
+    m_frontLeg.SyncHitbox(*object, m_ownerId, info.scale);
 }
 
-bool Spider::TakeDamage(uint32_t damage, uint64_t attackerId) {
-    if (!m_objectId || m_state == State::Dead || damage == 0) return false;
+SpiderHitResult Spider::TakeHit(uint32_t damage, uint64_t attackerId, uint64_t physicsId, const glm::vec3& direction) {
+    if (!m_objectId || m_state == State::Dead || damage == 0) return SpiderHitResult::Ignored;
+
+    if (m_frontLeg.IsHit(physicsId)) {
+        auto* object = World::GetSkinnedGameObjectByObjectId(m_objectId);
+        if (!object || !m_frontLeg.TakeDamage(damage, *object, direction)) return SpiderHitResult::Hit;
+        m_state = State::Chase;
+        m_staggerRemaining = LEG_LOSS_STAGGER;
+        m_retreatRemaining = 0.0f;
+        m_blockedSeconds = 0.0f;
+        if (auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId)) {
+            SetWalkRate(*animator, 0.0f);
+        }
+        return SpiderHitResult::LegSevered;
+    }
 
     m_health -= std::min(m_health, damage);
-    if (m_health != 0) return true;
+    if (m_health != 0) return SpiderHitResult::Hit;
 
     m_state = State::Dead;
     RemoveBodyCollider();
+    m_frontLeg.DisableHitbox();
     if (auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId)) {
         if (Hell::ResourceManager::GetAnimationPtr(DEATH)) {
             m_deathLayer = animator->CreateAnimationLayer();
@@ -285,7 +315,7 @@ bool Spider::TakeDamage(uint32_t damage, uint64_t attackerId) {
         }
     }
     CombatRewards::AwardDefeat(attackerId, m_ownerId, CombatRewards::DefeatType::Enemy);
-    return true;
+    return SpiderHitResult::Killed;
 }
 
 void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, SkinnedGameObject& object,
@@ -376,7 +406,8 @@ void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, Skinned
     }
 
     const glm::vec2 direction = displacement / distance;
-    const float rate = m_state == State::Chase ? CHASE_RATE : PATROL_RATE;
+    const float rate = (m_state == State::Chase ? CHASE_RATE : PATROL_RATE) *
+        (m_frontLeg.IsSevered() ? INJURED_WALK_RATE : 1.0f);
     Face(direction, object, deltaTime);
     const float step = std::min(distance, WALK_SPEED * rate * info.scale * deltaTime);
     if (!Move(object, direction * step, info.scale)) {

@@ -13,16 +13,17 @@
 
 namespace Unloved::SpiderBlood {
     namespace {
-        constexpr size_t MAX_DROPLETS = 96;
-        constexpr size_t MAX_SPLATS = 128;
-        constexpr float SPLAT_LIFETIME = 9.0f;
-        constexpr glm::vec3 GLOW(0.20f, 2.6f, 0.055f);
+        constexpr size_t MAX_DROPLETS = 192;
+        constexpr size_t MAX_SPLATS = 240;
+        constexpr float SPLAT_LIFETIME = 13.0f;
+        constexpr glm::vec3 GLOW(0.14f, 2.8f, 0.05f);
         constexpr glm::vec3 UP(0.0f, 1.0f, 0.0f);
 
         struct Droplet {
             glm::vec3 position;
             glm::vec3 velocity;
             float radius;
+            float glowStrength;
             float age = 0.0f;
         };
 
@@ -71,7 +72,7 @@ namespace Unloved::SpiderBlood {
             const float angle = Hell::Random::Float(0.0f, 6.2831853f);
             const glm::vec3 tangent = u * std::cos(angle) + v * std::sin(angle);
             const glm::vec3 bitangent = glm::cross(tangent, normal);
-            const float radius = drop.radius * Hell::Random::Float(1.7f, 3.0f);
+            const float radius = drop.radius * Hell::Random::Float(2.0f, 4.5f);
             g_splats.push_back({
                 glm::mat4(glm::vec4(tangent * radius, 0.0f), glm::vec4(normal * 0.006f, 0.0f),
                     glm::vec4(bitangent * radius * 0.72f, 0.0f), glm::vec4(contact.hitPosition + normal * 0.004f, 1.0f))
@@ -107,20 +108,54 @@ namespace Unloved::SpiderBlood {
             const glm::vec3 previous = drop.position;
             drop.position += step;
             drop.velocity -= UP * (9.8f * deltaTime);
-            const glm::mat4 shape = glm::scale(glm::mat4(1.0f), glm::vec3(drop.radius));
-            const float glow = 0.12f + 0.88f * std::max(0.0f, 1.0f - drop.age / 0.5f);
+            const glm::vec3 axis = distance > 0.0001f ? step / distance : UP;
+            const glm::vec3 right = glm::normalize(glm::cross(glm::abs(axis.y) < 0.9f ? UP : glm::vec3(1, 0, 0), axis));
+            const glm::vec3 forward = glm::cross(right, axis);
+            const float stretch = std::clamp(glm::length(drop.velocity) * 0.8f, 1.1f, 3.6f);
+            const glm::mat4 shape(glm::vec4(right * drop.radius, 0), glm::vec4(axis * (drop.radius * stretch), 0),
+                glm::vec4(forward * drop.radius, 0), glm::vec4(0, 0, 0, 1));
+            const float glow = drop.glowStrength * (0.15f + 0.85f * std::max(0.0f, 1.0f - drop.age / 0.65f));
             Submit(meshItem, glm::translate(glm::mat4(1.0f), drop.position) * shape,
                 glm::translate(glm::mat4(1.0f), previous) * shape, glow);
             return true;
         }
     }
 
-    void SpawnHit(const glm::vec3& position, const glm::vec3& normal) {
-        for (int i = 0; i < 10 && g_droplets.size() < MAX_DROPLETS; ++i) {
-            const glm::vec3 spread(Hell::Random::Float(-1.3f, 1.3f), Hell::Random::Float(0.6f, 1.8f),
-                Hell::Random::Float(-1.3f, 1.3f));
-            g_droplets.push_back({ position + normal * 0.018f, normal * 1.3f + spread,
-                Hell::Random::Float(0.013f, 0.025f) });
+    void SpawnHit(const glm::vec3& position, const glm::vec3& normal, Burst burst) {
+        size_t count = 24;
+        float spreadSpeed = 1.75f;
+        float size = 1.0f;
+        float upwardSpeed = 2.1f;
+        float outwardSpeed = 1.3f;
+        if (burst == Burst::Sever) {
+            count = 52;
+            spreadSpeed = 3.0f;
+            size = 1.12f;
+        } else if (burst == Burst::Death) {
+            count = 70;
+            spreadSpeed = 3.25f;
+            size = 1.22f;
+        } else if (burst == Burst::Landing) {
+            count = 28;
+            spreadSpeed = 2.6f;
+            size = 1.17f;
+            upwardSpeed = 0.9f;
+            outwardSpeed = 0.25f;
+        }
+        if (g_droplets.size() + count > MAX_DROPLETS) {
+            const size_t remove = g_droplets.size() + count - MAX_DROPLETS;
+            g_droplets.erase(g_droplets.begin(), g_droplets.begin() + remove);
+        }
+        for (size_t i = 0; i < count; ++i) {
+            const glm::vec3 spread(Hell::Random::Float(-spreadSpeed, spreadSpeed), Hell::Random::Float(-0.4f, upwardSpeed),
+                Hell::Random::Float(-spreadSpeed, spreadSpeed));
+            const glm::vec3 scatter = spread - normal * glm::dot(spread, normal);
+            g_droplets.push_back({ position + normal * 0.028f + scatter * 0.025f, normal * outwardSpeed + spread,
+                Hell::Random::Float(0.007f, 0.026f) * size, Hell::Random::Float(0.55f, 1.22f) });
+        }
+        if (burst != Burst::Hit) {
+            const auto ground = FindSurface(position, -UP * 2.0f, 2.0f);
+            if (ground.hitFound) AddSplat(ground, { position, {}, 0.075f * size, 1.0f });
         }
     }
 
@@ -156,7 +191,7 @@ namespace Unloved::SpiderBlood {
         for (const Splat& splat : g_splats) {
             const float shrink = std::clamp((SPLAT_LIFETIME - splat.age) / 2.0f, 0.01f, 1.0f);
             const glm::mat4 pose = glm::scale(splat.transform, glm::vec3(shrink, 1.0f, shrink));
-            Submit(meshItem, pose, pose, 0.10f * std::max(0.0f, 1.0f - splat.age / 1.7f));
+            Submit(meshItem, pose, pose, 0.15f * std::max(0.0f, 1.0f - splat.age / 3.0f));
         }
     }
 

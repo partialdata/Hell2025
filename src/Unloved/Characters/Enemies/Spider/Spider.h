@@ -1,5 +1,7 @@
 #pragma once
 
+#include "SpiderFrontLeg.h"
+
 #include <glm/mat4x4.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
@@ -17,13 +19,15 @@ struct AnimatorInstance;
 struct Player;
 struct SkinnedGameObject;
 
+enum class SpiderHitResult { Ignored, Hit, LegSevered, Killed };
+
 class Spider {
 public:
     void Init(uint64_t ownerId, const GenericAnimatedObjectCreateInfo& info);
     void CleanUp();
     void ResetTransform(const GenericAnimatedObjectCreateInfo& info);
     void Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime);
-    bool TakeDamage(uint32_t damage, uint64_t attackerId);
+    SpiderHitResult TakeHit(uint32_t damage, uint64_t attackerId, uint64_t physicsId, const glm::vec3& direction);
 
 private:
     enum class State { Patrol, Chase, Lunge, Dead };
@@ -53,6 +57,7 @@ private:
     size_t m_patrolIndex = 0;
     size_t m_pathIndex = 0;
     std::vector<glm::vec3> m_path;
+    SpiderFrontLeg m_frontLeg;
     float m_pathRefresh = 0.0f;
     float m_yaw = 0.0f;
     float m_walkRate = -1.0f;
@@ -63,11 +68,13 @@ private:
     glm::vec2 m_retreatDirection{0.0f, -1.0f};
     glm::vec3 m_blockedTargetPosition{0.0f};
     float m_deathBlend = 0.0f;
+    float m_staggerRemaining = 0.0f;
     glm::vec2 m_lungeDirection{0.0f, 1.0f};
     float m_lungeTravel = 0.0f;
     float m_lungeProgress = 0.0f;
     float m_recovery = 0.0f;
     bool m_strikeResolved = false;
+    bool m_deathSplashPlayed = false;
     bool m_hasLunge = false;
 };
 

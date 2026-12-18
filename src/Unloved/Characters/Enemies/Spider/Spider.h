@@ -1,5 +1,6 @@
 #pragma once
 
+#include <glm/mat4x4.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
@@ -21,10 +22,15 @@ public:
     void CleanUp();
     void ResetTransform(const GenericAnimatedObjectCreateInfo& info);
     void Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime);
+    bool TakeDamage(uint32_t damage, uint64_t attackerId);
 
 private:
-    enum class State { Patrol, Chase, Lunge };
+    enum class State { Patrol, Chase, Lunge, Dead };
 
+    void UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, SkinnedGameObject& object, AnimatorInstance& animator, float deltaTime);
+    void SyncBodyCollider(SkinnedGameObject& object, float scale);
+    void RemoveBodyCollider();
+    glm::mat4 GetBodyPose(SkinnedGameObject& object) const;
     void UpdateLunge(SkinnedGameObject& object, AnimatorInstance& animator, float scale, float deltaTime);
     void StartLunge(AnimatorInstance& animator, glm::vec2 direction, float distance);
     void Face(glm::vec2 direction, SkinnedGameObject& object, float deltaTime);
@@ -35,8 +41,11 @@ private:
     uint64_t m_ownerId = 0;
     uint64_t m_objectId = 0;
     uint64_t m_animatorId = 0;
+    uint64_t m_bodyColliderId = 0;
     uint64_t m_targetId = 0;
     uint32_t m_layer = 0;
+    uint32_t m_deathLayer = UINT32_MAX;
+    uint32_t m_health = 75;
     State m_state = State::Patrol;
     size_t m_patrolIndex = 0;
     size_t m_pathIndex = 0;
@@ -44,6 +53,8 @@ private:
     float m_pathRefresh = 0.0f;
     float m_yaw = 0.0f;
     float m_walkRate = -1.0f;
+    float m_colliderScale = 0.0f;
+    float m_deathBlend = 0.0f;
     glm::vec2 m_lungeDirection{0.0f, 1.0f};
     float m_lungeTravel = 0.0f;
     float m_lungeProgress = 0.0f;

@@ -1,6 +1,7 @@
 #include "Debug_menu.h"
 
 #include "Unloved/Characters/Enemies/Dobermann/Dobermann.h"
+#include "Unloved/Systems/Blood/SpiderBlood.h"
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
 #include "Unloved/World/World.h"
 
@@ -29,6 +30,7 @@ namespace Debug::Menu::Game {
         if (action == Action::CLEAR_ALL_DECALS) {
             Unloved::World::CleanUpCasings();
             Unloved::World::CleanUpDecals();
+            Unloved::SpiderBlood::Clear();
             Unloved::BloodSystemOLD::CleanUp();
         }
     }

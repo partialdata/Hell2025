@@ -10,6 +10,7 @@
 #include "Unloved/Objects/Props/GameObject.h"
 #include "Unloved/Render/Renderer.h"
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
+#include "Unloved/Systems/Blood/SpiderBlood.h"
 #include "Unloved/Systems/Bullets/BulletSystem.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
 #include "Unloved/Systems/House/HouseBuilder.h"
@@ -115,6 +116,7 @@ namespace Unloved::World {
         HouseBuilder::RemoveAllWeatherBoards();
         MirrorManager::CleanUp();
         BulletSystem::CleanUp();
+        SpiderBlood::Clear();
         BloodSystemOLD::CleanUp();
         CleanUpAll();
         Hell::Physics::FlushPendingRemovals();

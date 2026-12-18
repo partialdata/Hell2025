@@ -3,12 +3,14 @@
 #include "Hell/Logging.h"
 #include "Hell/Math/GLM.h"
 #include "Hell/Math/Rotation.h"
+#include "Hell/Physics/Physics.h"
 #include "Hell/ResourceManagement/ResourceManager.h"
 #include "Unloved/Common/CreateInfo.h"
 #include "Unloved/Objects/Renderables/SkinnedGameObject.h"
 #include "Unloved/Session/Session.h"
 #include "Unloved/Systems/Animator/Animator.h"
 #include "Unloved/Systems/CoarseWorldBVH/CoarseWorldBVH.h"
+#include "Unloved/Systems/Combat/CombatRewards.h"
 #include "Unloved/Systems/HeightMap/HeightMap.h"
 #include "Unloved/Systems/NavMesh/NavMesh.h"
 #include "Unloved/World/World.h"
@@ -21,17 +23,20 @@ namespace {
     constexpr const char* MODEL = "GiantCaveSpider";
     constexpr const char* WALK = "GiantCaveSpider/walk";
     constexpr const char* LUNGE = "GiantCaveSpider/lunge";
+    constexpr const char* DEATH = "GiantCaveSpider/death";
     constexpr float PATROL_RATE = 1.6f;
     constexpr float CHASE_RATE = 4.0f;
     constexpr float WALK_SPEED = 0.19f / (1.2f * 0.60f);
     constexpr float CLEARANCE = 0.025f;
     constexpr float BODY_RADIUS = 0.28f;
+    constexpr glm::vec3 BODY_COLLIDER_HALF_EXTENTS(0.27f, 0.23f, 0.48f);
     constexpr float TURN_RATE = 5.0f;
     constexpr float DETECT_RADIUS = 6.0f;
     constexpr float LOSE_RADIUS = 9.0f;
     constexpr float ATTACK_RADIUS = 2.3f;
     constexpr float MAX_LEVEL_DIFFERENCE = 1.1f;
     constexpr float RECOVERY_SECONDS = 0.75f;
+    constexpr float DEATH_BLEND_SECONDS = 0.10f;
     constexpr int LUNGE_DAMAGE = 25;
 
     // Baked markers are takeoff, strike and landing at frames 10, 18 and 23.
@@ -85,6 +90,30 @@ namespace {
         }
         return nearest;
     }
+
+    bool WouldHitPlayer(const glm::mat4& bodyPose, glm::vec3 displacement, float scale) {
+        const float distance = glm::length(displacement);
+        if (distance < 0.001f) return false;
+
+        const PxTransform pose(Hell::Physics::GlmMat4ToPxMat44(bodyPose));
+        const PxVec3 direction = Hell::Physics::GlmVec3toPxVec3(displacement / distance);
+        const PxBoxGeometry box(Hell::Physics::GlmVec3toPxVec3(BODY_COLLIDER_HALF_EXTENTS * scale));
+        for (uint64_t id : Session::GetLocalPlayerIds()) {
+            auto* player = Session::GetPlayerById(id);
+            if (!player || !player->IsAlive()) continue;
+            const auto* shape = player->GetCharacterControllerShape();
+            const auto* actor = player->GetCharacterControllerActor();
+            if (!shape || !actor) continue;
+
+            const PxTransform playerPose = PxShapeExt::getGlobalPose(*shape, *actor);
+            PxSweepHit hit;
+            if (PxGeometryQuery::sweep(direction, distance, box, pose, shape->getGeometry(), playerPose, hit)) {
+                // Allow the spider to back away if the current pose already overlaps.
+                if (hit.distance > 0.0f || direction.dot(playerPose.p - pose.p) > 0.0f) return true;
+            }
+        }
+        return false;
+    }
 }
 
 void Spider::Init(uint64_t ownerId, const GenericAnimatedObjectCreateInfo& info) {
@@ -110,12 +139,12 @@ void Spider::Init(uint64_t ownerId, const GenericAnimatedObjectCreateInfo& info)
     object->SetOwnerObjectId(ownerId);
     object->SetAnimationModeToAnimated();
     ResetTransform(info);
-    animator->Update(0.0f);
     object->EnableRendering();
     Logging::Debug() << "Placed giant cave spider at " << info.position << "\n";
 }
 
 void Spider::CleanUp() {
+    RemoveBodyCollider();
     if (m_objectId) World::RemoveObjectById(m_objectId);
     if (m_animatorId) Animator::RemoveAnimatorInstance(m_animatorId);
     *this = Spider{};
@@ -126,20 +155,24 @@ void Spider::ResetTransform(const GenericAnimatedObjectCreateInfo& info) {
     auto* object = World::GetSkinnedGameObjectByObjectId(m_objectId);
     if (!object) return;
 
-    m_state = State::Patrol;
-    m_targetId = 0;
-    m_patrolIndex = 0;
-    m_path.clear();
-    m_pathRefresh = 0.0f;
     m_yaw = info.rotation.y;
     object->SetPosition(info.position);
     object->SetRotationX(info.rotation.x);
     object->SetRotationY(m_yaw);
     object->SetRotationZ(info.rotation.z);
     object->SetScale(info.scale);
+    if (m_state == State::Dead) return;
+
+    m_state = State::Patrol;
+    m_targetId = 0;
+    m_patrolIndex = 0;
+    m_path.clear();
+    m_pathRefresh = 0.0f;
     if (auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId)) {
         SetWalkRate(*animator, info.patrolOffsets.size() >= 2 ? PATROL_RATE : 0.0f);
+        animator->Update(0.0f);
     }
+    SyncBodyCollider(*object, info.scale);
 }
 
 void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime) {
@@ -148,12 +181,48 @@ void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime
     auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId);
     if (!object || !animator) return;
 
-    if (m_state == State::Lunge) {
-        UpdateLunge(*object, *animator, info.scale, deltaTime);
+    if (m_state == State::Dead) {
+        if (m_deathLayer != UINT32_MAX && m_deathBlend < 1.0f) {
+            m_deathBlend = std::min(m_deathBlend + deltaTime / DEATH_BLEND_SECONDS, 1.0f);
+            animator->SetAnimationLayerWeight(m_deathLayer, m_deathBlend);
+            if (m_deathBlend == 1.0f) animator->SetAnimationLayerWeight(m_layer, 0.0f);
+        }
         return;
     }
 
-    const glm::vec3 position = object->GetPosition();
+    UpdateBehavior(info, *object, *animator, deltaTime);
+    SyncBodyCollider(*object, info.scale);
+}
+
+bool Spider::TakeDamage(uint32_t damage, uint64_t attackerId) {
+    if (!m_objectId || m_state == State::Dead || damage == 0) return false;
+
+    m_health -= std::min(m_health, damage);
+    if (m_health != 0) return true;
+
+    m_state = State::Dead;
+    RemoveBodyCollider();
+    if (auto* animator = Animator::GetAnimatorInstanceByObjectId(m_animatorId)) {
+        if (Hell::ResourceManager::GetAnimationPtr(DEATH)) {
+            m_deathLayer = animator->CreateAnimationLayer();
+            animator->SetAnimationLayerWeight(m_deathLayer, 0.0f);
+            animator->PlayAnimation(m_deathLayer, DEATH, 1.0f);
+        } else {
+            SetWalkRate(*animator, 0.0f);
+        }
+    }
+    CombatRewards::AwardDefeat(attackerId, m_ownerId, CombatRewards::DefeatType::Enemy);
+    return true;
+}
+
+void Spider::UpdateBehavior(const GenericAnimatedObjectCreateInfo& info, SkinnedGameObject& object,
+                           AnimatorInstance& animator, float deltaTime) {
+    if (m_state == State::Lunge) {
+        UpdateLunge(object, animator, info.scale, deltaTime);
+        return;
+    }
+
+    const glm::vec3 position = object.GetPosition();
     Player* target = m_hasLunge ? FindTarget(position, m_targetId) : nullptr;
     const uint64_t targetId = target ? target->GetPlayerId() : 0;
     if (targetId != m_targetId) {
@@ -170,11 +239,11 @@ void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime
         const float distance = glm::length(toTarget);
         if (distance <= ATTACK_RADIUS && std::abs(feet.y - position.y) <= MAX_LEVEL_DIFFERENCE && CanSee(position, feet)) {
             const glm::vec2 direction = distance > 0.001f ? toTarget / distance : glm::vec2(std::sin(m_yaw), std::cos(m_yaw));
-            Face(direction, *object, deltaTime);
+            Face(direction, object, deltaTime);
             if (glm::dot(direction, glm::vec2(std::sin(m_yaw), std::cos(m_yaw))) >= 0.95f) {
-                StartLunge(*animator, direction, distance);
+                StartLunge(animator, direction, distance);
             } else {
-                SetWalkRate(*animator, 0.0f);
+                SetWalkRate(animator, 0.0f);
             }
             return;
         }
@@ -182,7 +251,7 @@ void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime
     } else {
         const auto& route = info.patrolOffsets;
         if (route.size() < 2) {
-            SetWalkRate(*animator, 0.0f);
+            SetWalkRate(animator, 0.0f);
             return;
         }
         destination = GroundPosition(XZ(info.position) + route[m_patrolIndex], position.y);
@@ -195,21 +264,63 @@ void Spider::Update(const GenericAnimatedObjectCreateInfo& info, float deltaTime
 
     const auto waypoint = FindStep(position, destination, info.scale, deltaTime);
     if (!waypoint) {
-        SetWalkRate(*animator, 0.0f);
+        SetWalkRate(animator, 0.0f);
         return;
     }
     const glm::vec2 displacement = XZ(*waypoint - position);
     const float distance = glm::length(displacement);
     if (distance <= 0.001f) {
-        SetWalkRate(*animator, 0.0f);
+        SetWalkRate(animator, 0.0f);
         return;
     }
 
     const glm::vec2 direction = displacement / distance;
     const float rate = m_state == State::Chase ? CHASE_RATE : PATROL_RATE;
-    Face(direction, *object, deltaTime);
+    Face(direction, object, deltaTime);
     const float step = std::min(distance, WALK_SPEED * rate * info.scale * deltaTime);
-    SetWalkRate(*animator, Move(*object, direction * step, info.scale) ? rate : 0.0f);
+    SetWalkRate(animator, Move(object, direction * step, info.scale) ? rate : 0.0f);
+}
+
+glm::mat4 Spider::GetBodyPose(SkinnedGameObject& object) const {
+    const glm::vec3 center = (object.GetNodeWorldPosition("Body") + object.GetNodeWorldPosition("Abdomen")) * 0.5f;
+    const glm::vec3 forward(std::sin(m_yaw), 0.0f, std::cos(m_yaw));
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 right = glm::cross(up, forward);
+    return glm::mat4(glm::vec4(right, 0.0f), glm::vec4(up, 0.0f),
+        glm::vec4(forward, 0.0f), glm::vec4(center - forward * (0.12f * object.GetScale().x), 1.0f));
+}
+
+void Spider::SyncBodyCollider(SkinnedGameObject& object, float scale) {
+    if (m_bodyColliderId && scale != m_colliderScale) {
+        RemoveBodyCollider();
+    }
+    if (scale <= 0.0f) return;
+
+    const glm::mat4 pose = GetBodyPose(object);
+    if (m_bodyColliderId) {
+        Hell::Physics::SetRigidDynamicGlobalPose(m_bodyColliderId, pose);
+        return;
+    }
+
+    const PhysicsFilterData filterData{
+        .raycastGroup = RaycastGroup::RAYCAST_ENABLED,
+        .collisionGroup = CollisionGroup::ENVIROMENT_OBSTACLE,
+        .collidesWith = CollisionGroup::CHARACTER_CONTROLLER,
+    };
+    m_bodyColliderId = Hell::Physics::CreateRigidDynamicFromBoxExtents(pose,
+        BODY_COLLIDER_HALF_EXTENTS * (2.0f * scale), true, 1.0f, filterData, glm::mat4(1.0f));
+    m_colliderScale = scale;
+    Hell::Physics::SetRigidDynamicUserData(m_bodyColliderId, { m_bodyColliderId, m_ownerId, PhysicsType::RIGID_DYNAMIC });
+}
+
+void Spider::RemoveBodyCollider() {
+    if (!m_bodyColliderId) return;
+    if (auto* body = Hell::Physics::GetRigidDynamicById(m_bodyColliderId)) {
+        // Stop this frame's queries before the physics system frees the actor.
+        for (auto* shape : body->GetPxShapes()) shape->setFlag(PxShapeFlag::eSCENE_QUERY_SHAPE, false);
+    }
+    Hell::Physics::MarkRigidDynamicForRemoval(m_bodyColliderId);
+    m_bodyColliderId = 0;
 }
 
 void Spider::StartLunge(AnimatorInstance& animator, glm::vec2 direction, float distance) {
@@ -278,6 +389,7 @@ bool Spider::Move(SkinnedGameObject& object, glm::vec2 displacement, float scale
     if (!ground) return false;
     const glm::vec3 target(next.x, *ground + CLEARANCE, next.y);
     if (!CanCross(position, target, scale)) return false;
+    if (m_bodyColliderId && WouldHitPlayer(GetBodyPose(object), target - position, scale)) return false;
     object.SetPosition(target);
     return true;
 }

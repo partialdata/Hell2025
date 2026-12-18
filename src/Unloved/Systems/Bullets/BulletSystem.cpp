@@ -149,7 +149,6 @@ namespace Unloved::BulletSystem {
             const auto hit = TraceBullet(bullet);
             if (!hit || !RegisterHit(bullet, hit->objectId, hit->physicsId)) continue;
 
-            BulletHitFeedback::SpawnImpactBlood(*hit);
             BulletImpact::Apply(bullet, *hit);
 
             const ObjectType hitType = GetObjectIdType(hit->objectId);

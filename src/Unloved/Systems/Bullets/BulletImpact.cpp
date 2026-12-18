@@ -7,10 +7,13 @@
 #include "Unloved/Characters/Enemies/Shark/Shark.h"
 #include "Unloved/Config/PhysicsConfig.h"
 #include "Unloved/ObjectId.h"
+#include "Unloved/Objects/Props/GenericAnimatedObject.h"
 #include "Unloved/Objects/Props/GenericObject.h"
 #include "Unloved/Objects/Props/PickUp.h"
 #include "Unloved/Objects/Renderables/SkinnedGameObject.h"
 #include "Unloved/Session/Session.h"
+#include "Unloved/Systems/Blood/SpiderBlood.h"
+#include "Unloved/Systems/GameAudio/GameAudio.h"
 #include "Unloved/World/World.h"
 
 namespace Unloved::BulletImpact {
@@ -99,6 +102,17 @@ namespace Unloved::BulletImpact {
 
     void Apply(const Bullet& bullet, const BulletHit& hit) {
         const ObjectType type = GetObjectIdType(hit.objectId);
+        if (type == ObjectType::GENERIC_ANIMATED_OBJECT) {
+            auto* target = World::GetGenericAnimatedObjectById(hit.objectId);
+            if (target && target->GetType() == GenericAnimatedObjectType::CAVE_SPIDER) {
+                if (target->TakeDamage(bullet.GetDamage(), bullet.GetOwnerObjectId())) {
+                    SpiderBlood::SpawnHit(hit.position, hit.normal);
+                    GameAudio::TryPlayFleshImpactAudio();
+                }
+                return;
+            }
+        }
+        BulletHitFeedback::SpawnImpactBlood(hit);
         const auto physicsType = Hell::Physics::GetPhysicsObjectType(hit.physicsId);
         ApplyCharacterHit(bullet, hit, type);
 

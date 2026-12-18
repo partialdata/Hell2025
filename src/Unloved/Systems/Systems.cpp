@@ -5,6 +5,7 @@
 
 #include "Unloved/Systems/Animator/Animator.h"
 #include "Unloved/Systems/Blood/BloodSystem.h"
+#include "Unloved/Systems/Blood/SpiderBlood.h"
 #include "Unloved/Systems/BloodOLD/BloodSystemOLD.h"
 #include "Unloved/Systems/Bullets/BulletSystem.h"
 #include "Unloved/Systems/DirtyTracker/DirtyTracker.h"
@@ -77,6 +78,7 @@ namespace Unloved::Systems {
 
     void PostWorldUpdate() {
         BloodSystem::Update();
+        SpiderBlood::Update(Hell::Time::DeltaTime());
         BloodSystemOLD::SubmitScreenSpaceDecals();
         DirtyTracker::Update();
         MirrorManager::Update();
@@ -85,6 +87,7 @@ namespace Unloved::Systems {
 
     void CleanUp() {
         Animator::CleanUp();
+        SpiderBlood::Clear();
         BloodSystemOLD::CleanUp();
         BulletSystem::CleanUp();
         PianoPlaybackManager::CleanUp();
